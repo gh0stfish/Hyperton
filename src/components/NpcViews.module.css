@@ -1,0 +1,299 @@
+/* Shared NPC cards and profile pages: Friends & Family, coworkers, locals and the phone. Colours use the --hx-* tokens. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- list entry ---------- */
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  color: var(--foreground);
+  text-align: left;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--hx-shadow);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.entry:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+
+.entry:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.entryBody {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.nameRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-width: 100%;
+}
+
+.nameRow strong {
+  font-size: 15px;
+}
+
+.nameRow small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--hx-gold-text);
+  font-size: 26px;
+  line-height: 1;
+}
+
+/* ---------- level meter and status ---------- */
+.level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.level strong {
+  min-width: 38px;
+  text-align: right;
+  font-family: var(--font-family-monospace);
+  font-size: 12px;
+}
+
+.meter {
+  flex: 1;
+  height: 9px;
+  overflow: hidden;
+  background: var(--hx-meter);
+  border: 1px solid var(--hx-ink);
+  border-radius: 6px;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  transition: width 0.3s;
+}
+
+.bad {
+  background: var(--primary);
+}
+
+.neutral {
+  background: var(--gold);
+}
+
+.good {
+  background: var(--success);
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 9px;
+  color: #101a36;
+  border: 2px solid var(--hx-ink);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pill.bad {
+  color: #fff;
+}
+
+/* ---------- profile page ---------- */
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.back {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  background-color: var(--hx-panel-raised);
+  background-image:
+    radial-gradient(circle, var(--hx-halftone) 1px, transparent 1.5px),
+    linear-gradient(120deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent 70%);
+  background-size: 10px 10px, auto;
+  border: 2px solid var(--hx-ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--hx-shadow);
+}
+
+.heroText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.kicker {
+  color: var(--hx-cyan-text);
+  font-family: var(--font-family-monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.heroText h2 {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: clamp(18px, 5vw, 24px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.about,
+.interactions {
+  padding: 14px;
+  background: var(--hx-panel-inset);
+  border: 2px solid var(--hx-ink);
+  border-radius: 12px;
+}
+
+.about h3,
+.interactions h3 {
+  margin: 0 0 8px;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.about p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.facts > div {
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 8px;
+}
+
+.facts dt {
+  color: var(--muted-foreground);
+  font-family: var(--font-family-monospace);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.facts dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hint {
+  margin: 0 0 10px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.interactions h4 {
+  margin: 12px 0 8px;
+  font-family: var(--font-family-display);
+  font-size: 12px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.action.action {
+  height: auto;
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 12px;
+  text-align: left;
+  white-space: normal;
+  color: var(--foreground);
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 8px;
+}
+
+.actionTop {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.action small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.action:disabled small {
+  color: var(--hx-pink-text);
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .hero {
+    gap: 12px;
+  }
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

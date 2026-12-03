@@ -1,0 +1,72 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-critical);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  color: var(--foreground);
+  background-color: var(--background);
+  background-image: radial-gradient(var(--hx-halftone) 22%, transparent 24%);
+  background-size: 18px 18px;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.meter {
+  width: min(280px, 70vw);
+  height: 18px;
+  overflow: hidden;
+  border: 3px solid var(--hx-ink);
+  border-radius: 999px;
+  background: var(--hx-panel-inset);
+  box-shadow: 3px 3px 0 var(--hx-shadow);
+}
+
+.fill {
+  width: 0;
+  height: 100%;
+  background-image: linear-gradient(-45deg, var(--primary) 25%, var(--gold) 25%, var(--gold) 50%, var(--primary) 50%, var(--primary) 75%, var(--gold) 75%);
+  background-size: 28px 28px;
+  animation-name: fill, stripes;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.3, 1), linear;
+  animation-fill-mode: forwards, none;
+  animation-iteration-count: 1, infinite;
+}
+
+.caption {
+  min-height: 1.4em;
+  margin: 0;
+  text-align: center;
+  font-family: "Bangers", "Impact", var(--font-family-display);
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  color: var(--hx-gold-text);
+}
+
+@keyframes fill {
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes stripes {
+  to {
+    background-position: 28px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    animation-name: fill;
+    animation-iteration-count: 1;
+  }
+}

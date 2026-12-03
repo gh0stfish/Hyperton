@@ -1,0 +1,26 @@
+/* Friends & Family list layout. Card and profile styles live in NpcViews.module.css. */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group h3 {
+  margin: 0 0 8px;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--muted-foreground);
+  background: var(--hx-panel-inset);
+  border: 2px dashed var(--hx-line);
+  border-radius: 10px;
+  font-size: 13px;
+}
