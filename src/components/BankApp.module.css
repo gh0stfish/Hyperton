@@ -1,0 +1,355 @@
+/* Hyperton Bank phone app. Surfaces use the --hx-* tokens, so it follows light and dark mode. */
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 12px;
+}
+.tabs button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.tabs .activeTab {
+  color: var(--foreground);
+  background: var(--hx-panel-raised);
+  box-shadow: 0 1px 5px rgba(0,0,0,.18);
+}
+.quickActions, .actionButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.quickActions button, .actionButtons button, .debtPayment button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px;
+  color: var(--foreground);
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.actionCard {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px;
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 14px;
+}
+.actionCard label {
+  font-size: 12px;
+  font-weight: 800;
+}
+.amountInput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  color: var(--foreground);
+  background: var(--hx-panel-inset);
+  border: 1px solid var(--hx-line);
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.amountInput input {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font: inherit;
+}
+.actionCard > small {
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.actionButtons button:disabled, .textAction:disabled, .debtPayment button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+.actionButtons button:first-child {
+  color: #138a5a;
+}
+.textAction {
+  align-self: flex-start;
+  padding: 3px 0;
+  color: var(--primary);
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.notice {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--foreground);
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 9px;
+  font-size: 11px;
+}
+.creditMetric {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--hx-line);
+  font-size: 11px;
+}
+.creditMetric span { color: var(--muted-foreground); }
+.creditMetric strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+.debtPayment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hx-line);
+}
+.debtPayment:last-child { border-bottom: 0; }
+.debtPayment > div { display: flex; flex-direction: column; gap: 3px; }
+.debtPayment strong { font-size: 12px; }
+.debtPayment small { color: var(--muted-foreground); font-size: 10px; }
+.debtPayment button { min-height: 32px; white-space: nowrap; }
+
+
+.app {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--foreground);
+  background: var(--hx-panel-inset);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--hx-panel);
+  border-bottom: 1px solid var(--hx-line);
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--foreground);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.back:hover {
+  background: var(--hx-panel-raised);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.brand strong {
+  font-family: var(--font-family-display);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  color: #138a5a;
+  background: color-mix(in srgb, #2fd08a 18%, var(--hx-panel));
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  color: #fff;
+  background: linear-gradient(150deg, #0f8f68, #14b88a 55%, #0b6b7a);
+  border-radius: 16px;
+  box-shadow: 0 6px 16px color-mix(in srgb, #0f8f68 35%, transparent);
+}
+
+.balance small {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.balance strong {
+  font-family: var(--font-family-display);
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.split span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sectionHead h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 14px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+}
+
+.item + .item {
+  border-top: 1px solid var(--hx-line);
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  color: #138a5a;
+  background: color-mix(in srgb, #2fd08a 16%, var(--hx-panel-inset));
+  border-radius: 10px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.text strong {
+  font-size: 13px;
+}
+
+.text small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.item b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.debt .tile {
+  color: var(--hx-pink-text);
+  background: color-mix(in srgb, var(--primary) 14%, var(--hx-panel-inset));
+}
+
+.debt b {
+  color: var(--hx-pink-text);
+}
+
+.clear {
+  margin: 0;
+  padding: 12px;
+  color: #138a5a;
+  background: color-mix(in srgb, #2fd08a 14%, var(--hx-panel));
+  border: 1px solid var(--hx-line);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.net {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.net svg {
+  color: var(--muted-foreground);
+}
+
+.net strong {
+  margin-left: auto;
+  font-size: 15px;
+}
+
+.negative {
+  color: var(--hx-pink-text);
+}
+
+.fine {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}

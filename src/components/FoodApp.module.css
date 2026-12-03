@@ -1,0 +1,289 @@
+/* Hyperton Eats phone app. Surfaces use the --hx-* tokens, so it follows light and dark mode. */
+
+.app {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--foreground);
+  background: var(--hx-panel-inset);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--hx-panel);
+  border-bottom: 1px solid var(--hx-line);
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--foreground);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.back:hover {
+  background: var(--hx-panel-raised);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.brand strong {
+  color: #e2540c;
+  font-family: var(--font-family-display);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.deliverTo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 12px;
+}
+
+.deliverTo svg {
+  color: #e2540c;
+}
+
+.deliverTo small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.deliverTo strong {
+  font-size: 13px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.sectionHead h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.sectionHead small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 14px;
+  box-shadow: 0 2px 0 var(--hx-line);
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  font-size: 30px;
+  background: linear-gradient(135deg, #ffe2b8, #ffc27a);
+  border-radius: 12px;
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.info strong {
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.info small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.buy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.buy b {
+  font-size: 15px;
+}
+
+.buy button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 11px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff9a3c, #e2540c);
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 8px color-mix(in srgb, #e2540c 35%, transparent);
+}
+
+.buy button:disabled {
+  color: var(--muted-foreground);
+  background: var(--hx-meter);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ---------- order tracking ---------- */
+.track {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--hx-panel);
+  border: 1px solid var(--hx-line);
+  border-radius: 14px;
+}
+
+.trackHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.trackHead > span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  font-size: 28px;
+  background: linear-gradient(135deg, #ffe2b8, #ffc27a);
+  border-radius: 12px;
+}
+
+.trackHead strong {
+  display: block;
+  font-size: 14px;
+}
+
+.trackHead small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.steps i {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background: var(--hx-meter);
+  border: 2px solid var(--hx-line);
+  border-radius: 50%;
+}
+
+.steps .done {
+  color: var(--foreground);
+}
+
+.steps .done i {
+  background: #2fd08a;
+  border-color: #138a5a;
+}
+
+.steps .now {
+  color: var(--foreground);
+}
+
+.steps .now i {
+  background: #ffb454;
+  border-color: #e2540c;
+  animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% {
+    transform: scale(1.25);
+  }
+}

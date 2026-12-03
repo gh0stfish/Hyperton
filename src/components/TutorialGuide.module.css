@@ -1,0 +1,252 @@
+/* Leadtool's guide: a normal in-flow card, so it never covers the header, map or buttons. */
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  color: var(--foreground);
+  background-color: var(--hx-panel);
+  background-image:
+    radial-gradient(circle, var(--hx-halftone) 1px, transparent 1.5px),
+    linear-gradient(120deg, color-mix(in srgb, var(--gold) 20%, transparent), transparent 65%);
+  background-size: 10px 10px, auto;
+  border: 3px solid var(--hx-ink);
+  border-radius: 4px;
+  outline: 2px solid var(--gold);
+  box-shadow: 4px 4px 0 var(--hx-shadow);
+  animation: pop 0.2s ease-out;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name strong {
+  font-family: var(--font-family-display);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+
+.name small {
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-monospace);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.toggle {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  color: var(--foreground);
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  border-color: var(--primary);
+}
+
+/* speech bubble with a tail pointing at Leadtool */
+.bubble {
+  position: relative;
+  padding: 10px 12px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+}
+
+.bubble::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: -9px;
+  width: 14px;
+  height: 14px;
+  background: var(--hx-panel-raised);
+  border-left: 2px solid var(--hx-ink);
+  border-bottom: 2px solid var(--hx-ink);
+  transform: rotate(45deg);
+}
+
+.bubble p {
+  position: relative;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.objective {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--hx-panel-inset);
+  border: 2px solid var(--hx-ink);
+  border-left: 6px solid var(--gold);
+  border-radius: 4px;
+}
+
+.objective > span {
+  font-size: 18px;
+}
+
+.objective small {
+  display: block;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-monospace);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.objective strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+}
+
+.steps {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skip {
+  flex-shrink: 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 34dvh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.menu li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+}
+
+.menuEmoji {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.menuText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.menuText strong {
+  font-size: 13px;
+}
+
+.menuText small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.steps li {
+  flex: 1;
+  height: 6px;
+  background: var(--hx-meter);
+  border: 1px solid var(--hx-ink);
+  border-radius: 4px;
+}
+
+.steps .done {
+  background: var(--success);
+}
+
+.steps .now {
+  background: var(--gold);
+}
+
+/* folded: one slim row, so it takes almost no space */
+.folded {
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.folded .top {
+  align-items: center;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 520px) {
+  .guide {
+    padding: 10px;
+  }
+  .top {
+    gap: 10px;
+  }
+  .bubble p {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,256 @@
+/* Job interview floating card. Colours come from the --hx-* tokens, so it follows light and dark mode. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--hx-overlay);
+  backdrop-filter: blur(6px);
+  animation: fade 0.16s ease-out;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 500px);
+  max-height: min(90dvh, 720px);
+  overflow-y: auto;
+  color: var(--foreground);
+  background: var(--hx-panel);
+  border: 3px solid var(--hx-ink);
+  border-radius: 4px;
+  outline: 2px solid var(--gold);
+  box-shadow: 8px 8px 0 var(--hx-shadow);
+  animation: lift 0.2s ease-out;
+}
+
+.card:focus {
+  outline: 2px solid var(--gold);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 2px solid var(--hx-ink);
+  background-color: var(--hx-panel);
+  background-image:
+    radial-gradient(circle, var(--hx-halftone) 1px, transparent 1.5px),
+    linear-gradient(120deg, color-mix(in srgb, var(--primary) 20%, transparent), transparent 70%);
+  background-size: 10px 10px, auto;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  font-size: 24px;
+  background: color-mix(in srgb, var(--primary) 16%, var(--hx-panel-inset));
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--gold);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+.kicker {
+  color: var(--hx-cyan-text);
+  font-family: var(--font-family-monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.title h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-family-display);
+  font-size: clamp(15px, 4.2vw, 19px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.title p {
+  margin: 3px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.min {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  color: var(--foreground);
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.min:hover {
+  border-color: var(--primary);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 0;
+}
+
+.progress ol {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress li {
+  flex: 1;
+  height: 7px;
+  background: var(--hx-meter);
+  border: 1px solid var(--hx-ink);
+  border-radius: 4px;
+}
+
+.progress .done {
+  background: var(--success);
+}
+
+.progress .now {
+  background: var(--gold);
+}
+
+.progress span {
+  color: var(--muted-foreground);
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.prompt {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  color: var(--foreground);
+  text-align: left;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--hx-shadow);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.option:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+
+.option:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.option span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: #101a36;
+  background: var(--gold);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.offer {
+  padding: 14px;
+  background: color-mix(in srgb, var(--success) 16%, var(--hx-panel));
+  border: 2px solid var(--hx-ink);
+  border-left: 6px solid var(--success);
+  border-radius: 4px;
+}
+
+.offer strong {
+  font-family: var(--font-family-display);
+  font-size: 15px;
+}
+
+.offer p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@media (max-width: 520px) {
+  .backdrop {
+    padding: 10px;
+  }
+}

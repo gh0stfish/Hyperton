@@ -1,0 +1,246 @@
+
+/* Fonts are self-hosted (@fontsource, imported in main.tsx), so the game works offline.
+   "Hx Comic" is Bangers scaled up a touch: comic lettering reads small at UI sizes. */
+@font-face {
+  font-family: 'Hx Comic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/bangers/files/bangers-latin-400-normal.woff2') format('woff2');
+  size-adjust: 112%;
+}
+
+:root {
+  /* Overlay layers */
+  --z-overlay: 400;
+
+  --z-spotlight: 1000; /* Tutorial spotlights/guided help */
+
+  /* System layers */
+  --z-critical: 2000; /* Critical system notifications */
+
+  /* spacing */
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+}
+
+:root {
+  --background: #101a36;
+  --foreground: #fff9e8;
+  --surface: #17264b;
+  --surface-foreground: #fff9e8;
+  --sidebar: #111d3d;
+  --sidebar-foreground: #fff9e8;
+  --card: #192a52;
+  --card-foreground: #fff9e8;
+  --popup: #20335e;
+  --popup-foreground: #fff9e8;
+  --primary: #ff4057;
+  --primary-foreground: #ffffff;
+  --secondary: #263d70;
+  --secondary-foreground: #fff9e8;
+  --accent: #ffe04a;
+  --accent-foreground: #17203c;
+  --muted: #142345;
+  --muted-foreground: #bdcbe7;
+  --success: #3ddc97;
+  --success-foreground: #04170e;
+  --error: #ff5d7a;
+  --error-foreground: #2a0610;
+  --warning: #ffc857;
+  --warning-foreground: #2a1c03;
+  --info: #42dcff;
+  --info-foreground: #07172b;
+  --info-hover: #79e8ff;
+  --info-active: #21bddd;
+  --border: #3c5483;
+  --font-family-base: 'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-display: 'Hx Comic', 'Bangers', 'Impact', system-ui, sans-serif;
+  --font-family-heavy: 'Unbounded', 'Inter Tight', system-ui, sans-serif;
+  --font-family-monospace: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --font-family-cursive: 'Unbounded', cursive;
+  /* Comic ink: hard offset shadows, nearly square panel corners. */
+  --shadow: 3px 3px 0 #04081a;
+  --shadow-md: 4px 4px 0 #04081a;
+  --shadow-lg: 6px 6px 0 #04081a;
+  --shadow-focus: 0 0 0 3px rgba(255, 224, 74, 0.55);
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-md: 7px;
+  --radius-lg: 9px;
+  --radius-full: 999px;
+  --animation-duration-fast: 120ms;
+  --animation-duration-normal: 220ms;
+  --animation-duration-slow: 400ms;
+  --chart-color-1: #ff4057;
+  --chart-color-2: #42dcff;
+  --chart-color-3: #ffe04a;
+  --chart-color-4: #ff8b45;
+  --chart-color-5: #5de0a3;
+  --violet: #d1a8ff;
+  --gold: #ffe04a;
+  --cyan: #42dcff;
+  --pink: #ff647d;
+
+  /* Hyperton surface tokens. Every panel, tile, bar and overlay reads these,
+     so switching to .hx-light below re-colours the whole game at once. */
+  --hx-ink: #080e20;
+  --hx-panel: #17264b;
+  --hx-panel-raised: #1f3563;
+  --hx-panel-inset: #0f1b38;
+  --hx-bar: rgba(13, 25, 54, 0.97);
+  --hx-line: rgba(255, 249, 232, 0.14);
+  --hx-shadow: #04081a;
+  --hx-meter: #334466;
+  --hx-gold-text: #ffe04a;
+  --hx-cyan-text: #42dcff;
+  --hx-pink-text: #ff7d92;
+  --hx-halftone: rgba(255, 224, 74, 0.1);
+  --hx-overlay: rgba(4, 8, 22, 0.84);
+  --hx-glow-a: rgba(255, 64, 87, 0.22);
+  --hx-glow-b: rgba(66, 220, 255, 0.13);
+  --hx-title-shadow: 2px 2px 0 #080e20;
+}
+
+.dark {
+}
+
+/* Light comic palette: cream paper, navy ink, the same red / yellow / cyan accents. */
+.hx-light {
+  --background: #f5f0df;
+  --foreground: #17213b;
+  --surface: #fffaf0;
+  --surface-foreground: #17213b;
+  --sidebar: #ece6d2;
+  --sidebar-foreground: #17213b;
+  --card: #fffaf0;
+  --card-foreground: #17213b;
+  --popup: #fffdf8;
+  --popup-foreground: #17213b;
+  --primary: #e0243b;
+  --primary-foreground: #ffffff;
+  --secondary: #e6ecf8;
+  --secondary-foreground: #17213b;
+  --accent: #ffe04a;
+  --accent-foreground: #17203c;
+  --muted: #ece6d2;
+  --muted-foreground: #4d5b75;
+  --info: #0e9bbd;
+  --border: #9fb0cc;
+  --violet: #7b4fd1;
+  --cyan: #0e9bbd;
+  --pink: #d62646;
+  --shadow: 3px 3px 0 #17213b;
+  --shadow-md: 4px 4px 0 #17213b;
+  --shadow-lg: 6px 6px 0 #17213b;
+  --shadow-focus: 0 0 0 3px rgba(224, 36, 59, 0.4);
+
+  --hx-ink: #17213b;
+  --hx-panel: #fffaf0;
+  --hx-panel-raised: #ffffff;
+  --hx-panel-inset: #f0e9d3;
+  --hx-bar: rgba(255, 250, 240, 0.98);
+  --hx-line: rgba(23, 33, 59, 0.16);
+  --hx-shadow: #17213b;
+  --hx-meter: #d9dfeb;
+  --hx-gold-text: #8a5d00;
+  --hx-cyan-text: #0b7690;
+  --hx-pink-text: #c81e3a;
+  --hx-halftone: rgba(23, 33, 59, 0.06);
+  --hx-overlay: rgba(23, 33, 59, 0.55);
+  --hx-glow-a: rgba(255, 64, 87, 0.14);
+  --hx-glow-b: rgba(66, 220, 255, 0.22);
+  --hx-title-shadow: 1px 1px 0 #ffe04a;
+}
+
+@layer base {
+  /* Safe-area insets that resolve on every platform. iOS and the web populate
+     env(); Capacitor on Android 15+ cannot, so its SystemBars plugin sets these
+     SAME variables as inline styles on <html>, which beat this layered rule.
+     App code pads by var(--safe-area-inset-*) and never touches env() itself.
+     All 0px unless the native shell is in edge-to-edge mode (or the PWA runs
+     under a notch). */
+  :root {
+    --safe-area-inset-top: env(safe-area-inset-top, 0px);
+    --safe-area-inset-right: env(safe-area-inset-right, 0px);
+    --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-area-inset-left: env(safe-area-inset-left, 0px);
+  }
+
+  ul {
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-family-base);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Comic lettering has one weight; tracking keeps it legible at small sizes. */
+  h1, h2, h3 {
+    letter-spacing: 0.02em;
+  }
+
+  * {
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+  }
+
+
+  button {
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  th, td {
+    display: table-cell!important;
+  }
+}
+.rbc-month-view {
+  overflow: visible !important;
+}
+
+/* ---------- Comic page ----------
+   The game's pages sit on a halftone "printed page": a fine dot screen plus a
+   faint radial speed-burst. Apply with .hx-page on any full-screen container. */
+.hx-page {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 50% 0%, var(--hx-glow-a), transparent 55%),
+    radial-gradient(circle, var(--hx-halftone) 1.1px, transparent 1.6px);
+  background-size: 100% 100%, 10px 10px;
+}
+
+/* Ink-stroked lettering for big headings. */
+.hx-letter {
+  font-family: var(--font-family-display);
+  letter-spacing: 0.03em;
+  text-shadow: var(--hx-title-shadow);
+}
+
+::selection {
+  color: #17203c;
+  background: #ffe04a;
+}

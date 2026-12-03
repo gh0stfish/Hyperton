@@ -1,0 +1,103 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--logo-size) * 0.18);
+  line-height: 1;
+}
+
+.stacked {
+  flex-direction: column;
+  gap: calc(var(--logo-size) * 0.1);
+}
+
+.mark {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.shadow {
+  fill: var(--primary);
+}
+
+.bubble {
+  fill: var(--gold);
+  stroke: var(--hx-ink);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.bar {
+  fill: var(--hx-ink);
+}
+
+.bolt {
+  fill: var(--primary);
+  stroke: var(--hx-ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.word {
+  font-family: "Bangers", "Impact", var(--font-family-display);
+  font-size: calc(var(--logo-size) * 0.72);
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  -webkit-text-stroke: calc(var(--logo-size) * 0.09) var(--hx-ink);
+  paint-order: stroke fill;
+  text-shadow: calc(var(--logo-size) * 0.05) calc(var(--logo-size) * 0.05) 0 var(--primary);
+}
+
+.stacked .word {
+  font-size: calc(var(--logo-size) * 0.8);
+}
+
+.animated .mark {
+  transform-origin: 50% 60%;
+  animation: pop 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) backwards, bob 1.8s ease-in-out 0.7s infinite;
+}
+
+.animated .bolt {
+  animation: flicker 1.6s steps(1, end) 0.7s infinite;
+}
+
+.animated .word {
+  animation: slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.25s backwards;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-14deg);
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-4px) rotate(-1.5deg);
+  }
+}
+
+@keyframes flicker {
+  0%, 60%, 70%, 100% {
+    fill: var(--primary);
+  }
+  65%, 75% {
+    fill: var(--gold);
+  }
+}
+
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated .mark,
+  .animated .bolt,
+  .animated .word {
+    animation: none;
+  }
+}

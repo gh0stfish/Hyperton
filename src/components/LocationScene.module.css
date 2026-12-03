@@ -1,0 +1,486 @@
+/* Location pages. Colours come from the --hx-* tokens, so light mode works here too. */
+
+.scene {
+  --tone: var(--primary);
+  overflow: hidden;
+  background: var(--hx-panel);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--hx-shadow);
+  animation: sceneIn var(--animation-duration-slow) ease-out;
+}
+
+@keyframes sceneIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- place banner ---------- */
+.banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-bottom: 2px solid var(--hx-ink);
+  background-color: var(--hx-panel);
+  background-image:
+    radial-gradient(circle, var(--hx-halftone) 1px, transparent 1.5px),
+    linear-gradient(120deg, color-mix(in srgb, var(--tone) 26%, transparent), transparent 70%);
+  background-size: 10px 10px, auto;
+}
+
+.bannerEmoji {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  line-height: 1;
+  background: color-mix(in srgb, var(--tone) 30%, var(--hx-panel-inset));
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--gold);
+}
+
+.bannerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.bannerText h2 {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.bannerText p {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.bannerActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.phoneButton.phoneButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- action tiles ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.tile.tile {
+  height: auto;
+  min-height: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px;
+  text-align: left;
+  white-space: normal;
+  color: var(--foreground);
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--hx-shadow);
+  transition: transform var(--animation-duration-fast), border-color var(--animation-duration-fast);
+}
+
+.tile.tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+
+.tile.tile:active {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 var(--hx-shadow);
+}
+
+.tile.tile:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.tile strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tile small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--hx-panel-inset);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+}
+
+.blockHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.blockHead h3 {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.blockHead span {
+  color: var(--muted-foreground);
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- shady storefront ---------- */
+.storefront {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  text-align: left;
+  color: var(--foreground);
+  font-family: var(--font-family-base);
+  cursor: pointer;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 20%, var(--hx-panel)),
+    color-mix(in srgb, var(--gold) 20%, var(--hx-panel)) 12px,
+    var(--hx-panel) 12px,
+    var(--hx-panel) 24px
+  );
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--gold);
+  transition: transform var(--animation-duration-fast);
+}
+
+.storefront:hover {
+  transform: translateY(-2px) rotate(-0.4deg);
+}
+
+.storefront span {
+  font-size: 34px;
+}
+
+.storefront b {
+  display: block;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-display);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+
+.storefront small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+/* ---------- computer (a dark display in both themes) ---------- */
+.monitor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.screen {
+  /* Local dark palette so the monitor stays readable in light mode. */
+  --foreground: #eef1ff;
+  --muted-foreground: #bdcbe7;
+  --card: #17264b;
+  --secondary: #263d70;
+  --border: #3c5483;
+  --hx-ink: #080e20;
+  --hx-panel: #17264b;
+  --hx-panel-raised: #1f3563;
+  --hx-shadow: rgba(0, 0, 0, 0.32);
+  --hx-cyan-text: #42dcff;
+  --hx-gold-text: #ffe04a;
+  --hx-pink-text: #ff7d92;
+  --hx-line: rgba(255, 249, 232, 0.14);
+  width: 100%;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--foreground);
+  background: #060b16;
+  border: 8px solid #0a0f1c;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--hx-ink), inset 0 0 40px rgba(66, 220, 255, 0.12);
+}
+
+.off {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desktop {
+  flex: 1;
+  padding: 14px;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(255, 64, 87, 0.28), transparent 55%),
+    radial-gradient(circle at 100% 100%, rgba(66, 220, 255, 0.2), transparent 55%),
+    #060b16;
+}
+
+.icons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.icon {
+  width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  color: var(--foreground);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.icon span {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+}
+
+.icon:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  font-size: 13px;
+  background: rgba(15, 27, 56, 0.96);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.window p {
+  margin: 0;
+}
+
+.winBar {
+  color: var(--hx-cyan-text);
+  font-family: var(--font-family-monospace);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.friend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hx-line);
+  font-size: 12px;
+}
+
+.friend span {
+  color: var(--muted-foreground);
+}
+
+.friend em {
+  margin-left: auto;
+  color: var(--hx-pink-text);
+  font-style: normal;
+}
+
+.taskbar {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #0a0f1c;
+  border-top: 1px solid var(--border);
+}
+
+.taskbar button {
+  color: var(--muted-foreground);
+  background: transparent;
+  border: 0;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.taskbar button:hover {
+  color: var(--foreground);
+}
+
+.stand {
+  width: 70px;
+  height: 10px;
+  background: #0a0f1c;
+  border: 1px solid var(--hx-ink);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+
+/* ---------- bank ---------- */
+.balances {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.balances > div {
+  min-width: 0;
+  padding: 12px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--hx-shadow);
+}
+
+.balances small {
+  display: block;
+  color: var(--muted-foreground);
+  font-family: var(--font-family-monospace);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.balances b {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-display);
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+.balances .debt {
+  color: var(--hx-pink-text);
+}
+
+.bankRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hx-line);
+  font-size: 13px;
+}
+
+.bankRow > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rob {
+  align-self: flex-start;
+}
+
+@media (max-width: 720px) {
+  .banner {
+    padding: 12px;
+    gap: 9px;
+  }
+  .bannerEmoji {
+    width: 48px;
+    height: 48px;
+    font-size: 26px;
+  }
+  .bannerText h2 {
+    font-size: 16px;
+  }
+  .bannerText p {
+    font-size: 11px;
+  }
+  .bannerActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bannerActions > button {
+    justify-content: center;
+  }
+  .body {
+    padding: 12px;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .balances {
+    grid-template-columns: 1fr;
+  }
+  .balances > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .balances b {
+    margin-top: 0;
+  }
+}
