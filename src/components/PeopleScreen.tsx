@@ -10,15 +10,16 @@ interface PeopleProps {
   onSelect: (contact: ContactRef | null) => void;
   act: (id: string) => void;
   backLabel?: string;
+  onCall?: (contact: ContactRef) => void;
 }
 
 /** Friends & Family: only relatives and people the player has befriended appear here. */
-export function PeopleScreen({ state, selected, onSelect, act, backLabel = "Friends & Family" }: PeopleProps) {
+export function PeopleScreen({ state, selected, onSelect, act, backLabel = "Friends & Family", onCall }: PeopleProps) {
   const { family, friends } = buildContacts(state);
   // Resolve only family and friends, keeping the existing cards and profile design unchanged.
   const contact = selected ? [...family, ...friends].find((c) => c.key === selected.key) || null : null;
 
-  if (contact) return <ContactProfile state={state} contact={contact} act={act} onBack={() => onSelect(null)} backLabel={backLabel} />;
+  if (contact) return <ContactProfile state={state} contact={contact} act={act} onBack={() => onSelect(null)} backLabel={backLabel} onCall={onCall} />;
 
   const section = (title: string, list: ContactRef[], empty: string) => (
     <section className={styles.group}>

@@ -297,3 +297,84 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------- P.U.L.S.E read ---------- */
+.moodLine {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.moodLine b {
+  color: var(--hx-cyan-text);
+}
+
+.pulse {
+  padding: 12px 14px;
+  background: var(--hx-panel);
+  border: 2px solid var(--hx-ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--hx-shadow);
+}
+
+.pulse h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-family-display);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--hx-pink-text);
+}
+
+.pulseGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pulseGrid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  background: var(--hx-panel-inset);
+  border: 1.5px solid var(--hx-line);
+  border-radius: 8px;
+}
+
+.pulseGrid span {
+  color: var(--muted-foreground);
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pulseGrid b {
+  font-size: 13px;
+}
+
+.pulseGrid b::first-letter {
+  text-transform: uppercase;
+}
+
+.pulseGrid em {
+  color: var(--muted-foreground);
+  font-style: normal;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.pulseWide {
+  grid-column: 1 / -1;
+}
+
+.drama {
+  margin-top: 10px;
+}
+
+.drama summary {
+  margin-bottom: 8px;
+  color: var(--hx-pink-text);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}

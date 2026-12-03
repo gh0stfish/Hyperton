@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, Signal, Wifi, BatteryFull, Moon, Sun } from "lucide-react";
 import { GameState, NEWS, formatGameTime } from "../helpers/gameEngine";
 import { Giglance } from "./Giglance";
@@ -14,8 +14,7 @@ import { PulseApp } from "./PulseApp";
 import { formatDate } from "../helpers/hypertonCalendar";
 import { hypeUnreadTotal } from "../helpers/hypeMessaging";
 import { FoodApp } from "./FoodApp";
-import { PeopleScreen } from "./PeopleScreen";
-import type { ContactRef } from "../helpers/relationships";
+import { CallsApp } from "./CallsApp";
 import styles from "./PhoneDevice.module.css";
 
 export type AppId = "phone" | "messages" | "news" | "powerwatch" | "settings" | "bank" | "delivery" | "freelance" | "calendar" | "pulse";
@@ -31,6 +30,8 @@ interface PhoneProps {
   onClose: () => void;
   /** Open straight into an app (e.g. tapping the date in the HUD opens the Calendar). */
   initialApp?: AppId | null;
+  /** Contact key to ring as soon as the Phone app opens. */
+  initialDial?: string | null;
 }
 
 interface AppDef {
@@ -55,11 +56,15 @@ const DOCK_APPS: AppDef[] = [
 ];
 
 /** Apps that draw their own header, so the generic app bar and content area stay out of the way. */
-const SELF_HEADED: AppId[] = ["freelance", "news", "powerwatch", "bank", "delivery", "calendar", "messages", "pulse"];
+const SELF_HEADED: AppId[] = ["phone", "freelance", "news", "powerwatch", "bank", "delivery", "calendar", "messages", "pulse"];
 
-export function PhoneDevice({ state, newsIndex, act, hypeUpdate, theme, setTheme, onClose, initialApp = null }: PhoneProps) {
+export function PhoneDevice({ state, newsIndex, act, hypeUpdate, theme, setTheme, onClose, initialApp = null, initialDial = null }: PhoneProps) {
   const [app, setApp] = useState<AppId | null>(initialApp);
-  const [selectedContact, setSelectedContact] = useState<ContactRef | null>(null);
+  const onCall = state.talk?.active?.mode === "call";
+  // A call in progress always lives in the Phone app.
+  useEffect(() => { if (onCall) setApp("phone"); }, [onCall]);
+  // Locking the phone mid-call hangs up first.
+  const close = () => { if (onCall) act("call:hangup"); onClose(); };
 
   const clock = formatGameTime(state.hour, state.timeFormat);
   const headline = state.headline || NEWS[newsIndex % NEWS.length];
@@ -67,11 +72,10 @@ export function PhoneDevice({ state, newsIndex, act, hypeUpdate, theme, setTheme
 
   const goHome = () => {
     setApp(null);
-    setSelectedContact(null);
   };
   const openApp = (id: AppId) => setApp(id);
 
-  const title = app === "phone" ? "Contacts" : app === "news" ? "News" : app === "powerwatch" ? "Power Watch" : app === "bank" ? "Hyperton Bank" : app === "delivery" ? "Food Delivery" : app === "freelance" ? "Giglance" : "Settings";
+  const title = app === "news" ? "News" : app === "powerwatch" ? "Power Watch" : app === "bank" ? "Hyperton Bank" : app === "delivery" ? "Food Delivery" : app === "freelance" ? "Giglance" : "Settings";
 
   const renderIcon = (a: AppDef, showLabel: boolean) => (
     <button key={a.id} className={styles.app} aria-label={a.id === "messages" && unread > 0 ? `${a.label}, ${unread} unread` : a.label} onClick={() => openApp(a.id)}>
@@ -86,10 +90,10 @@ export function PhoneDevice({ state, newsIndex, act, hypeUpdate, theme, setTheme
   );
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <div className={styles.backdrop} onClick={close}>
       <section className={styles.device} role="dialog" aria-modal="true" aria-label="Phone" onClick={(e) => e.stopPropagation()}>
         <span className={styles.volume} aria-hidden />
-        <button className={styles.power} aria-label="Lock phone" onClick={onClose} />
+        <button className={styles.power} aria-label="Lock phone" onClick={close} />
         <div className={styles.screen}>
           <div className={styles.status}>
             <span className={styles.time}>{clock}</span>
@@ -126,13 +130,11 @@ export function PhoneDevice({ state, newsIndex, act, hypeUpdate, theme, setTheme
               {app === "delivery" && <FoodApp state={state} act={act} onHome={goHome} />}
               {app === "calendar" && <CalendarApp state={state} onHome={goHome} />}
               {app === "messages" && <HypeApp state={state} hypeUpdate={hypeUpdate} act={act} onHome={goHome} />}
+              {app === "phone" && <CallsApp state={state} act={act} onHome={goHome} dialKey={initialDial} />}
               {app === "pulse" && <PulseApp state={state} hypeUpdate={hypeUpdate} onHome={goHome} />}
 
               <div className={styles.content} hidden={SELF_HEADED.includes(app)}>
 
-                {app === "phone" && (
-                  <PeopleScreen state={state} selected={selectedContact} onSelect={setSelectedContact} act={act} backLabel="Contacts" />
-                )}
 
                 {app === "news" && (
                   <div className={styles.newsCard}>
@@ -172,7 +174,7 @@ export function PhoneDevice({ state, newsIndex, act, hypeUpdate, theme, setTheme
             </div>
           )}
 
-          <button className={styles.homeBar} aria-label={app ? "Go to home screen" : "Lock phone"} onClick={app ? goHome : onClose}>
+          <button className={styles.homeBar} aria-label={app ? "Go to home screen" : "Lock phone"} onClick={app ? (onCall ? close : goHome) : close}>
             <span />
           </button>
         </div>

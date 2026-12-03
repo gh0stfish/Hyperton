@@ -8,6 +8,7 @@ import { PhoneDevice } from "../components/PhoneDevice";
 import type { AppId } from "../components/PhoneDevice";
 import { Entrepreneur } from "../components/Entrepreneur";
 import { PeopleScreen } from "../components/PeopleScreen";
+import { IncomingCall } from "../components/IncomingCall";
 import { PlayerPortrait } from "../components/PlayerPortrait";
 import { TutorialGuide } from "../components/TutorialGuide";
 import { LoadingScreen } from "../components/LoadingScreen";
@@ -108,7 +109,7 @@ function GameScreen() {
   const [traveling, setTraveling] = useState<Travel | null>(null);
   const [event, setEvent] = useState<GameEvent | null>(null);
   const [activityResult, setActivityResult] = useState<{ title: string; body: string; changes: string[] } | null>(null);
-  const [phone, setPhone] = useState<{ open: boolean; app: AppId | null }>({ open: false, app: null });
+  const [phone, setPhone] = useState<{ open: boolean; app: AppId | null; dial?: string | null }>({ open: false, app: null });
   const [confirmNew, setConfirmNew] = useState(false);
   const [careerPerson, setCareerPerson] = useState<{ id: string; name: string; title: string; role: "boss" | "colleague" } | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
@@ -179,7 +180,7 @@ function GameScreen() {
   const showPeople = view === "people";
   const showMenu = view === "menu";
 
-  const commit = (res: StepResult) => {
+  const commit = (res: StepResult, actionId = "") => {
     const cur = snapRef.current;
     if (!cur) return;
     const before = cur.state;
@@ -191,6 +192,15 @@ function GameScreen() {
     snapRef.current = next;
     setSnap(next);
     const feedback = res.logs.filter(Boolean).slice(0, 2).join(" ");
+    // Conversations and calls show their own results (speech bubbles); only surface problems and side effects.
+    const talkAction = res.quiet || actionId.startsWith("talk:") || actionId.startsWith("call:");
+    if (talkAction) {
+      if (!res.quiet && feedback) toast.error(feedback, { duration: 4500 });
+      else if (res.quiet && /didn't pick up|declined|No answer|hang up on|ended \(/.test(res.logs[0] || "")) toast(res.logs[0], { duration: 3500 });
+      for (const extra of res.logs.slice(1).filter(Boolean)) toast(extra, { duration: 4500 });
+      if (res.event) setEvent(res.event);
+      return;
+    }
     if (feedback) {
       const failed = /closed|too exhausted|too tired|needs? \d+ energy|needs? \$|need \$|can't|cannot|only .* at|already done|already a |not available|aren't qualified|no groceries|don't have|won't let|must finish|not open|not enough|travel to .* first|you are still being treated|doesn't offer|reach .* level/i.test(feedback);
       if (failed) toast.error(feedback, { duration: 5000 });
@@ -222,8 +232,11 @@ function GameScreen() {
     if (cur.state.pendingWorkplaceEvent && !id.startsWith("workevent:")) { toast.error("Handle the workplace situation before continuing your day.", { duration: 3000 }); return; }
     // While Leadtool is treating you to breakfast, the only real decision is what to order.
     if (stage === "meal" && !id.startsWith("leadtool:") && !id.startsWith("item:inspect:") && id !== "news") { toast.error("Leadtool: breakfast first, everything else later.", { duration: 3000 }); return; }
-    commit(performAction(cur.state, cur.newsIndex, id));
+    commit(performAction(cur.state, cur.newsIndex, id), id);
   };
+
+  /** Open the phone and ring someone (from a profile's Call button). */
+  const callContact = (c: ContactRef) => setPhone({ open: true, app: "phone", dial: c.key });
 
   /** Hype (texting): a pure state change. It never advances time and never touches energy or hunger. */
   const hypeUpdate = (fn: (state: GameState) => GameState) => {
@@ -527,7 +540,7 @@ function GameScreen() {
                 {(() => {
                   const contact = buildContacts(s).work.find((c) => c.name === careerPerson.id);
                   return contact
-                    ? <ContactProfile state={s} contact={contact} act={act} onBack={() => setCareerPerson(null)} backLabel="Back to Career" />
+                    ? <ContactProfile state={s} contact={contact} act={act} onBack={() => setCareerPerson(null)} backLabel="Back to Career" onCall={callContact} />
                     : <Button size="sm" variant="ghost" onClick={() => setCareerPerson(null)}><Glyph e="←" /> Back to Career</Button>;
                 })()}
               </div> : <>
@@ -594,14 +607,24 @@ function GameScreen() {
         </>
       ) : showPeople ? (
         <section className={`${styles.card} ${styles.peoplePage}`}>
-          <PeopleScreen state={s} selected={selectedContact} onSelect={setSelectedContact} act={act} />
+          <PeopleScreen state={s} selected={selectedContact} onSelect={setSelectedContact} act={act} onCall={callContact} />
         </section>
       ) : (
         <LocationScene key={s.location} state={s} newsIndex={snap.newsIndex} act={act} leave={leave} openPhone={() => setPhone({ open: true, app: null })} mapLocked={s.tutorialStage === "meal"} />
       )}
 
+      {s.talk?.incoming && !s.dead && !traveling && !event && !s.pendingWorkplaceEvent && (
+        <IncomingCall
+          state={s}
+          onAnswer={() => { act("call:answer"); setPhone((p) => (p.open ? p : { open: true, app: "phone" })); }}
+          onDecline={() => act("call:decline")}
+        />
+      )}
+
       {phone.open && !s.dead && (
         <PhoneDevice
+          key={phone.dial ? `dial-${phone.dial}` : "phone"}
+          initialDial={phone.dial}
           state={s}
           newsIndex={snap.newsIndex}
           act={act}

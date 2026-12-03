@@ -1,0 +1,117 @@
+.wrap {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 900;
+  width: min(440px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  animation: drop 0.35s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--foreground);
+  background: var(--hx-panel-raised);
+  border: 3px solid var(--hx-ink);
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--hx-shadow);
+}
+
+.sfx {
+  position: absolute;
+  top: -14px;
+  right: 18px;
+  padding: 1px 8px;
+  color: #17203c;
+  font-family: var(--font-family-display);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  background: var(--gold);
+  border: 2px solid #080e20;
+  transform: rotate(4deg);
+  animation: wobble 0.6s ease-in-out infinite alternate;
+}
+
+.shake {
+  animation: shake 0.9s ease-in-out infinite;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.text small {
+  color: var(--hx-cyan-text);
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.text strong {
+  font-family: var(--font-family-display);
+  font-size: 17px;
+}
+
+.text span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.answer,
+.decline {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #fff;
+  border: 2.5px solid #080e20;
+  border-radius: 50%;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.answer {
+  color: #04170e;
+  background: var(--success);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.decline {
+  background: #ff4057;
+}
+
+@keyframes drop {
+  from { opacity: 0; transform: translate(-50%, -30px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes shake {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30%, 50% { transform: rotate(-7deg); }
+  20%, 40% { transform: rotate(7deg); }
+}
+
+@keyframes wobble {
+  from { transform: rotate(4deg) scale(1); }
+  to { transform: rotate(-3deg) scale(1.08); }
+}
+
+@keyframes pulse {
+  50% { transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap, .sfx, .shake, .answer { animation: none; }
+}

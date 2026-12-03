@@ -22,6 +22,8 @@ import { sanitizeAppearance } from "./playerAppearance";
 import type { PlayerAppearance } from "./playerAppearance";
 import { sanitizeHype, tickHype } from "./hypeMessaging";
 import type { HypeState } from "./hypeMessaging";
+import { isQuietTalk, runTalk, sanitizeTalk, tickCalls } from "./pulseTalk";
+import type { TalkState } from "./pulseTalk";
 import { sanitizeDating } from "./pulseDating";
 import type { DatingState } from "./pulseDating";
 import { sanitizePulseSocial } from "./pulseSocial";
@@ -217,6 +219,8 @@ export interface GameState {
   looksOfferDay: number;
   /** Hype (the texting app): threads, queued replies and NPC emotions. Absent on older saves; created on first use. */
   hype?: HypeState;
+  /** Face-to-face conversations, phone calls and the call log (helpers/pulseTalk). */
+  talk?: TalkState;
   /** PULSE dating app: account, assessment and NPC changes. Absent on older saves; created when the player joins. */
   pulseDating?: DatingState;
   /** Per-contact neglect tracking (helpers/relationshipDecay). Absent on older saves; created on the first daily tick. */
@@ -239,6 +243,8 @@ export interface StepResult {
   newsIndex: number;
   logs: string[];
   event?: GameEvent;
+  /** The result is shown by the talk / call UI itself, so the page should not toast it. */
+  quiet?: boolean;
 }
 
 export interface Location {
@@ -561,6 +567,7 @@ export function hydrate(raw: any): GameState {
     housing: source.housing || { kind: source.lore?.tierIndex > 2 ? "owned" : "rented", name: source.lore?.tierIndex > 2 ? "Family apartment" : "Rented apartment" },
     location: source.location === "work" ? "downtown" : LOCATIONS.some((place) => place.id === source.location) ? source.location : "home",
     hype: sanitizeHype(source.hype),
+    talk: sanitizeTalk(source.talk),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
   // Starting traits were removed; drop them from older saves (skill levels already include their bonuses).
@@ -827,6 +834,7 @@ export function advanceTime(s: GameState, durationHours: number, logs: string[] 
   tickNewsWorld(s);
   // Hype: deliver delayed replies, news texts and check-ins now that the clock has moved. Costs the player nothing.
   try { tickHype(s); } catch { /* Hype is a side feature: a messaging problem must never break the game clock. */ }
+  try { tickCalls(s); } catch { /* Same for phone calls. */ }
   // Hospital stays use absolute game hours, so long activities can finish the stay too.
   if (s.hospitalUntil > 0 && startingTotalHours < s.hospitalUntil && totalHours(s) >= s.hospitalUntil) {
     logs.push("The doctors say you're cleared for discharge.");
@@ -1050,6 +1058,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   let failed = false;
   let hours = 1;
   let event: GameEvent | undefined;
+  let quiet = false;
   const [type, a, b, c] = actionId.split(":");
   const dailyKey = type === "practice" && a === "fighting" ? "practice:fighting" : type;
   const fail = (m: string) => {
@@ -1070,17 +1079,17 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (dailyOnly.includes(dailyKey) && s.dailyActivities.includes(dailyKey)) {
     return { state: s, newsIndex, logs: [`You've already done this activity today. Come back tomorrow.`] };
   }
-  const energyCosts: Record<string, number> = { rest: 0, relax: 2, cook: 1, news: 0, gig: 10, freelance: 3, work: 0, workevent: 0, chat: 3, exercise: 10, tour: 3, investigate: 8, buy: 1, bank: 1, mobilebank: 0, hospital: 0, career: 0, learncoding: 3, youtube: 1, practice: a === "fighting" ? 8 : 3 };
+  const energyCosts: Record<string, number> = { rest: 0, relax: 2, cook: 1, news: 0, gig: 10, freelance: 3, work: 0, workevent: 0, chat: 3, exercise: 10, tour: 3, investigate: 8, buy: 1, bank: 1, mobilebank: 0, hospital: 0, career: 0, learncoding: 3, youtube: 1, talk: 1, call: 0, practice: a === "fighting" ? 8 : 3 };
   const baseEnergyCost = energyCosts[type] ?? 1;
   const energyCost = Math.round(Math.ceil(baseEnergyCost * energyMultiplier(s)) * ageEnergyMultiplier(s.age));
   if (type !== "sleep" && s.energy < energyCost) {
     return { state: s, newsIndex, logs: [`This activity needs ${energyCost} energy, but you only have ${Math.floor(s.energy)}. Rest, sleep, or eat something to recover.`] };
   }
 
-  if (s.hospitalUntil > 0 && type !== "hospital" && !answeringWorkplace) {
+  if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
-  if (type !== "mobilebank" && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
+  if (type !== "mobilebank" && type !== "call" && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
 
@@ -1899,6 +1908,17 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "talk":
+    case "call": {
+      const res = runTalk(s, [type, a, b, c], {
+        placeName,
+        jobPlace: s.employment && s.job ? getJob(s.job, s.lore).place : null,
+        gainSkill: (skill, amount) => gainSkill(s, skill, amount),
+      });
+      if (res.failed) fail(res.message);
+      else { message = res.message; hours = res.hours; quiet = !!res.quiet; }
+      break;
+    }
     default:
       fail("Nothing happens.");
   }
@@ -1921,7 +1941,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (message) logs.unshift(message);
   if (faintCheck(s, logs)) event = undefined;
   collapseCheck(s, logs);
-  return { state: s, newsIndex, logs, event };
+  return { state: s, newsIndex, logs, event, quiet: quiet && isQuietTalk(actionId) && !event };
 }
 
 export function resolveAttack(prev: GameState, choice: string): StepResult {

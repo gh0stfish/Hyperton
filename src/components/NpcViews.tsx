@@ -4,14 +4,20 @@ import { LeadtoolAvatar } from "./LeadtoolAvatar";
 import { contactActionId, describeContact, interactionOptions, relationshipScore, relationshipStatus } from "../helpers/relationships";
 import type { ContactRef, InteractionOption } from "../helpers/relationships";
 import type { GameState } from "../helpers/gameEngine";
+import { personInsight, STANCE_INFO } from "../helpers/pulseTalk";
+import type { Expression, LeadtoolMood } from "../helpers/comicAvatar";
 import styles from "./NpcViews.module.css";
 import { Glyph } from "./Glyph";
+import { TalkPanel, contactTarget } from "./TalkView";
 
 /** Portrait for any NPC: Leadtool has his own drawn avatar, everyone else gets their saved Adventurer portrait. */
-export function ContactPortrait({ contact, size }: { contact: ContactRef; size: number }) {
-  if (contact.special === "leadtool") return <LeadtoolAvatar size={size} />;
-  return <AdventurerPortrait name={contact.display} kind={contact.kind} avatar={contact.avatar} size={size} />;
+export function ContactPortrait({ contact, size, expression }: { contact: ContactRef; size: number; expression?: Expression }) {
+  if (contact.special === "leadtool") return <LeadtoolAvatar size={size} mood={leadtoolMood(expression)} />;
+  return <AdventurerPortrait name={contact.display} kind={contact.kind} avatar={contact.avatar} size={size} expression={expression} />;
 }
+
+const leadtoolMood = (e?: Expression): LeadtoolMood =>
+  e === "angry" ? "angry" : e === "surprised" ? "surprised" : e === "smirk" ? "smug" : e === "laugh" || e === "grin" ? "happy" : e === "smile" ? "wink" : "normal";
 
 export function LevelMeter({ score, tone }: { score: number; tone: "bad" | "neutral" | "good" }) {
   return (
@@ -58,11 +64,19 @@ export function ContactList({ state, contacts, onSelect }: { state: GameState; c
 
 const GROUP_LABEL: Record<ContactRef["group"], string> = { family: "FAMILY", friend: "FRIEND", work: "WORK", local: "LOCAL" };
 
-/** The person's own page: hero, a written description, then their interactions underneath. */
-export function ContactProfile({ state, contact, act, onBack, backLabel }: { state: GameState; contact: ContactRef; act: (id: string) => void; onBack: () => void; backLabel: string }) {
+const TONE_LABEL: Record<string, string> = { warm: "Warm", shy: "Shy", sarcastic: "Sarcastic", blunt: "Blunt", playful: "Playful", formal: "Formal", lazy: "Laid-back", neutral: "Even" };
+
+/** The person's own page: a mood-reactive portrait, what P.U.L.S.E lets you read about them, a live conversation, then things to do. */
+export function ContactProfile({ state, contact, act, onBack, backLabel, onCall }: { state: GameState; contact: ContactRef; act: (id: string) => void; onBack: () => void; backLabel: string; onCall?: (c: ContactRef) => void }) {
   const score = relationshipScore(state, contact);
   const status = relationshipStatus(score, contact.family);
   const { positive, negative } = interactionOptions(state, contact);
+  const target = contactTarget(state, contact);
+  const insight = target ? personInsight(state, target) : null;
+  const active = state.talk?.active;
+  const talking = !!target && !!active && active.key === target.key && (active.mode === "call" || active.place === state.location);
+  const face = talking ? active!.expr : insight?.expr;
+  const relation = insight?.stance === "friendly" && contact.group === "work" && contact.relation === "Coworker" ? "Work friend" : contact.relation;
   const group = (items: InteractionOption[]) => (
     <div className={styles.actions}>
       {items.map((item) => (
@@ -79,12 +93,13 @@ export function ContactProfile({ state, contact, act, onBack, backLabel }: { sta
       <Button size="sm" variant="ghost" className={styles.back} onClick={onBack}><Glyph e="←" /> {backLabel}</Button>
 
       <section className={styles.hero}>
-        <ContactPortrait contact={contact} size={104} />
+        <ContactPortrait contact={contact} size={112} expression={face} />
         <div className={styles.heroText}>
-          <span className={styles.kicker}>{GROUP_LABEL[contact.group]} · {contact.relation.toUpperCase()}</span>
+          <span className={styles.kicker}>{GROUP_LABEL[contact.group]} · {relation.toUpperCase()}</span>
           <h2>{contact.display}</h2>
           <span className={`${styles.pill} ${styles[status.tone]}`}>{status.label}</span>
           <LevelMeter score={score} tone={status.tone} />
+          {insight && <span className={styles.moodLine}>Mood: <b>{insight.mood}</b></span>}
         </div>
       </section>
 
@@ -98,13 +113,34 @@ export function ContactProfile({ state, contact, act, onBack, backLabel }: { sta
         </dl>
       </section>
 
+      {insight && (
+        <section className={styles.pulse}>
+          <h3>P.U.L.S.E READ</h3>
+          <div className={styles.pulseGrid}>
+            <div><span>VOICE</span><b>{TONE_LABEL[insight.tone] ?? insight.tone}</b></div>
+            {insight.stance && <div><span>AT WORK</span><b>{STANCE_INFO[insight.stance].label}</b></div>}
+            <div className={styles.pulseWide}><span>ENJOYS</span><b>{insight.likes}</b></div>
+            <div className={styles.pulseWide}>
+              <span>TRAITS</span>
+              <b>{insight.traits.length ? insight.traits.join(" · ") : "Unknown yet"}{insight.hiddenTraits > 0 && <em> · {insight.hiddenTraits} more to discover</em>}</b>
+            </div>
+          </div>
+          {insight.stance && <p className={styles.hint}>{STANCE_INFO[insight.stance].blurb}</p>}
+        </section>
+      )}
+
       <section className={styles.interactions}>
-        <h3>INTERACTIONS</h3>
-        <p className={styles.hint}>Opening this page is free. Nothing happens until you choose something.</p>
-        <h4>Positive</h4>
-        {group(positive)}
-        <h4>Negative</h4>
-        {group(negative)}
+        <h3>CONVERSATION</h3>
+        <TalkPanel state={state} contact={contact} act={act} onCall={onCall} />
+      </section>
+
+      <section className={styles.interactions}>
+        <h3>DO SOMETHING</h3>
+        {group(positive.filter((o) => o.id !== "talk"))}
+        <details className={styles.drama}>
+          <summary>Cause drama</summary>
+          {group(negative)}
+        </details>
       </section>
     </div>
   );
