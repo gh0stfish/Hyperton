@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { Helmet } from "../components/Helmet";
 import { Zap, Radio, Map, MapPin, Users, ChartNoAxesCombined, Heart, BatteryCharging, Smile, Utensils, Menu as MenuIcon, Package, Home as HomeIcon, Settings } from "lucide-react";
 import { Button } from "../components/Button";
 import { LocationScene } from "../components/LocationScene";

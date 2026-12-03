@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { Helmet } from "../components/Helmet";
 import { Button } from "../components/Button";
 import { LeadtoolAvatar } from "../components/LeadtoolAvatar";
 import { LooksCreator } from "../components/LooksCreator";

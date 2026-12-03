@@ -143,6 +143,17 @@ const BUSINESSES: Biz[] = [
 
 const FIRST_F = ["Maya", "Priya", "Elena", "Zoe", "Nia", "Camila", "Hana", "Ruth", "Tessa", "Lena", "Imani", "Sofia"];
 const FIRST_M = ["Marcus", "Daniel", "Kai", "Theo", "Mateo", "Omar", "Eli", "Jonah", "Rafael", "Dev", "Caleb", "Andre"];
+
+const FEMININE_NAMES = new Set([...FIRST_F, "Chloe", "Lucia", "Amara", "Nina", "Rosa", "Keiko", "Dalia", "Freya", "Mina", "Gabriela", "Ivy", "Noor", "Camille", "Delphine", "Yara", "Bianca", "Esme", "Talia", "Jobber"]);
+const MASCULINE_NAMES = new Set([...FIRST_M, "Leo", "Kofi", "Diego", "Arjun", "Jin", "Felix", "Dante", "Cal", "Idris", "Hugo", "Ravi", "Soren", "Tobias", "Jamal", "Nico", "Anders", "Zane", "Elias", "Bruno", "Mike"]);
+
+/** Portrait hint from a generated first name ("Maya Reyes" reads as a woman), or undefined when the name is not ours. */
+export function genderHintForName(name: string): "woman" | "man" | undefined {
+  const first = name.trim().split(/\s+/)[0];
+  if (FEMININE_NAMES.has(first)) return "woman";
+  if (MASCULINE_NAMES.has(first)) return "man";
+  return undefined;
+}
 const LAST = ["Morgan", "Reyes", "Okafor", "Lindqvist", "Tanaka", "Brooks", "Castillo", "Novak", "Hayes", "Abara", "Whitfield", "Park"];
 const TRAITS = [
   "the responsible one",

@@ -1,4 +1,5 @@
 import { placeName } from "./gameEngine";
+import { genderHintForName } from "./generateLore";
 import type { GameState } from "./gameEngine";
 import { LOCAL_NPCS, localNpc } from "./npcRoster";
 import { resolveNpcAvatar } from "./npcAvatar";
@@ -71,7 +72,7 @@ export function buildContacts(state: GameState): { family: ContactRef[]; friends
     relation: partner?.name === f.name ? "Partner" : "Friend",
     group: "friend",
     family: false,
-    kind: "friend",
+    kind: genderHintForName(f.name) ?? "friend",
     detail: `${f.trait} · met at ${f.metAt}`,
     portraitSeed: f.name,
     avatar: resolveNpcAvatar(f.avatar, keyFor(false, f.name)),
@@ -86,7 +87,7 @@ export function buildContacts(state: GameState): { family: ContactRef[]; friends
         relation: p.role === "boss" ? "Your manager" : "Coworker",
         group: "work" as const,
         family: false,
-        kind: "friend" as PortraitKind,
+        kind: (genderHintForName(p.name) ?? "friend") as PortraitKind,
         detail: `${p.title} · ${emp.employer}`,
         portraitSeed: p.name,
         avatar: resolveNpcAvatar(p.avatar, `workplace:${emp.id}:${p.id}`),

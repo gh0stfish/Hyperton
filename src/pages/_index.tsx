@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { Helmet } from "../components/Helmet";
 import { History, Play } from "lucide-react";
 import { Button } from "../components/Button";
 import { HypertonLogo } from "../components/HypertonLogo";

@@ -1,23 +1,29 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Shuffle } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { Button } from "./Button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 import { PlayerPortrait } from "./PlayerPortrait";
 import {
   BACKDROPS,
-  EARRINGS,
-  EYEBROWS,
-  EYES,
-  FEATURES,
-  GLASSES,
+  BACKDROP_LIST,
+  BROW_STYLES,
+  EARRING_LIST,
+  EXPRESSIONS,
+  EYE_COLORS,
+  EYE_STYLES,
+  FEATURE_LIST,
+  GLASSES_LIST,
   HAIR_COLORS,
-  LONG_HAIR,
-  MOUTHS,
-  SHORT_HAIR,
+  HAIR_STYLES,
+  HEADWEAR_LIST,
+  NOSE_STYLES,
+  OUTFIT_COLORS,
+  OUTFIT_LIST,
   SKIN_TONES,
   randomAppearance,
 } from "../helpers/playerAppearance";
 import type { PlayerAppearance } from "../helpers/playerAppearance";
+import type { FaceFeature, Presentation } from "../helpers/comicAvatar";
 import styles from "./LooksCreator.module.css";
 
 interface SwatchesProps {
@@ -49,46 +55,23 @@ function Swatches({ label, options, value, onPick }: SwatchesProps) {
   );
 }
 
-interface StepperProps {
+interface ChipsProps<T extends string> {
   label: string;
-  options: string[];
-  value: string;
-  onPick: (id: string) => void;
+  options: readonly { id: T; label: string }[];
+  value: T | null;
+  onPick: (id: T | null) => void;
+  /** Offer a "None" chip (optional parts). */
+  allowNone?: boolean;
 }
 
-function Stepper({ label, options, value, onPick }: StepperProps) {
-  const index = Math.max(0, options.indexOf(value));
-  const go = (delta: number) => onPick(options[(index + delta + options.length) % options.length]);
-  return (
-    <div className={styles.stepper}>
-      <span className={styles.groupTitle}>{label}</span>
-      <div className={styles.stepControls}>
-        <Button variant="outline" size="icon-sm" aria-label={`Previous ${label.toLowerCase()}`} onClick={() => go(-1)}>
-          <ChevronLeft size={16} />
-        </Button>
-        <b className={styles.stepValue} aria-live="polite">{index + 1} / {options.length}</b>
-        <Button variant="outline" size="icon-sm" aria-label={`Next ${label.toLowerCase()}`} onClick={() => go(1)}>
-          <ChevronRight size={16} />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-interface ChoiceRowProps {
-  label: string;
-  options: { id: string; label: string }[];
-  value: string | null;
-  onPick: (id: string | null) => void;
-}
-
-/** "None" plus a handful of named options. */
-function ChoiceRow({ label, options, value, onPick }: ChoiceRowProps) {
+function Chips<T extends string>({ label, options, value, onPick, allowNone }: ChipsProps<T>) {
   return (
     <div className={styles.group}>
       <h4 className={styles.groupTitle}>{label}</h4>
       <div className={styles.chips}>
-        <Button size="sm" variant={value === null ? "primary" : "outline"} aria-pressed={value === null} onClick={() => onPick(null)}>None</Button>
+        {allowNone && (
+          <Button size="sm" variant={value === null ? "primary" : "outline"} aria-pressed={value === null} onClick={() => onPick(null)}>None</Button>
+        )}
         {options.map((o) => (
           <Button key={o.id} size="sm" variant={value === o.id ? "primary" : "outline"} aria-pressed={value === o.id} onClick={() => onPick(o.id)}>
             {o.label}
@@ -99,7 +82,11 @@ function ChoiceRow({ label, options, value, onPick }: ChoiceRowProps) {
   );
 }
 
-const numbered = (ids: string[], noun: string) => ids.map((id, i) => ({ id, label: `${noun} ${i + 1}` }));
+const PRESENTATIONS: { id: Presentation; label: string }[] = [
+  { id: "fem", label: "Feminine" },
+  { id: "neutral", label: "Neutral" },
+  { id: "masc", label: "Masculine" },
+];
 
 interface LooksCreatorProps {
   value: PlayerAppearance;
@@ -108,46 +95,51 @@ interface LooksCreatorProps {
   name?: string;
 }
 
-/** The character looks editor: a live portrait on top, then Hair, Face and Extras tabs. */
+/** The character looks editor: a live portrait on top, then Hair, Face, Style and Extras tabs. */
 export function LooksCreator({ value, onChange, name = "You" }: LooksCreatorProps) {
-  const [hairGroup, setHairGroup] = useState<"short" | "long">(value.hair.startsWith("long") ? "long" : "short");
+  const [tab, setTab] = useState("hair");
   const set = (patch: Partial<PlayerAppearance>) => onChange({ ...value, ...patch });
-  const hairList = hairGroup === "short" ? SHORT_HAIR : LONG_HAIR;
+  const toggleFeature = (f: FaceFeature) =>
+    set({ features: value.features.includes(f) ? value.features.filter((x) => x !== f) : [...value.features, f] });
 
   return (
     <div className={styles.creator}>
       <div className={styles.preview}>
-        <PlayerPortrait name={name} appearance={value} size={136} />
-        <Button variant="outline" size="sm" onClick={() => { const next = randomAppearance(); onChange(next); setHairGroup(next.hair.startsWith("long") ? "long" : "short"); }}>
-          <Shuffle size={14} /> Shuffle everything
-        </Button>
+        <PlayerPortrait name={name} appearance={value} size={176} />
+        <div className={styles.previewActions}>
+          <Button variant="outline" size="sm" onClick={() => onChange(randomAppearance(value.presentation))}>
+            <Shuffle size={14} /> Shuffle
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => onChange(randomAppearance())}>
+            Surprise me
+          </Button>
+        </div>
       </div>
 
-      <Tabs defaultValue="hair">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className={styles.tabs}>
           <TabsTrigger value="hair">Hair</TabsTrigger>
           <TabsTrigger value="face">Face</TabsTrigger>
+          <TabsTrigger value="style">Style</TabsTrigger>
           <TabsTrigger value="extras">Extras</TabsTrigger>
         </TabsList>
 
         <TabsContent value="hair" className={styles.panel}>
           <div className={styles.group}>
             <h4 className={styles.groupTitle}>Hairstyle</h4>
-            <div className={styles.chips}>
-              <Button size="sm" variant={hairGroup === "short" ? "primary" : "outline"} aria-pressed={hairGroup === "short"} onClick={() => setHairGroup("short")}>Short · {SHORT_HAIR.length}</Button>
-              <Button size="sm" variant={hairGroup === "long" ? "primary" : "outline"} aria-pressed={hairGroup === "long"} onClick={() => setHairGroup("long")}>Long · {LONG_HAIR.length}</Button>
-            </div>
             <div className={styles.thumbs}>
-              {hairList.map((id, i) => (
+              {HAIR_STYLES.map((h) => (
                 <button
-                  key={id}
+                  key={h.id}
                   type="button"
-                  className={`${styles.thumb} ${value.hair === id ? styles.on : ""}`}
-                  aria-pressed={value.hair === id}
-                  aria-label={`${hairGroup === "short" ? "Short" : "Long"} hairstyle ${i + 1}`}
-                  onClick={() => set({ hair: id })}
+                  className={`${styles.thumb} ${value.hair === h.id ? styles.on : ""}`}
+                  aria-pressed={value.hair === h.id}
+                  aria-label={`${h.label} hairstyle`}
+                  title={h.label}
+                  onClick={() => set({ hair: h.id })}
                 >
-                  <PlayerPortrait name="" appearance={{ ...value, hair: id }} size={60} bare />
+                  <PlayerPortrait name="" appearance={{ ...value, hair: h.id, headwear: value.headwear === "headphones" ? "headphones" : null }} size={64} bare />
+                  <span className={styles.thumbLabel}>{h.label}</span>
                 </button>
               ))}
             </div>
@@ -156,17 +148,57 @@ export function LooksCreator({ value, onChange, name = "You" }: LooksCreatorProp
         </TabsContent>
 
         <TabsContent value="face" className={styles.panel}>
+          <Chips label="Face shape" options={PRESENTATIONS} value={value.presentation} onPick={(id) => id && set({ presentation: id })} />
           <Swatches label="Skin tone" options={SKIN_TONES} value={value.skinColor} onPick={(hex) => set({ skinColor: hex })} />
-          <Stepper label="Eyes" options={EYES} value={value.eyes} onPick={(id) => set({ eyes: id })} />
-          <Stepper label="Eyebrows" options={EYEBROWS} value={value.eyebrows} onPick={(id) => set({ eyebrows: id })} />
-          <Stepper label="Mouth" options={MOUTHS} value={value.mouth} onPick={(id) => set({ mouth: id })} />
+          <Chips label="Eyes" options={EYE_STYLES} value={value.eyes} onPick={(id) => id && set({ eyes: id })} />
+          <Swatches label="Eye colour" options={EYE_COLORS} value={value.eyeColor} onPick={(hex) => set({ eyeColor: hex })} />
+          <Chips label="Eyebrows" options={BROW_STYLES} value={value.brows} onPick={(id) => id && set({ brows: id })} />
+          <Chips label="Nose" options={NOSE_STYLES} value={value.nose} onPick={(id) => id && set({ nose: id })} />
+          <div className={styles.group}>
+            <h4 className={styles.groupTitle}>Resting expression</h4>
+            <div className={styles.thumbs}>
+              {EXPRESSIONS.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className={`${styles.thumb} ${value.expression === e.id ? styles.on : ""}`}
+                  aria-pressed={value.expression === e.id}
+                  aria-label={`${e.label} expression`}
+                  onClick={() => set({ expression: e.id })}
+                >
+                  <PlayerPortrait name="" appearance={{ ...value, expression: e.id }} size={64} bare />
+                  <span className={styles.thumbLabel}>{e.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="style" className={styles.panel}>
+          <Chips label="Outfit" options={OUTFIT_LIST} value={value.outfit} onPick={(id) => id && set({ outfit: id })} />
+          <Swatches label="Outfit colour" options={OUTFIT_COLORS} value={value.outfitColor} onPick={(hex) => set({ outfitColor: hex })} />
+          <Swatches label="Accent colour (strings, lining, caps)" options={OUTFIT_COLORS} value={value.accentColor} onPick={(hex) => set({ accentColor: hex })} />
+          <Chips label="Backdrop" options={BACKDROP_LIST} value={value.backdrop} onPick={(id) => id && set({ backdrop: id })} />
+          <Swatches label="Backdrop colour" options={BACKDROPS.map((hex) => ({ hex, label: `Backdrop #${hex}` }))} value={value.backdropColor} onPick={(hex) => set({ backdropColor: hex })} />
         </TabsContent>
 
         <TabsContent value="extras" className={styles.panel}>
-          <ChoiceRow label="Glasses" options={numbered(GLASSES, "Pair")} value={value.glasses} onPick={(id) => set({ glasses: id })} />
-          <ChoiceRow label="Earrings" options={numbered(EARRINGS, "Style")} value={value.earrings} onPick={(id) => set({ earrings: id })} />
-          <ChoiceRow label="Facial detail" options={FEATURES} value={value.feature} onPick={(id) => set({ feature: id })} />
-          <Swatches label="Backdrop" options={BACKDROPS.map((hex) => ({ hex, label: `Backdrop ${hex}` }))} value={value.backdrop} onPick={(hex) => set({ backdrop: hex })} />
+          <Chips label="Headwear" options={HEADWEAR_LIST} value={value.headwear} onPick={(id) => set({ headwear: id })} allowNone />
+          <Chips label="Glasses" options={GLASSES_LIST} value={value.glasses} onPick={(id) => set({ glasses: id })} allowNone />
+          <Chips label="Earrings" options={EARRING_LIST} value={value.earrings} onPick={(id) => set({ earrings: id })} allowNone />
+          <div className={styles.group}>
+            <h4 className={styles.groupTitle}>Details (pick any)</h4>
+            <div className={styles.chips}>
+              {FEATURE_LIST.map((f) => {
+                const on = value.features.includes(f.id);
+                return (
+                  <Button key={f.id} size="sm" variant={on ? "primary" : "outline"} aria-pressed={on} onClick={() => toggleFeature(f.id)}>
+                    {f.label}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
     </div>

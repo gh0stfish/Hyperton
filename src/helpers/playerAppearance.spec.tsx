@@ -13,12 +13,26 @@ describe("player appearance", () => {
 
   it("rejects junk and repairs partly broken looks", () => {
     expect(sanitizeAppearance(null)).toBeNull();
-    expect(sanitizeAppearance({ hair: "bald99" })).toBeNull();
-    const fixed = sanitizeAppearance({ hair: "long03", hairColor: "nope", eyes: "variant99", glasses: "variant02" });
-    expect(fixed?.hair).toBe("long03");
+    expect(sanitizeAppearance({ v: 2, hair: "bald99" })).toBeNull();
+    const fixed = sanitizeAppearance({ v: 2, hair: "bob", hairColor: "nope", eyes: "laser", glasses: "round", features: ["freckles", "freckles", "wings"] });
+    expect(fixed?.hair).toBe("bob");
     expect(fixed?.hairColor).toMatch(/^[0-9a-f]{6}$/);
-    expect(fixed?.eyes).toBe("variant01");
-    expect(fixed?.glasses).toBe("variant02");
+    expect(fixed?.eyes).toBe("round");
+    expect(fixed?.glasses).toBe("round");
+    expect(fixed?.features).toEqual(["freckles"]);
+  });
+
+  it("migrates DiceBear-era looks to stable comic looks", () => {
+    const legacy = { hair: "long03", hairColor: "ab2a18", skinColor: "d29a64", eyes: "variant04", eyebrows: "variant02", mouth: "variant10", glasses: "variant02", earrings: null, feature: "freckles", backdrop: "8ad6ff" };
+    const a = sanitizeAppearance(legacy);
+    const b = sanitizeAppearance({ ...legacy });
+    expect(a).toEqual(b);
+    expect(a?.v).toBe(2);
+    expect(a?.presentation).toBe("fem");
+    expect(a?.hairColor).toBe("ab2a18");
+    expect(a?.features).toContain("freckles");
+    expect(a?.glasses).not.toBeNull();
+    expect(sanitizeAppearance(a)).toEqual(a);
   });
 
   it("does not touch Math.random", () => {

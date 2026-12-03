@@ -35,13 +35,14 @@ describe("npc avatars (HCAS phase 1)", () => {
   it("draws the same portrait for the same avatar and a different one for another seed", () => {
     const avatar = newNpcAvatar();
     const first = render(<AdventurerPortrait name="Mom" kind="mother" avatar={avatar} />);
-    const src = first.container.querySelector("img")!.getAttribute("src");
+    const draw = (c: HTMLElement) => c.querySelector("svg")!.innerHTML.replace(/hx[a-zA-Z0-9]+/g, "id");
+    const src = draw(first.container);
     first.unmount();
     const again = render(<AdventurerPortrait name="Mom" kind="mother" avatar={{ ...avatar }} />);
-    expect(again.container.querySelector("img")!.getAttribute("src")).toBe(src);
+    expect(draw(again.container)).toBe(src);
     again.unmount();
     const other = render(<AdventurerPortrait name="Mom" kind="mother" avatar={newNpcAvatar()} />);
-    expect(other.container.querySelector("img")!.getAttribute("src")).not.toBe(src);
-    expect(src).toContain("data:image/svg+xml");
+    expect(draw(other.container)).not.toBe(src);
+    expect(src).toContain("<path");
   });
 });

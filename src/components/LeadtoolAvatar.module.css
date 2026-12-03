@@ -1,9 +1,0 @@
-.frame {
-  display: inline-block;
-  flex-shrink: 0;
-  overflow: hidden;
-  border: 3px solid var(--hx-ink);
-  border-radius: 16px;
-  box-shadow: 3px 3px 0 var(--hx-ink);
-  line-height: 0;
-}

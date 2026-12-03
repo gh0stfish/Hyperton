@@ -2,11 +2,11 @@
  * HCAS phase 1: the persistent appearance record for an ordinary NPC.
  *
  * The record lives on the NPC's own data (sibling, friend, coworker, parent line) and is saved with the game.
- * `components/NpcPortrait` turns it into a DiceBear "Adventurer" portrait, so the same record always draws the same face.
- * This file has no DiceBear dependency on purpose: the engine only ever needs to mint or read the record.
+ * `components/AdventurerPortrait` turns it into a comic portrait (helpers/comicAvatar), so the same record always draws
+ * the same face. This file has no rendering dependency on purpose: the engine only ever needs to mint or read the record.
  */
 export interface NpcAvatar {
-  /** The DiceBear style. Only the official Adventurer style is used for ordinary NPCs. */
+  /** Historical style tag kept for save compatibility ("adventurer" was the DiceBear style). */
   style: "adventurer";
   /** Permanent seed. Same style + version + seed always draws the same portrait. */
   seed: string;

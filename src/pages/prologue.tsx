@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { Helmet } from "../components/Helmet";
 import { Shuffle } from "lucide-react";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
