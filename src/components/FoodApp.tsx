@@ -3,6 +3,7 @@ import { AppLogo } from "./AppIcons";
 import { DELIVERY_MEALS, totalHours } from "../helpers/gameEngine";
 import type { GameState } from "../helpers/gameEngine";
 import styles from "./FoodApp.module.css";
+import { Glyph } from "./Glyph";
 
 const FEE = 8;
 
@@ -40,7 +41,7 @@ export function FoodApp({ state, act, onHome }: FoodProps) {
         {pending ? (
           <section className={styles.track}>
             <div className={styles.trackHead}>
-              <span aria-hidden="true">{pending.item.emoji}</span>
+              <span aria-hidden="true"><Glyph e={pending.item.emoji} /></span>
               <div>
                 <strong>{pending.item.name}</strong>
                 <small>{hoursLeft > 0 ? `Arriving in about ${hoursLeft} hour${hoursLeft === 1 ? "" : "s"}` : "Your driver is here"}</small>
@@ -66,7 +67,7 @@ export function FoodApp({ state, act, onHome }: FoodProps) {
                 const short = state.money < total;
                 return (
                   <li key={meal.id} className={styles.card}>
-                    <span className={styles.photo} aria-hidden="true">{meal.emoji}</span>
+                    <span className={styles.photo} aria-hidden="true"><Glyph e={meal.emoji} /></span>
                     <div className={styles.info}>
                       <strong>{meal.name}</strong>
                       <small>{meal.desc}</small>

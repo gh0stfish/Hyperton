@@ -43,6 +43,7 @@ import {
 import styles from "./game.module.css";
 import { toast } from "../helpers/toast";
 import { getFloatsClient } from "../helpers/floatsClient";
+import { Glyph, IconText } from "../components/Glyph";
 
 const SAVE_KEY = "super-city-save";
 const PENDING_KEY = "super-city-pending";
@@ -353,7 +354,7 @@ function GameScreen() {
         <div className={styles.eventBack} style={{ zIndex: 1000, position: "fixed", inset: 0, background: "rgba(5,7,14,.96)", display: "grid", placeItems: "center", padding: 20 }}>
           <section className={styles.eventCard} role="dialog" aria-modal="true" aria-label="Life ended" style={{ width: "min(100%, 520px)", textAlign: "center", border: "1px solid rgba(255,90,90,.55)" }}>
             <div className={styles.role}>LIFE ENDED · {formatDate(s.deathDay || s.day).toUpperCase()}</div>
-            <div style={{ fontSize: 54, margin: "8px 0" }}>🕯️</div>
+            <div style={{ fontSize: 54, margin: "8px 0" }}><Glyph e="🕯️" /></div>
             <h2 className={styles.h2}>The story ends here, {s.name}.</h2>
             <p className={styles.eventText}>You died from {s.deathCause || "a life-threatening condition"}. Ignoring severe health warnings for too long can end a life in Hyperton. This character's story is now permanently over.</p>
             <div className={styles.eventChoices}>
@@ -367,7 +368,7 @@ function GameScreen() {
 
       {traveling && !s.dead && (
         <div className={styles.travel} key={traveling.key}>
-          <div className={styles.travelEmoji}>{traveling.emoji}</div>
+          <div className={styles.travelEmoji}><Glyph e={traveling.emoji} /></div>
           <div className={styles.travelLabel}>{traveling.label}</div>
           <div className={styles.travelMsg}>{traveling.msg}</div>
           <div className={styles.travelBar}>
@@ -386,7 +387,7 @@ function GameScreen() {
             <div className={styles.eventChoices}>
               {s.pendingWorkplaceEvent.choices.map((choice, index) => (
                 <Button key={`${s.pendingWorkplaceEvent!.id}-${index}`} variant="secondary" className={styles.choice} onClick={() => act(`workevent:${index}`)}>
-                  <strong>{choice.label}</strong>
+                  <strong><IconText text={choice.label} /></strong>
                 </Button>
               ))}
             </div>
@@ -398,12 +399,12 @@ function GameScreen() {
         <div className={styles.eventBack}>
           <div className={styles.eventCard}>
             <div className={styles.role}>BREAKING</div>
-            <h2 className={styles.h2}>⚠️ The Wraith attacks {event.where}!</h2>
+            <h2 className={styles.h2}><Glyph e="⚠️" /> The Wraith attacks {event.where}!</h2>
             <p className={styles.eventText}>Screams. Smoke. A shadowy figure tears a lamppost from the ground. Sentinel is on the way, but not yet. What do you do?</p>
             <div className={styles.eventChoices}>
               {attackChoices.map((c) => (
                 <Button key={c.id} variant="secondary" className={styles.choice} onClick={() => answerAttack(c.id)}>
-                  <strong>{c.label}</strong>
+                  <strong><IconText text={c.label} /></strong>
                   <small>{c.hint}</small>
                 </Button>
               ))}
@@ -448,7 +449,7 @@ function GameScreen() {
           <div>
             <h1 className={styles.title}>HYPERTON</h1>
             <button className={styles.profileTrigger} onClick={() => setProfileOpen(true)} aria-label={`Open ${s.name}'s profile`}>
-              <strong>{s.name}</strong><span className={styles.profileChevron}>↗</span>
+              <strong>{s.name}</strong><span className={styles.profileChevron}><Glyph e="↗" /></span>
             </button>
             <div className={styles.topIdentity}>
               <span>{s.powers ? "AWAKENED" : "CIVILIAN"} · LVL {s.level}</span>
@@ -457,7 +458,7 @@ function GameScreen() {
           </div>
         </div>
         <div className={styles.hudChips}>
-          <div className={styles.chipGold}>💵 ${s.money.toLocaleString()}</div>
+          <div className={styles.chipGold}><Glyph e="💵" /> ${s.money.toLocaleString()}</div>
           <button
             className={styles.pill}
             onClick={() => setPhone({ open: true, app: "calendar" })}
@@ -481,7 +482,7 @@ function GameScreen() {
             <div><span>XP</span><strong>{s.xp}/30</strong></div>
           </div>
           <div className={styles.profileModalSection}><h3>CHARACTER DETAILS</h3><p>{[s.gender, `Age ${s.age}`, `Looks ${Math.round(s.looks)}/100`].filter(Boolean).join(" · ")}</p><p className={styles.profileMuted}>Birthday: {s.birthday.dayOfMonth} {MONTHS[s.birthday.monthIndex]} · {s.origin === "home" ? "Hyperton is home" : s.origin === "returning" ? "Returned to Hyperton" : "New to Hyperton"}</p></div>
-          <div className={styles.profileModalSection}><h3>{AGE_STAGE_LABEL[getAgeStage(s.age)].toUpperCase()}</h3>{getAgeTraits(s.age).map((t) => <p key={t.id}><strong>{t.emoji} {t.name}</strong> <span className={styles.profileMuted}>· {t.blurb}</span></p>)}</div>
+          <div className={styles.profileModalSection}><h3>{AGE_STAGE_LABEL[getAgeStage(s.age)].toUpperCase()}</h3>{getAgeTraits(s.age).map((t) => <p key={t.id}><strong><Glyph e={t.emoji} /> {t.name}</strong> <span className={styles.profileMuted}>· {t.blurb}</span></p>)}</div>
           <div className={styles.profileModalSection}><h3>THE STORY SO FAR</h3><p>{lore.backstory}</p></div>
           <div className={styles.profileModalSection}><h3>WORK</h3><p><strong>{job.name}</strong> · ${s.employment?.salary ?? job.pay} per shift</p><p className={styles.profileMuted}>{job.place === "home" ? "Works from home" : `Workplace: ${placeName(job.place)}`}</p></div>
           <div className={styles.profileModalSection}><h3>FAMILY & HOUSEHOLD</h3><p>{lore.household}</p><p className={styles.profileMuted}>{lore.parents.join(" · ")}{lore.siblings.length ? ` · ${lore.siblings.map((x) => `${x.name} (${x.relation})`).join(" · ")}` : " · Only child"}</p></div>
@@ -499,38 +500,38 @@ function GameScreen() {
       {showMenu ? (
         <section className={`${styles.card} ${styles.statsPage}`}>
           {menuPage ? <>
-            <div className={styles.row}><Button size="sm" variant="ghost" onClick={() => setMenuPage(null)}>← All menu items</Button><h2 className={styles.h2}>{menuPage}</h2></div>
-            {menuPage === "Profile" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span>🪪</span><div><strong>{s.name} · Level {s.level}</strong><small>{s.powers ? "Awakened" : "Civilian"} · {tier.name} · {job.name}</small></div><Button size="sm" variant="outline" onClick={() => setProfileOpen(true)}>View profile</Button></div></div>}
-            {menuPage === "Inventory" && <div className={styles.menuSection}>{s.inventory.length ? s.inventory.map((item, i) => <div className={styles.inventoryItem} key={`${item.id}-${i}`}><span>{item.emoji}</span><div><strong>{item.name}</strong><small>{item.desc}{item.faulty ? " · Faulty / unreliable" : ""} · {item.reusable ? "Reusable" : item.consumable ? "Consumable" : "Keepsake"}</small><div className={styles.contactActions}><Button size="sm" variant="outline" onClick={() => act(`item:inspect:${item.id}`)}>Inspect</Button>{(item.category === "Food" || item.id.startsWith("scratch-") || item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") || item.id.startsWith("pawn_laptop-") || item.reusable) && <Button size="sm" onClick={() => act(`item:use:${item.id}`)}>{item.category === "Food" ? "Eat" : item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") ? "Play / practise" : "Use"}</Button>}<Button size="sm" variant="ghost" onClick={() => act(`item:sell:${item.id}`)}>Sell · ${Math.max(1, Math.round(item.resaleValue ?? item.price * 0.35))}</Button></div></div></div>) : <p className={styles.menuHint}>Your inventory is empty. Instruments and other reusable items stay here until you sell or discard them.</p>}</div>}
+            <div className={styles.row}><Button size="sm" variant="ghost" onClick={() => setMenuPage(null)}><Glyph e="←" /> All menu items</Button><h2 className={styles.h2}>{menuPage}</h2></div>
+            {menuPage === "Profile" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span><Glyph e="🪪" /></span><div><strong>{s.name} · Level {s.level}</strong><small>{s.powers ? "Awakened" : "Civilian"} · {tier.name} · {job.name}</small></div><Button size="sm" variant="outline" onClick={() => setProfileOpen(true)}>View profile</Button></div></div>}
+            {menuPage === "Inventory" && <div className={styles.menuSection}>{s.inventory.length ? s.inventory.map((item, i) => <div className={styles.inventoryItem} key={`${item.id}-${i}`}><span><Glyph e={item.emoji} /></span><div><strong>{item.name}</strong><small>{item.desc}{item.faulty ? " · Faulty / unreliable" : ""} · {item.reusable ? "Reusable" : item.consumable ? "Consumable" : "Keepsake"}</small><div className={styles.contactActions}><Button size="sm" variant="outline" onClick={() => act(`item:inspect:${item.id}`)}>Inspect</Button>{(item.category === "Food" || item.id.startsWith("scratch-") || item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") || item.id.startsWith("pawn_laptop-") || item.reusable) && <Button size="sm" onClick={() => act(`item:use:${item.id}`)}>{item.category === "Food" ? "Eat" : item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") ? "Play / practise" : "Use"}</Button>}<Button size="sm" variant="ghost" onClick={() => act(`item:sell:${item.id}`)}>Sell · ${Math.max(1, Math.round(item.resaleValue ?? item.price * 0.35))}</Button></div></div></div>) : <p className={styles.menuHint}>Your inventory is empty. Instruments and other reusable items stay here until you sell or discard them.</p>}</div>}
             {menuPage === "Your diary" && <div className={styles.menuSection}>
               <p className={styles.menuHint}>A record of what you've done so far in this life. New entries appear as you take actions.</p>
-              {snap.entries.length ? [...snap.entries].reverse().map((entry, i) => <div className={styles.inventoryItem} key={`${i}-${entry}`}><span>📖</span><div><strong>Past activity · {snap.entries.length - i}</strong><small>{entry}</small></div></div>) : <p className={styles.menuHint}>Your diary is empty for now. Go live a little.</p>}
+              {snap.entries.length ? [...snap.entries].reverse().map((entry, i) => <div className={styles.inventoryItem} key={`${i}-${entry}`}><span><Glyph e="📖" /></span><div><strong>Past activity · {snap.entries.length - i}</strong><small>{entry}</small></div></div>) : <p className={styles.menuHint}>Your diary is empty for now. Go live a little.</p>}
             </div>}
             {menuPage === "Medical records" && <div className={styles.menuSection}>
               {s.conditions.length === 0 && <p className={styles.menuHint}>No active conditions recorded. Keep eating and sleeping regularly.</p>}
-              {s.conditions.map((condition) => <div className={styles.inventoryItem} key={condition.id}><span>🩺</span><div><strong>{condition.diagnosed ? condition.id.replaceAll("_", " ") : "Unidentified symptoms"} · {(["mild", "moderate", "severe", "critical"] as const)[condition.severity]}</strong><small>{condition.diagnosed ? "Diagnosed" : "Not yet diagnosed"} · {condition.treatedUntil > 0 ? `Treatment until game hour ${condition.treatedUntil}` : "Not in treatment"} · Remedies tried: {condition.remediesTried.length}</small></div></div>)}
-              {s.medicalHistory.slice().reverse().map((entry, i) => <div className={styles.inventoryItem} key={`${entry.id}-${entry.endedAt}-${i}`}><span>✓</span><div><strong>{entry.name} · treated</strong><small>{entry.how}</small></div></div>)}
+              {s.conditions.map((condition) => <div className={styles.inventoryItem} key={condition.id}><span><Glyph e="🩺" /></span><div><strong>{condition.diagnosed ? condition.id.replaceAll("_", " ") : "Unidentified symptoms"} · {(["mild", "moderate", "severe", "critical"] as const)[condition.severity]}</strong><small>{condition.diagnosed ? "Diagnosed" : "Not yet diagnosed"} · {condition.treatedUntil > 0 ? `Treatment until game hour ${condition.treatedUntil}` : "Not in treatment"} · Remedies tried: {condition.remediesTried.length}</small></div></div>)}
+              {s.medicalHistory.slice().reverse().map((entry, i) => <div className={styles.inventoryItem} key={`${entry.id}-${entry.endedAt}-${i}`}><span><Glyph e="✓" /></span><div><strong>{entry.name} · treated</strong><small>{entry.how}</small></div></div>)}
               <p className={styles.menuHint}>Visit the hospital for a diagnosis and treatment recommendations. Unconfirmed conditions are shown as symptoms in the game.</p>
             </div>}
-            {menuPage === "Properties & housing" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span>🏠</span><div><strong>{s.housing.name}</strong><small>{s.housing.kind === "owned" ? "Current household residence · ownership is recorded in your save." : "Current rented residence · rent and household costs apply."}</small></div></div><p className={styles.menuHint}>A full property system will be added later.</p></div>}
+            {menuPage === "Properties & housing" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span><Glyph e="🏠" /></span><div><strong>{s.housing.name}</strong><small>{s.housing.kind === "owned" ? "Current household residence · ownership is recorded in your save." : "Current rented residence · rent and household costs apply."}</small></div></div><p className={styles.menuHint}>A full property system will be added later.</p></div>}
             {menuPage === "Qualifications & training" && <div className={styles.menuSection}>
               <div className={styles.careerBlock}><h3>QUALIFICATIONS & TRAINING</h3>
                 <p className={styles.menuHint}>Skills and formal credentials are separate. Complete courses at the listed institution to earn recognised qualifications. A dedicated School location will be added later; for now, this section keeps your training and credentials together.</p>
-                <div className={styles.inventoryItem}><span>🎓</span><div><strong>Your qualifications</strong><small>{s.qualifications.length ? s.qualifications.map(id=>CAREER_COURSES.find(course=>course.qualificationId===id)?.name||id.replaceAll("_"," ")).join(" · ") : "No formal qualifications yet"}</small></div></div>
-                {CAREER_COURSES.map(course=>{const earned=s.qualifications.includes(course.qualificationId);const missing=courseEligibility(course,s.skills,s.qualifications);return <div className={styles.inventoryItem} key={course.id}><span>📘</span><div><strong>{course.name}{earned?" · Earned":""}</strong><small>{course.institution} · {course.durationHours} study hours · ${course.cost} · {missing.length ? "Requires "+missing.join(", ") : "Entry requirements met"}</small><small>{course.mandatoryFor?.length ? "Required for "+course.mandatoryFor.join(", ") : course.preferredFor?.length ? "Preferred for "+course.preferredFor.join(", ") : "Optional professional development"}</small></div>{!earned && <Button size="sm" variant="outline" disabled={missing.length>0 || s.money<course.cost} onClick={()=>{if(s.location!==course.venue){goTo(course.venue);setView("scene");}else act("course:"+course.id);}}>{s.location===course.venue?"Enrol":"Go to institution"}</Button>}</div>;})}
+                <div className={styles.inventoryItem}><span><Glyph e="🎓" /></span><div><strong>Your qualifications</strong><small>{s.qualifications.length ? s.qualifications.map(id=>CAREER_COURSES.find(course=>course.qualificationId===id)?.name||id.replaceAll("_"," ")).join(" · ") : "No formal qualifications yet"}</small></div></div>
+                {CAREER_COURSES.map(course=>{const earned=s.qualifications.includes(course.qualificationId);const missing=courseEligibility(course,s.skills,s.qualifications);return <div className={styles.inventoryItem} key={course.id}><span><Glyph e="📘" /></span><div><strong>{course.name}{earned?" · Earned":""}</strong><small>{course.institution} · {course.durationHours} study hours · ${course.cost} · {missing.length ? "Requires "+missing.join(", ") : "Entry requirements met"}</small><small>{course.mandatoryFor?.length ? "Required for "+course.mandatoryFor.join(", ") : course.preferredFor?.length ? "Preferred for "+course.preferredFor.join(", ") : "Optional professional development"}</small></div>{!earned && <Button size="sm" variant="outline" disabled={missing.length>0 || s.money<course.cost} onClick={()=>{if(s.location!==course.venue){goTo(course.venue);setView("scene");}else act("course:"+course.id);}}>{s.location===course.venue?"Enrol":"Go to institution"}</Button>}</div>;})}
               </div>
             </div>}
             {menuPage === "Entrepreneur" && <div className={styles.menuSection}><Entrepreneur state={s} onChange={(next, message) => { const cur = snapRef.current; if (!cur || cur.state.dead) return; const updated = { ...cur, state: next, entries: message ? [...cur.entries, message].slice(-100) : cur.entries }; snapRef.current = updated; setSnap(updated); }} /></div>}
             {menuPage === "Career" && <div className={styles.menuSection}>
-              {!s.job || !s.employment ? <div className={styles.careerEmpty}><div style={{fontSize:34}}>🧭</div><h3>Between jobs</h3><p className={styles.menuHint}>You're not currently employed. Visit Jobber's Office to explore available positions and apply for work.</p><Button onClick={() => { setMenuPage(null); setView("map"); }}>Explore the city map</Button><div className={styles.careerList}>{careers.slice(0,5).map(({job:option,lock})=><div className={styles.inventoryItem} key={option.id}><span>💼</span><div><strong>{option.name}</strong><small>${option.pay} per shift{lock ? ` · ${lock}` : " · Available through Jobber"}</small></div></div>)}</div></div> : careerPerson ? <div className={styles.careerPersonProfile}>
+              {!s.job || !s.employment ? <div className={styles.careerEmpty}><div style={{fontSize:34}}><Glyph e="🧭" /></div><h3>Between jobs</h3><p className={styles.menuHint}>You're not currently employed. Visit Jobber's Office to explore available positions and apply for work.</p><Button onClick={() => { setMenuPage(null); setView("map"); }}>Explore the city map</Button><div className={styles.careerList}>{careers.slice(0,5).map(({job:option,lock})=><div className={styles.inventoryItem} key={option.id}><span><Glyph e="💼" /></span><div><strong>{option.name}</strong><small>${option.pay} per shift{lock ? ` · ${lock}` : " · Available through Jobber"}</small></div></div>)}</div></div> : careerPerson ? <div className={styles.careerPersonProfile}>
                 {(() => {
                   const contact = buildContacts(s).work.find((c) => c.name === careerPerson.id);
                   return contact
                     ? <ContactProfile state={s} contact={contact} act={act} onBack={() => setCareerPerson(null)} backLabel="Back to Career" />
-                    : <Button size="sm" variant="ghost" onClick={() => setCareerPerson(null)}>← Back to Career</Button>;
+                    : <Button size="sm" variant="ghost" onClick={() => setCareerPerson(null)}><Glyph e="←" /> Back to Career</Button>;
                 })()}
               </div> : <>
-                <div className={styles.careerHero}><div><span className={styles.role}>CURRENT EMPLOYMENT</span><h3>{s.employment.title}</h3><p>{s.employment.employer}</p><small>{s.employment.industry}{s.employment.specialisation ? ` · ${s.employment.specialisation}` : ""}</small></div><span className={styles.careerBriefIcon}>💼</span></div>
+                <div className={styles.careerHero}><div><span className={styles.role}>CURRENT EMPLOYMENT</span><h3>{s.employment.title}</h3><p>{s.employment.employer}</p><small>{s.employment.industry}{s.employment.specialisation ? ` · ${s.employment.specialisation}` : ""}</small></div><span className={styles.careerBriefIcon}><Glyph e="💼" /></span></div>
                 <div className={styles.careerFacts}><div><small>SALARY</small><strong>${s.employment.salary ?? job.pay}</strong><span>{job.paymentFrequency === "per shift" ? "Per completed shift" : job.paymentFrequency}</span></div><div><small>WORKPLACE</small><strong>{s.employment.employer}</strong><span>{placeName(job.place)} · Existing shift system</span></div><div><small>TIME EMPLOYED</small><strong>{Math.max(1,s.day-s.employment.startedDay+1)} days</strong><span>Since {formatDateShort(s.employment.startedDay)}</span></div></div>
                 <div className={styles.careerBlock}><h3>CAREER PROGRESSION</h3>
                   <p className={styles.menuHint}>Career experience comes from completed shifts and professional development. Promotions are offers, not automatic rewards.</p>
@@ -548,8 +549,8 @@ function GameScreen() {
                 {confirmQuit ? <div className={styles.careerConfirm}><strong>Resign from {s.employment.title}?</strong><p>This ends your current employment. Your work record and workplace relationships will be kept, but you will no longer earn this salary or attend shifts.</p><div className={styles.careerActions}><Button size="sm" variant="outline" onClick={() => setConfirmQuit(false)}>Keep job</Button><Button size="sm" onClick={() => { const cur=snapRef.current; if(!cur)return; const state=resignFromJob(cur.state); const next={...cur,state,entries:[...cur.entries,`You resign from ${s.employment!.title} at ${s.employment!.employer}. Your employment record has been archived.`].slice(-100)}; snapRef.current=next; setSnap(next); setConfirmQuit(false); setCareerPerson(null); }}>Confirm resignation</Button></div></div> : <Button variant="outline" onClick={() => setConfirmQuit(true)}>Quit Job</Button>}
               </>}
             </div>}
-            {menuPage === "Settings" && <div className={styles.menuSection}><p className={styles.menuHint}>Choose the game palette.</p><Button variant="outline" onClick={() => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("hyperton-theme", next); } catch {} }}>{theme === "dark" ? "☀️ Switch to light mode" : "🌙 Switch to dark mode"}</Button><Button onClick={() => setView("scene")}>Return to game</Button></div>}
-            {menuPage === "Character stats" && <><section className={styles.stats}>{stats.filter((st) => st.label !== "Fitness").map((st) => <div key={st.label} className={styles.statCard}><div className={styles.statLabel}>{st.icon} {st.label}</div><div className={styles.statValue}>{st.value}</div><div className={styles.meter}><div style={{ width: `${clampPct(st.meter)}%`, background: st.color }} /></div></div>)}</section><div className={styles.menuSection}><h3>LOOKS</h3><div className={styles.meter}><div style={{ width: `${clampPct(s.looks)}%` }} /></div><p>{Math.round(s.looks)}/100 · Slow-changing. Salon & Spa visits maintain and improve appearance.</p><h3>SKILLS · MAX LEVEL 6</h3>{SKILL_KEYS.map((key) => { const skill = s.skills[key]; const goal = skillXpToNext(skill.level); return <div className={styles.inventoryItem} key={key}><span>{SKILL_INFO[key].emoji}</span><div><strong>{SKILL_INFO[key].name} · Level {skill.level}/6</strong><small>{skill.level >= 6 ? "Maximum level reached" : `${skill.xp}/${goal} XP to next level`}</small><div className={styles.meter}><div style={{ width: `${skill.level >= 6 ? 100 : clampPct(skill.xp / goal * 100)}%` }} /></div></div></div>; })}</div></>}
+            {menuPage === "Settings" && <div className={styles.menuSection}><p className={styles.menuHint}>Choose the game palette.</p><Button variant="outline" onClick={() => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("hyperton-theme", next); } catch {} }}>{theme === "dark" ? <><Glyph e="☀️" /> Switch to light mode</> : <><Glyph e="🌙" /> Switch to dark mode</>}</Button><Button onClick={() => setView("scene")}>Return to game</Button></div>}
+            {menuPage === "Character stats" && <><section className={styles.stats}>{stats.filter((st) => st.label !== "Fitness").map((st) => <div key={st.label} className={styles.statCard}><div className={styles.statLabel}><Glyph e={st.icon} /> {st.label}</div><div className={styles.statValue}>{st.value}</div><div className={styles.meter}><div style={{ width: `${clampPct(st.meter)}%`, background: st.color }} /></div></div>)}</section><div className={styles.menuSection}><h3>LOOKS</h3><div className={styles.meter}><div style={{ width: `${clampPct(s.looks)}%` }} /></div><p>{Math.round(s.looks)}/100 · Slow-changing. Salon & Spa visits maintain and improve appearance.</p><h3>SKILLS · MAX LEVEL 6</h3>{SKILL_KEYS.map((key) => { const skill = s.skills[key]; const goal = skillXpToNext(skill.level); return <div className={styles.inventoryItem} key={key}><span><Glyph e={SKILL_INFO[key].emoji} /></span><div><strong>{SKILL_INFO[key].name} · Level {skill.level}/6</strong><small>{skill.level >= 6 ? "Maximum level reached" : `${skill.xp}/${goal} XP to next level`}</small><div className={styles.meter}><div style={{ width: `${skill.level >= 6 ? 100 : clampPct(skill.xp / goal * 100)}%` }} /></div></div></div>; })}</div></>}
             {menuPage === "Save & game" && <div className={styles.menuSection}><Button onClick={save}>Save game</Button><Button variant="outline" onClick={load}>Load game</Button><Button variant="outline" onClick={newLife}>{confirmNew ? "Tap again to confirm new life" : "Start a new life"}</Button></div>}
           </> : <>
             <div className={styles.row}><h2 className={styles.h2}>Menu</h2></div>
@@ -566,7 +567,7 @@ function GameScreen() {
                 { name: "Character stats", emoji: "📊", hint: "Health, energy, happiness and more" },
                 { name: "Settings", emoji: "⚙️", hint: `${theme === "dark" ? "Dark" : "Light"} mode` },
                 { name: "Save & game", emoji: "💾", hint: "Save, load or start a new life" },
-              ].map((item) => <button key={item.name} className={styles.menuListItem} onClick={() => setMenuPage(item.name)}><span className={styles.menuListEmoji}>{item.emoji}</span><span className={styles.menuListText}><strong>{item.name}</strong><small>{item.hint}</small></span><span className={styles.menuArrow}>›</span></button>)}
+              ].map((item) => <button key={item.name} className={styles.menuListItem} onClick={() => setMenuPage(item.name)}><span className={styles.menuListEmoji}><Glyph e={item.emoji} /></span><span className={styles.menuListText}><strong>{item.name}</strong><small>{item.hint}</small></span><span className={styles.menuArrow}>›</span></button>)}
             </div>
           </>}
         </section>
@@ -583,7 +584,7 @@ function GameScreen() {
                   disabled={p.id !== s.location && !isLocationOpen(p.id, (s.hour + 1) % 24)}
                   onClick={() => goTo(p.id)}
                 >
-                  <span className={styles.emoji}>{p.emoji}</span>
+                  <span className={styles.emoji}><Glyph e={p.emoji} /></span>
                   <strong>{p.name}</strong>
                   <small>{p.id === s.location ? "You're here" : isLocationOpen(p.id, (s.hour + 1) % 24) ? "Open · 1h travel" : "Closed at arrival"}</small>
                 </Button>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Bike, Briefcase, Check, ChevronLeft, Clock, GraduationCap, Home, Laptop, Palette, Search, User, Wallet, X } from "lucide-react";
+import { Bike, Briefcase, Check, ChevronLeft, Clock, GraduationCap, Home, Laptop, Palette, Search, Star, User, Wallet, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SKILL_INFO, SKILL_KEYS, freelanceReputationLabel, freelanceSuccessChance, totalHours } from "../helpers/gameEngine";
 import type { FreelanceArea, FreelanceRequest, GameState } from "../helpers/gameEngine";
 import { GiglanceLogo } from "./GiglanceLogo";
 import styles from "./Giglance.module.css";
+import { Glyph } from "./Glyph";
 
 type Tab = "home" | "find" | "jobs" | "profile";
 
@@ -27,8 +28,7 @@ function Stars({ rep }: { rep: number }) {
   const filled = Math.max(0, Math.min(5, Math.round(rep / 20)));
   return (
     <span className={styles.stars} role="img" aria-label={`${filled} out of 5 stars`}>
-      {"★".repeat(filled)}
-      <i>{"★".repeat(5 - filled)}</i>
+      {Array.from({ length: 5 }, (_, i) => <Star key={i} size="1em" fill={i < filled ? "currentColor" : "none"} strokeWidth={2.2} aria-hidden="true" style={{ verticalAlign: "-0.12em", opacity: i < filled ? 1 : 0.35 }} />)}
     </span>
   );
 }
@@ -124,7 +124,7 @@ export function Giglance({ state, act, onHome }: GiglanceProps) {
         <strong>Giglance</strong>
       </div>
       {profile ? (
-        <span className={styles.rating} aria-label={`Reputation ${profile.reputation} out of 100`}>★ {profile.reputation}</span>
+        <span className={styles.rating} aria-label={`Reputation ${profile.reputation} out of 100`}><Glyph e="★" /> {profile.reputation}</span>
       ) : <span />}
     </header>
   );

@@ -9,6 +9,7 @@ import type { DatingNpc } from "../helpers/pulseDating";
 import { PiMascot } from "./PulseBrand";
 import { AdventurerPortrait } from "./AdventurerPortrait";
 import styles from "./PulseDiscover.module.css";
+import { Glyph } from "./Glyph";
 
 interface Props {
   state: GameState;
@@ -36,8 +37,8 @@ function Details({ npc, state }: { npc: DatingNpc; state: GameState }) {
       <h4>{summary.archetype}</h4>
       <p className={styles.headline}>{summary.headline}</p>
       <div className={styles.tags}>{npc.pulse.traits.map((t) => <span key={t}>{pretty(t)}</span>)}</div>
-      {summary.strengths.map((s) => <p key={s} className={styles.line}>🟢 {s}</p>)}
-      {summary.watchouts.map((s) => <p key={s} className={styles.line}>🟡 {s}</p>)}
+      {summary.strengths.map((s) => <p key={s} className={styles.line}><Glyph e="🟢" /> {s}</p>)}
+      {summary.watchouts.map((s) => <p key={s} className={styles.line}><Glyph e="🟡" /> {s}</p>)}
       <div className={styles.bars}>
         {SLIDER_IDS.map((id) => <Bar key={id} low={SLIDERS[id].low} high={SLIDERS[id].high} v={npc.pulse.personality[id]} />)}
         {EXTRA_IDS.map((id) => <Bar key={id} low={EXTRA_LABELS[id].low} high={EXTRA_LABELS[id].high} v={npc.extras[id]} />)}
@@ -84,7 +85,7 @@ function Card({ npc, state, interactive, dx, leaving, open, onOpen }: { npc: Dat
             <span className={styles.intent}>{INTENT_INFO[npc.intent].emoji} {INTENT_INFO[npc.intent].label}</span>
             <p className={styles.bio}>{npc.bio}</p>
             <div className={styles.tags}>{npc.hobbies.map((h) => <span key={h} className={profile.hobbies.includes(h) ? styles.shared : ""}>{hobbyById(h)?.emoji} {hobbyById(h)?.label}</span>)}</div>
-            <p className={styles.headline}>🧠 {summary.archetype}: {summary.headline.toLowerCase()}</p>
+            <p className={styles.headline}><Glyph e="🧠" /> {summary.archetype}: {summary.headline.toLowerCase()}</p>
           </div>
         </>
       )}

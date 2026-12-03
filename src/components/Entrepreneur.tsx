@@ -10,6 +10,7 @@ import type { BusinessAction, BusinessCategory, BusinessSupplier, OwnedBusiness,
 import { toast } from "../helpers/toast";
 import { CompanyDashboard } from "./CompanyDashboard";
 import styles from "./Entrepreneur.module.css";
+import { Glyph } from "./Glyph";
 
 interface Props { state: GameState; onChange: (next: GameState, message: string) => void; }
 type Step = "list" | "category" | "details" | "premises" | "confirm" | "product" | "suppliers" | "detail";
@@ -26,7 +27,7 @@ function Stepper({ labels, current }: { labels: string[]; current: number }) {
     <ol className={styles.stepper} aria-label="Progress">
       {labels.map((label, i) => (
         <li key={label} className={`${styles.step} ${i < current ? styles.stepDone : ""} ${i === current ? styles.stepActive : ""}`} aria-current={i === current ? "step" : undefined}>
-          <span className={styles.stepDot}>{i < current ? "✓" : i + 1}</span>
+          <span className={styles.stepDot}>{i < current ? <Glyph e="✓" color="currentColor" /> : i + 1}</span>
           <span className={styles.stepLabel}>{label}</span>
         </li>
       ))}
@@ -137,7 +138,7 @@ export function Entrepreneur({ state, onChange }: Props) {
   return (
     <div className={styles.wrap}>
       <div className={styles.hero}>
-        <span className={styles.heroIcon}>🏢</span>
+        <span className={styles.heroIcon}><Glyph e="🏢" /></span>
         <div className={styles.heroText}>
           <h3>ENTREPRENEUR</h3>
           <p>{showHero ? "Build a company. Make it yours." : active ? active.name : "Starting a new company"}</p>
@@ -156,7 +157,7 @@ export function Entrepreneur({ state, onChange }: Props) {
           <div className={styles.stack}>
             {businesses.map((b) => (
               <button key={b.id} className={styles.companyCard} onClick={() => openCompany(b)}>
-                <span className={styles.companyEmoji}>{emojiFor(b.category)}</span>
+                <span className={styles.companyEmoji}><Glyph e={emojiFor(b.category)} /></span>
                 <span className={styles.companyBody}>
                   <strong>{b.name}</strong>
                   <small>{b.businessType} · {b.locationClass}</small>
@@ -172,14 +173,14 @@ export function Entrepreneur({ state, onChange }: Props) {
 
       {step === "category" && (
         <section className={styles.panel}>
-          {businesses.length > 0 && <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep("list")}>← Your companies</Button>}
+          {businesses.length > 0 && <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep("list")}><Glyph e="←" /> Your companies</Button>}
           <Stepper labels={CREATE_FLOW} current={0} />
           <h4 className={styles.title}>{businesses.length ? "START ANOTHER BUSINESS" : "START YOUR FIRST BUSINESS"}</h4>
           <p className={styles.hint}>Choose an industry. You'll pick the exact business next.</p>
           <div className={styles.stack}>
             {BUSINESS_CATEGORIES.map((item) => (
               <button key={item.name} className={styles.catCard} onClick={() => { setCategory(item.name); setBusinessType(item.examples[0]); setStep("details"); }}>
-                <span className={styles.catEmoji}>{CATEGORY_META[item.name].emoji}</span>
+                <span className={styles.catEmoji}><Glyph e={CATEGORY_META[item.name].emoji} /></span>
                 <span className={styles.catBody}>
                   <strong>{item.name}</strong>
                   <small>{CATEGORY_META[item.name].blurb}</small>
@@ -194,9 +195,9 @@ export function Entrepreneur({ state, onChange }: Props) {
 
       {step === "details" && (
         <section className={styles.panel}>
-          <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep("category")}>← Industries</Button>
+          <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep("category")}><Glyph e="←" /> Industries</Button>
           <Stepper labels={CREATE_FLOW} current={1} />
-          <h4 className={styles.title}>{CATEGORY_META[category].emoji} {category}</h4>
+          <h4 className={styles.title}><Glyph e={CATEGORY_META[category].emoji} /> {category}</h4>
           <div className={styles.field}>
             <label className={styles.label}>What are you starting?</label>
             <Select value={businessType} onValueChange={setBusinessType}>
@@ -217,14 +218,14 @@ export function Entrepreneur({ state, onChange }: Props) {
 
       {step === "premises" && (
         <section className={styles.panel}>
-          <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep("details")}>← Company details</Button>
+          <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep("details")}><Glyph e="←" /> Company details</Button>
           <Stepper labels={CREATE_FLOW} current={2} />
           <h4 className={styles.title}>Where will {name.trim() || "it"} trade?</h4>
           <p className={styles.hint}>Location class affects rent, purchase price and the customers you can attract.</p>
           <div className={styles.stack}>
             {CLASSES.map((c) => (
               <button key={c} aria-pressed={locationClass === c} className={`${styles.choice} ${locationClass === c ? styles.choiceOn : ""}`} onClick={() => setLocationClass(c)}>
-                <span className={styles.choiceEmoji}>{PREMISES_META[c].emoji}</span>
+                <span className={styles.choiceEmoji}><Glyph e={PREMISES_META[c].emoji} /></span>
                 <span className={styles.choiceBody}><strong>{c}</strong><small>{PREMISES_META[c].blurb}</small></span>
                 <span className={styles.choicePrice}><small>est. total</small><b>{fmt(classTotals[c])}</b></span>
               </button>
@@ -233,10 +234,10 @@ export function Entrepreneur({ state, onChange }: Props) {
           <label className={styles.label}>Premises</label>
           <div className={styles.grid2}>
             <button aria-pressed={deal === "rent"} className={`${styles.choice} ${styles.choiceCol} ${deal === "rent" ? styles.choiceOn : ""}`} onClick={() => setDeal("rent")}>
-              <strong>🔑 Rent space</strong><small>Two months paid upfront</small><b>{fmt(rentCost)}</b>
+              <strong><Glyph e="🔑" /> Rent space</strong><small>Two months paid upfront</small><b>{fmt(rentCost)}</b>
             </button>
             <button aria-pressed={deal === "buy"} className={`${styles.choice} ${styles.choiceCol} ${deal === "buy" ? styles.choiceOn : ""}`} onClick={() => setDeal("buy")}>
-              <strong>🏷️ Buy space</strong><small>Own the premises outright</small><b>{fmt(buyCost)}</b>
+              <strong><Glyph e="🏷️" /> Buy space</strong><small>Own the premises outright</small><b>{fmt(buyCost)}</b>
             </button>
           </div>
           <Button onClick={() => setStep("confirm")}>Review setup cost</Button>
@@ -245,17 +246,17 @@ export function Entrepreneur({ state, onChange }: Props) {
 
       {step === "confirm" && (
         <section className={styles.panel}>
-          <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep("premises")}>← Edit location</Button>
+          <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep("premises")}><Glyph e="←" /> Edit location</Button>
           <Stepper labels={CREATE_FLOW} current={3} />
           <div className={styles.summary}>
-            <span className={styles.companyEmoji}>{emojiFor(category)}</span>
+            <span className={styles.companyEmoji}><Glyph e={emojiFor(category)} /></span>
             <span className={styles.companyBody}><strong>{name.trim()}</strong><small>{businessType} · {locationClass} · {deal === "rent" ? "Rented" : "Owned"} {costs.premisesName.toLowerCase()}</small></span>
           </div>
           <div className={styles.costs}>
-            <div className={styles.costRow}><span>🏬 Premises · {deal === "rent" ? "2 months rent" : "purchase"}</span><b>{fmt(costs.premisesCost)}</b></div>
-            <div className={styles.costRow}><span>⚙️ Business setup</span><b>{fmt(costs.setup)}</b></div>
-            <div className={styles.costRow}><span>📄 Registration</span><b>{fmt(costs.registration)}</b></div>
-            <div className={styles.costRow}><span>🪑 Furnishing & equipment</span><b>{fmt(costs.furnishing)}</b></div>
+            <div className={styles.costRow}><span><Glyph e="🏬" /> Premises · {deal === "rent" ? "2 months rent" : "purchase"}</span><b>{fmt(costs.premisesCost)}</b></div>
+            <div className={styles.costRow}><span><Glyph e="⚙️" /> Business setup</span><b>{fmt(costs.setup)}</b></div>
+            <div className={styles.costRow}><span><Glyph e="📄" /> Registration</span><b>{fmt(costs.registration)}</b></div>
+            <div className={styles.costRow}><span><Glyph e="🪑" /> Furnishing & equipment</span><b>{fmt(costs.furnishing)}</b></div>
             <div className={styles.totalRow}><span>TOTAL STARTUP COST</span><b>{fmt(costs.total)}</b></div>
           </div>
           <div className={styles.afford}>
@@ -287,7 +288,7 @@ export function Entrepreneur({ state, onChange }: Props) {
 
       {step === "suppliers" && active && (
         <section className={styles.panel}>
-          <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep(active.status === "operating" ? "detail" : "product")}>← {active.status === "operating" ? "Back to company" : "Change product"}</Button>
+          <Button size="sm" variant="ghost" className={styles.back} onClick={() => setStep(active.status === "operating" ? "detail" : "product")}><Glyph e="←" /> {active.status === "operating" ? "Back to company" : "Change product"}</Button>
           <Stepper labels={SETUP_FLOW} current={1} />
           <h4 className={styles.title}>Choose a distributor</h4>
           <p className={styles.hint}>Suppliers for {active.product}. Lower prices may mean lower quality.</p>
@@ -301,7 +302,7 @@ export function Entrepreneur({ state, onChange }: Props) {
                 <div className={styles.price}>{fmt(s.unitPrice)} <small>/ unit</small></div>
                 <Meter label="Quality" value={s.quality} />
                 <Meter label="Reputation" value={s.reputation} />
-                <span className={styles.cta}>{active.supplier?.name === s.name ? "Current supplier" : "Choose supplier →"}</span>
+                <span className={styles.cta}>{active.supplier?.name === s.name ? "Current supplier" : <>Choose supplier <Glyph e="→" /></>}</span>
               </button>
             ))}
           </div>

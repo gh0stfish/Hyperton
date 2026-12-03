@@ -10,6 +10,7 @@ import {
 } from "../helpers/pulseSocial";
 import type { DatingChatThread } from "../helpers/pulseSocial";
 import styles from "./PulseSocial.module.css";
+import { Glyph, IconText } from "./Glyph";
 
 interface Props {
   state: GameState;
@@ -122,7 +123,7 @@ function ChatView({ state, hypeUpdate, npcId, onBack }: { state: GameState; hype
             {(i === 0 || thread.messages[i - 1].day !== m.day) && <div className={styles.daySep}>Day {m.day}</div>}
             <div className={m.from === "player" ? styles.mine : m.from === "pi" ? styles.piMessage : styles.theirs}>
               {m.from === "pi" && <small>P.I.</small>}
-              <p>{m.text}</p>
+              <p><IconText text={m.text} /></p>
             </div>
           </div>
         ))}
@@ -131,21 +132,21 @@ function ChatView({ state, hypeUpdate, npcId, onBack }: { state: GameState; hype
       {scripted && script && !script.ended && (
         <div className={styles.replyBox}>
           <div className={styles.replyHead}>
-            <span className={styles.kicker}>{openMove ? (moveLabel ? `${moveLabel.emoji} ${moveLabel.label}`.toUpperCase() : "PICK A LINE") : script.options.length ? "REPLY" : "THEY'RE WAITING FOR YOU"}</span>
+            <span className={styles.kicker}>{openMove ? (moveLabel ? <><Glyph e={moveLabel.emoji} /> {moveLabel.label.toUpperCase()}</> : "PICK A LINE") : script.options.length ? "REPLY" : "THEY'RE WAITING FOR YOU"}</span>
             {openMove && <button className={styles.linkBtn} onClick={() => setOpenMove(null)}>‹ Replies</button>}
           </div>
           <div className={styles.replyScroll}>
-            {shown?.options.map((o) => <button key={o.id} className={styles.choice} onClick={() => say(o.id)}>{o.text}</button>)}
-            {shown?.locked.map((o) => <div key={o.id} className={styles.lockedChoice}><Lock size={11}/><span>{o.text}</span>{o.hint && <em>{o.hint}</em>}</div>)}
+            {shown?.options.map((o) => <button key={o.id} className={styles.choice} onClick={() => say(o.id)}><IconText text={o.text} /></button>)}
+            {shown?.locked.map((o) => <div key={o.id} className={styles.lockedChoice}><Lock size={11}/><span><IconText text={o.text} /></span>{o.hint && <em>{o.hint}</em>}</div>)}
           </div>
           {!openMove && script.moves.length > 0 && (
             <div className={styles.moves} aria-label="Start something yourself">
-              {script.moves.map((m) => <button key={m.id} className={styles.moveChip} onClick={() => setOpenMove(m.id)}><span>{m.emoji}</span>{m.label}</button>)}
+              {script.moves.map((m) => <button key={m.id} className={styles.moveChip} onClick={() => setOpenMove(m.id)}><span><Glyph e={m.emoji} /></span>{m.label}</button>)}
             </div>
           )}
         </div>
       )}
-      {status === "active" && ending && <div className={styles.outcome}><Sparkles size={18}/><strong>{ending.emoji} {ending.label}</strong><span>They'll message you again tomorrow.</span></div>}
+      {status === "active" && ending && <div className={styles.outcome}><Sparkles size={18}/><strong><Glyph e={ending.emoji} /> {ending.label}</strong><span>They'll message you again tomorrow.</span></div>}
       {legacy && (
         <div className={styles.replyBox}>
           <span className={styles.kicker}>CHOOSE YOUR RESPONSE</span>
@@ -167,7 +168,7 @@ function ChatView({ state, hypeUpdate, npcId, onBack }: { state: GameState; hype
           <p>Pick somewhere to meet. The outing costs money and advances Hyperton's clock by 2.5 hours.</p>
           <div className={styles.datePlans}>
             {DATE_PLANS.map((plan) => <button key={plan.id} className={styles.choice} disabled={state.money < plan.cost} onClick={() => hypeUpdate((s) => goOnPulseDate(s, npcId, plan.id))}>
-              <span className={styles.datePlanText}><b>{plan.emoji} {plan.label}</b><small>{plan.note} · $ {plan.cost} · 2.5 hours</small></span><strong>{state.money < plan.cost ? "Too expensive" : "Go"}</strong>
+              <span className={styles.datePlanText}><b><Glyph e={plan.emoji} /> {plan.label}</b><small>{plan.note} · $ {plan.cost} · 2.5 hours</small></span><strong>{state.money < plan.cost ? "Too expensive" : "Go"}</strong>
             </button>)}
           </div>
         </div>
@@ -188,7 +189,7 @@ function ChatView({ state, hypeUpdate, npcId, onBack }: { state: GameState; hype
           {secondChanceMessage && <small>{secondChanceMessage}</small>}
         </div>
       )}
-      {status !== "active" && status !== "rejected" && status !== "date_offer" && status !== "one_night_offer" && <div className={styles.outcome}><Sparkles size={18}/><strong>{ending ? `${ending.emoji} ${ending.label}` : statusLabel[status]}</strong><span>This outcome is saved in your relationship history.</span></div>}
+      {status !== "active" && status !== "rejected" && status !== "date_offer" && status !== "one_night_offer" && <div className={styles.outcome}><Sparkles size={18}/><strong>{ending ? <><Glyph e={ending.emoji} /> {ending.label}</> : statusLabel[status]}</strong><span>This outcome is saved in your relationship history.</span></div>}
       {status === "blocked" && <div className={styles.outcome}><ShieldAlert size={18}/><strong>They've ended contact.</strong><span>Respect their decision. This chat is closed.</span></div>}
     </div>
   );
@@ -229,7 +230,7 @@ export function PulseFlags({ state, hypeUpdate, onOpenChat }: Props) {
       </div>
       {partnerNpc && social.partner && <section className={styles.section}>
         <h3>Current relationship</h3>
-        <div className={styles.partnerCard}><div><strong>💜 {partnerNpc.name}</strong><span>Partner since day {social.partner.sinceDay} · {social.partner.datesCompleted} dates</span><small>Relationship health: {Math.round(social.partner.relationship)}% · upkeep is affected by jealousy and independence</small></div><button className={styles.dangerButton} onClick={() => hypeUpdate((s) => endPulseRelationship(s))}>Break up</button></div>
+        <div className={styles.partnerCard}><div><strong><Glyph e="💜" /> {partnerNpc.name}</strong><span>Partner since day {social.partner.sinceDay} · {social.partner.datesCompleted} dates</span><small>Relationship health: {Math.round(social.partner.relationship)}% · upkeep is affected by jealousy and independence</small></div><button className={styles.dangerButton} onClick={() => hypeUpdate((s) => endPulseRelationship(s))}>Break up</button></div>
       </section>}
       <section className={styles.section}>
         <h3>Black Label</h3>

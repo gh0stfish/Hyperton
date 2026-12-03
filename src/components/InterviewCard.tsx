@@ -4,6 +4,7 @@ import { getJobs, getInterviewQuestions } from "../helpers/jobsData";
 import { getCompany } from "../helpers/companiesData";
 import type { GameState } from "../helpers/gameEngine";
 import styles from "./InterviewCard.module.css";
+import { Glyph } from "./Glyph";
 
 interface InterviewProps {
   state: GameState;
@@ -37,7 +38,7 @@ export function InterviewCard({ state, act, onMinimise }: InterviewProps) {
     <div className={styles.backdrop}>
       <section ref={cardRef} tabIndex={-1} className={styles.card} role="dialog" aria-modal="true" aria-label={`Interview for ${job.name}`}>
         <header className={styles.head}>
-          <span className={styles.badge} aria-hidden="true">💼</span>
+          <span className={styles.badge} aria-hidden="true"><Glyph e="💼" /></span>
           <div className={styles.title}>
             <span className={styles.kicker}>JOB INTERVIEW</span>
             <h3>{job.name}</h3>

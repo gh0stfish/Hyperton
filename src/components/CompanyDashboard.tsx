@@ -8,6 +8,7 @@ import {
   normalizeBusiness, priceLabel, priceRatio, sellValue, stockCapacity, suggestedPrice, upgradeCost,
 } from "../helpers/businessSystem";
 import styles from "./CompanyDashboard.module.css";
+import { Glyph } from "./Glyph";
 
 interface Props {
   business: OwnedBusiness;
@@ -51,10 +52,10 @@ export function CompanyDashboard({ business, emoji, money, blocked, onAction, on
 
   return (
     <section className={styles.dash}>
-      <Button size="sm" variant="ghost" className={styles.back} onClick={onBack}>← Your companies</Button>
+      <Button size="sm" variant="ghost" className={styles.back} onClick={onBack}><Glyph e="←" /> Your companies</Button>
 
       <div className={styles.head}>
-        <span className={styles.emoji}>{emoji}</span>
+        <span className={styles.emoji}><Glyph e={emoji} /></span>
         <span className={styles.headBody}>
           <strong>{b.name}</strong>
           <small>{b.businessType} · {b.locationClass} · Level {b.level}</small>

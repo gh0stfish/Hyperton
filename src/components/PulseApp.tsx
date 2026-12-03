@@ -18,6 +18,7 @@ import { Input } from "./Input";
 import { Textarea } from "./Textarea";
 import { Button } from "./Button";
 import styles from "./PulseApp.module.css";
+import { Glyph } from "./Glyph";
 
 interface PulseAppProps {
   state: GameState;
@@ -66,7 +67,7 @@ function ProfileForm({ draft, setDraft, showIntent }: { draft: ProfileInput; set
         <div className={styles.chips}>
           {HOBBIES.map((h) => (
             <button key={h.id} type="button" aria-pressed={draft.hobbies.includes(h.id)} className={`${styles.chip} ${draft.hobbies.includes(h.id) ? styles.chipOn : ""}`} onClick={() => toggle(h.id)}>
-              <span aria-hidden>{h.emoji}</span> {h.label}
+              <span aria-hidden><Glyph e={h.emoji} /></span> {h.label}
             </button>
           ))}
         </div>
@@ -155,9 +156,9 @@ function Onboarding({ state, hypeUpdate, onHome }: PulseAppProps) {
             <h2 className={styles.tagline}>{PULSE_BRAND.tagline}</h2>
             <p className={styles.speech}><strong>P.I.</strong> {PI_LINES.welcome}</p>
             <ul className={styles.perks}>
-              <li>🧠 Matches powered by {PULSE_SYSTEM_NAME} personality data</li>
-              <li>🚩 P.I. flags the green, yellow and red stuff</li>
-              <li>⏱️ Free to join. Creating a profile takes no game time.</li>
+              <li><Glyph e="🧠" /> Matches powered by {PULSE_SYSTEM_NAME} personality data</li>
+              <li><Glyph e="🚩" /> P.I. flags the green, yellow and red stuff</li>
+              <li><Glyph e="⏱️" /> Free to join. Creating a profile takes no game time.</li>
             </ul>
             <Button onClick={() => setStep("profile")} size="lg" className={styles.cta}>Create my profile</Button>
           </div>
@@ -242,12 +243,12 @@ function SummaryCard({ summary }: { summary: ReturnType<typeof summarizePersonal
       <p className={styles.headline}>{summary.headline}</p>
       {summary.strengths.length > 0 && (
         <ul className={styles.flagList}>
-          {summary.strengths.map((s) => <li key={s} className={styles.good}>🟢 {s}</li>)}
+          {summary.strengths.map((s) => <li key={s} className={styles.good}><Glyph e="🟢" /> {s}</li>)}
         </ul>
       )}
       {summary.watchouts.length > 0 && (
         <ul className={styles.flagList}>
-          {summary.watchouts.map((s) => <li key={s} className={styles.watch}>🟡 {s}</li>)}
+          {summary.watchouts.map((s) => <li key={s} className={styles.watch}><Glyph e="🟡" /> {s}</li>)}
         </ul>
       )}
     </div>
@@ -352,7 +353,7 @@ export function PulseApp(props: PulseAppProps) {
       <Header
         onBack={props.onHome}
         backLabel="Back to home screen"
-        right={tab === "discover" ? <span className={styles.swipeChip} title={`Day ${props.state.day}`} aria-label={`${swipes} of ${DAILY_SWIPES} swipes left today`}>🔥 {swipes}/{DAILY_SWIPES}</span> : undefined}
+        right={tab === "discover" ? <span className={styles.swipeChip} title={`Day ${props.state.day}`} aria-label={`${swipes} of ${DAILY_SWIPES} swipes left today`}><Glyph e="🔥" /> {swipes}/{DAILY_SWIPES}</span> : undefined}
       />
       {tab === "discover" && <PulseDiscover state={props.state} hypeUpdate={props.hypeUpdate} />}
       {tab === "likes" && <PulseLikes state={props.state} hypeUpdate={props.hypeUpdate} onOpenChat={openChat} />}

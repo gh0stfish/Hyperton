@@ -9,6 +9,7 @@ import React, {
 import { AlertCircle, AlertTriangle, Check, Info, Loader2 } from "lucide-react";
 import { toast, type ToastId, type ToastItem } from "../helpers/toast";
 import styles from "./Toaster.module.css";
+import { IconText } from "./Glyph";
 
 // THE TOASTER: the app's only notification surface. Show a notice with
 // `toast(...)` from helpers/toast; this component renders it. It is already
@@ -613,8 +614,8 @@ const ToastCard = ({
       <span className={`${styles.fillet} ${styles.filletRight}`} aria-hidden />
       {icon && <span className={styles.icon}>{icon}</span>}
       <span className={styles.text}>
-        <span className={styles.title}>{item.title}</span>
-        {item.description && <span className={styles.description}>{item.description}</span>}
+        <span className={styles.title}>{typeof item.title === "string" ? <IconText text={item.title} /> : item.title}</span>
+        {item.description && <span className={styles.description}>{typeof item.description === "string" ? <IconText text={item.description} /> : item.description}</span>}
       </span>
       {item.action && (
         <>

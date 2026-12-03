@@ -1,5 +1,5 @@
 import { useEffect, useState, ReactNode } from "react";
-import { Phone } from "lucide-react";
+import { Heart, Lock, Map as MapIcon, Phone } from "lucide-react";
 import { Button } from "./Button";
 import { DAYS_PER_WEEK, formatDateHud, formatDateShort } from "../helpers/hypertonCalendar";
 import { JobberBoard } from "./JobberBoard";
@@ -20,6 +20,7 @@ import {
 import { getJob, getJobs } from "../helpers/jobsData";
 import { conditionDef, conditionLabel, remedyAvailability, severityName, treatmentCost } from "../helpers/medical";
 import styles from "./LocationScene.module.css";
+import { Glyph, IconText } from "./Glyph";
 
 interface SceneProps {
   state: GameState;
@@ -36,7 +37,7 @@ function Tile(props: { emoji: string; title: string; hint?: string; onClick: () 
   return (
     <Button variant="secondary" className={styles.tile} disabled={props.disabled} onClick={props.onClick}>
       <strong>
-        {props.emoji} {props.title}
+        <Glyph e={props.emoji} /> {props.title}
       </strong>
       {props.hint && <small>{props.hint}</small>}
     </Button>
@@ -47,7 +48,7 @@ function Block(props: { title: string; children: ReactNode; note?: string }) {
   return (
     <div className={styles.block}>
       <div className={styles.blockHead}>
-        <h3>{props.title}</h3>
+        <h3><IconText text={props.title} /></h3>
         {props.note && <span>{props.note}</span>}
       </div>
       {props.children}
@@ -87,7 +88,7 @@ function Computer({ state, newsIndex, act }: { state: GameState; newsIndex: numb
       <div className={styles.screen}>
         {!on ? (
           <div className={styles.off}>
-            <Button size="sm" onClick={() => setOn(true)}>⏻ Turn on computer</Button>
+            <Button size="sm" onClick={() => setOn(true)}><Glyph e="⏻" /> Turn on computer</Button>
           </div>
         ) : (
           <>
@@ -96,7 +97,7 @@ function Computer({ state, newsIndex, act }: { state: GameState; newsIndex: numb
                 <div className={styles.icons}>
                   {apps.map((a) => (
                     <button key={a.id} className={styles.icon} onClick={() => setApp(a.id)}>
-                      <span>{a.emoji}</span>
+                      <span><Glyph e={a.emoji} /></span>
                       {a.name}
                     </button>
                   ))}
@@ -104,21 +105,21 @@ function Computer({ state, newsIndex, act }: { state: GameState; newsIndex: numb
               )}
               {app === "news" && (
                 <div className={styles.window}>
-                  <div className={styles.winBar}>📰 City News</div>
+                  <div className={styles.winBar}><Glyph e="📰" /> City News</div>
                   <p>{state.headline || NEWS[newsIndex % NEWS.length]}</p>
                   <Button size="sm" variant="outline" onClick={() => act("news")}>Next story</Button>
                 </div>
               )}
               {app === "friends" && (
                 <div className={styles.window}>
-                  <div className={styles.winBar}>👥 Friends</div>
+                  <div className={styles.winBar}><Glyph e="👥" /> Friends</div>
                   {state.friends.length === 0 ? (
                     <p className={styles.note}>No contacts yet. Meet people at the Park, Gym or Downtown.</p>
                   ) : (
                     state.friends.map((f) => (
                       <div key={f.name + f.metAt} className={styles.friend}>
                         <b>{f.name}</b> <span>{f.trait} · met at {f.metAt}</span>
-                        <em>{"♥".repeat(Math.min(f.bond, 8))}</em>
+                        <em aria-label={`Bond ${f.bond}`}>{Array.from({ length: Math.min(f.bond, 8) }, (_, i) => <Heart key={i} size={11} fill="currentColor" strokeWidth={0} aria-hidden="true" />)}</em>
                       </div>
                     ))
                   )}
@@ -126,7 +127,7 @@ function Computer({ state, newsIndex, act }: { state: GameState; newsIndex: numb
               )}
               {app === "medical" && (
                 <div className={styles.window}>
-                  <div className={styles.winBar}>🩺 Online symptom search</div>
+                  <div className={styles.winBar}><Glyph e="🩺" /> Online symptom search</div>
                   <p className={styles.note}>Fictional game advice. Each condition has limited attempts; serious conditions are less likely to improve online.</p>
                   {state.conditions.map((condition) => {
                     const def = conditionDef(condition.id);
@@ -147,8 +148,8 @@ function Computer({ state, newsIndex, act }: { state: GameState; newsIndex: numb
               )}
             </div>
             <div className={styles.taskbar}>
-              <button onClick={() => setApp(null)}>🏠 Desktop</button>
-              <button onClick={() => { setApp(null); setOn(false); }}>⏻ Off</button>
+              <button onClick={() => setApp(null)}><Glyph e="🏠" /> Desktop</button>
+              <button onClick={() => { setApp(null); setOn(false); }}><Glyph e="⏻" /> Off</button>
             </div>
           </>
         )}
@@ -216,7 +217,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
     case "home":
       body = computerOpen ? (
         <Block title="🖥️ Apartment computer" note="Personal desktop">
-          <Button variant="ghost" size="sm" onClick={() => setComputerOpen(false)}>← Back to apartment</Button>
+          <Button variant="ghost" size="sm" onClick={() => setComputerOpen(false)}><Glyph e="←" /> Back to apartment</Button>
           <div className={styles.grid}>
             <Tile emoji="👨‍💻" title="Learn coding" hint="2 hours · build experience · 3 action energy + hourly drain" disabled={state.energy < 3} onClick={() => act("learncoding")} />
             <Tile emoji="🎵" title="Practise music" hint="2 hours · Music +12 XP · 3 energy" disabled={state.energy < 3} onClick={() => act("practice:music")} />
@@ -235,7 +236,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
             <Tile emoji="🎧" title="Unwind" hint="2 hours · costs 2 energy + hourly drain · happiness +8" onClick={() => act("relax")} />
             <Tile emoji="🍳" title="Cook a meal" hint={`${state.groceries} meals · 1 hour · fullness +35`} disabled={state.groceries < 1} onClick={() => act("cook")} />
           </div>
-          <button className={styles.storefront} onClick={() => setComputerOpen(true)}><span>🖥️</span><div><b>APARTMENT COMPUTER</b><small>Side hustles, coding, YouTube and more · click to use</small></div></button>
+          <button className={styles.storefront} onClick={() => setComputerOpen(true)}><span><Glyph e="🖥️" /></span><div><b>APARTMENT COMPUTER</b><small>Side hustles, coding, YouTube and more · click to use</small></div></button>
         </>
       );
       break;
@@ -361,7 +362,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
       body = shady ? (
         <Block title="🏪 Lucky Deals Emporium" note="All sales final">
           <Items items={SHADY_ITEMS} money={state.money} act={act} />
-          <Button variant="ghost" size="sm" onClick={() => setShady(false)}>← Back to the street</Button>
+          <Button variant="ghost" size="sm" onClick={() => setShady(false)}><Glyph e="←" /> Back to the street</Button>
         </Block>
       ) : (
         <>
@@ -370,7 +371,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
             {work}
           </div>
           <button className={styles.storefront} onClick={() => setShady(true)}>
-            <span>🏪</span>
+            <span><Glyph e="🏪" /></span>
             <div>
               <b>LUCKY DEALS EMPORIUM</b>
               <small>"Everything must go! Guaranteed results!" · tap to enter</small>
@@ -421,7 +422,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
   return (
     <section className={styles.scene} style={{ ["--tone" as string]: place.tone }}>
       <div className={styles.banner}>
-        <div className={styles.bannerEmoji}>{place.emoji}</div>
+        <div className={styles.bannerEmoji}><Glyph e={place.emoji} /></div>
         <div className={styles.bannerText}>
           <h2>{place.name}</h2>
           <p>{place.desc} {place.id !== "home" && place.id !== "hospital" ? `· ${place.id === "park" ? "Open 5 AM–10 PM" : place.id === "shop" ? "Open 7 AM–10 PM" : place.id === "lab" ? "Open 8 AM–6 PM" : place.id === "gym" ? "Open 6 AM–11 PM" : place.id === "bank" ? "Open 9 AM–4 PM" : place.id === "studio" ? "Open 9 AM–11 PM" : place.id === "techhub" ? "Open 8 AM–9 PM" : place.id === "restaurant" ? "Open 7 AM–11 PM" : "Open 8 AM–2 AM"}` : ""}</p>
@@ -429,7 +430,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
         <div className={styles.bannerActions}>
           <Button variant="outline" size="sm" className={styles.phoneButton} onClick={openPhone} aria-label="Open phone"><Phone size={17} /><span>Phone</span></Button>
           <Button variant="outline" size="sm" disabled={admitted || mapLocked} onClick={leave}>
-            {admitted ? "🔒 Can't leave" : mapLocked ? "🔒 Finish your meal" : "City map"}
+            {admitted || mapLocked ? <Lock size={15} /> : <MapIcon size={15} />} {admitted ? "Can't leave" : mapLocked ? "Finish your meal" : "City map"}
           </Button>
         </div>
       </div>

@@ -11,6 +11,7 @@ import {
 import { Button } from "./Button";
 import { useThemeMode, ThemeMode } from "../helpers/themeMode";
 import styles from "./ThemeModeSwitch.module.css";
+import { Glyph } from "./Glyph";
 
 export interface ThemeModeSwitchProps {
   /**
@@ -72,7 +73,7 @@ export const ThemeModeSwitch = ({ className }: ThemeModeSwitchProps) => {
           >
             <Sun size={16} className={styles.menuIcon} />
             Light
-            {mode === "light" && <span className={styles.checkmark}>✓</span>}
+            {mode === "light" && <span className={styles.checkmark}><Glyph e="✓" /></span>}
           </DropdownMenuItem>
           <DropdownMenuItem
             className={mode === "dark" ? styles.activeItem : ""}
@@ -80,7 +81,7 @@ export const ThemeModeSwitch = ({ className }: ThemeModeSwitchProps) => {
           >
             <Moon size={16} className={styles.menuIcon} />
             Dark
-            {mode === "dark" && <span className={styles.checkmark}>✓</span>}
+            {mode === "dark" && <span className={styles.checkmark}><Glyph e="✓" /></span>}
           </DropdownMenuItem>
           <DropdownMenuItem
             className={mode === "auto" ? styles.activeItem : ""}
@@ -88,7 +89,7 @@ export const ThemeModeSwitch = ({ className }: ThemeModeSwitchProps) => {
           >
             <SunMoon size={16} className={styles.menuIcon} />
             Auto
-            {mode === "auto" && <span className={styles.checkmark}>✓</span>}
+            {mode === "auto" && <span className={styles.checkmark}><Glyph e="✓" /></span>}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -17,6 +17,7 @@ import { hypeContacts, hypeStatusOf, markHypeRead, markHypeSpecialSeen, nowOf, s
 import type { HypeMessage } from "../helpers/hypeMessaging";
 import { playerOptions, renderPlayerOption } from "../helpers/pulseEngine";
 import styles from "./HypeApp.module.css";
+import { Glyph, IconText } from "./Glyph";
 
 interface HypeProps {
   state: GameState;
@@ -121,7 +122,7 @@ export function HypeApp({ state, hypeUpdate, act, onHome, startThread, startPick
           : <span className={styles.sysIcon} style={{ ["--c" as string]: r.special === "alerts" ? "#c4122f" : "#d98a00" }}>{r.special === "alerts" ? <Bell size={20} /> : <Briefcase size={20} />}</span>}
         <span className={styles.rowText}>
           <strong>{r.title}</strong>
-          <span>{r.preview}</span>
+          <span><IconText text={r.preview} /></span>
         </span>
         <span className={styles.meta}>
           <small>{r.lastAt ? stampFor(state, r.lastAt) : ""}</small>
@@ -324,8 +325,8 @@ function Thread({ state, contact, hypeUpdate, onBack }: { state: GameState; cont
 function Bubble({ m, fmt }: { m: HypeMessage; fmt: GameState["timeFormat"] }) {
   return (
     <div className={`${styles.bubble} ${m.from === "me" ? styles.me : styles.them}`}>
-      {m.kind === "news" && <span className={styles.newsTag}>📰 NEWS</span>}
-      {m.text}
+      {m.kind === "news" && <span className={styles.newsTag}><Glyph e="📰" /> NEWS</span>}
+      <IconText text={m.text} />
       <time>{formatGameTime(hourOf(m.at), fmt)}</time>
     </div>
   );
@@ -376,7 +377,7 @@ function SpecialThread({ id, state, act, onBack }: { id: SpecialId; state: GameS
             {bubble("So I decided to help. You're welcome. I even sent you a button.")}
             {bubble("Don't ask how any of this is possible, or how I got your number. I have a guy. The guy has a guy. Moving on.")}
             {bubble("One visit only though. My guy has a strict no-refunds, no-regrets policy. Once you lock it in, that face is yours for life. Choose wisely.")}
-            <button className={styles.actionBtn} onClick={() => navigate("/looks")}>Open the mirror ✂️</button>
+            <button className={styles.actionBtn} onClick={() => navigate("/looks")}>Open the mirror <Glyph e="✂️" /></button>
           </>
         ))}
         <span className={styles.receipt}>{clock}</span>

@@ -5,6 +5,7 @@ import { contactActionId, describeContact, interactionOptions, relationshipScore
 import type { ContactRef, InteractionOption } from "../helpers/relationships";
 import type { GameState } from "../helpers/gameEngine";
 import styles from "./NpcViews.module.css";
+import { Glyph } from "./Glyph";
 
 /** Portrait for any NPC: Leadtool has his own drawn avatar, everyone else gets their saved Adventurer portrait. */
 export function ContactPortrait({ contact, size }: { contact: ContactRef; size: number }) {
@@ -66,7 +67,7 @@ export function ContactProfile({ state, contact, act, onBack, backLabel }: { sta
     <div className={styles.actions}>
       {items.map((item) => (
         <Button key={item.id} variant="secondary" className={styles.action} disabled={!!item.why} onClick={() => act(contactActionId(contact, item.id))}>
-          <span className={styles.actionTop}><span aria-hidden="true">{item.emoji}</span> {item.label}</span>
+          <span className={styles.actionTop}><span aria-hidden="true"><Glyph e={item.emoji} /></span> {item.label}</span>
           <small>{item.why || item.cost}</small>
         </Button>
       ))}
@@ -75,7 +76,7 @@ export function ContactProfile({ state, contact, act, onBack, backLabel }: { sta
 
   return (
     <div className={styles.profile}>
-      <Button size="sm" variant="ghost" className={styles.back} onClick={onBack}>← {backLabel}</Button>
+      <Button size="sm" variant="ghost" className={styles.back} onClick={onBack}><Glyph e="←" /> {backLabel}</Button>
 
       <section className={styles.hero}>
         <ContactPortrait contact={contact} size={104} />

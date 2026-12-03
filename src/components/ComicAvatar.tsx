@@ -106,6 +106,8 @@ function Backdrop({ spec, uid }: { spec: AvatarSpec; uid: string }) {
           </g>
         </g>
       );
+    case "none":
+      return null;
     default:
       return <rect width="200" height="200" fill={color} />;
   }
@@ -1045,10 +1047,15 @@ interface ComicAvatarProps {
   className?: string;
   /** Show only the face area (zoomed), for tiny chips. */
   crop?: "bust" | "face";
+  /** Position when nested inside a larger SVG scene. */
+  x?: number;
+  y?: number;
+  /** Mirror the figure horizontally (to face the other way in a scene). */
+  flip?: boolean;
 }
 
 /** The SVG portrait. Pure and memoised: the same spec always draws the same picture. */
-export const ComicAvatar = memo(function ComicAvatar({ spec, size = 72, label, className, crop = "bust" }: ComicAvatarProps) {
+export const ComicAvatar = memo(function ComicAvatar({ spec, size = 72, label, className, crop = "bust", x, y, flip }: ComicAvatarProps) {
   const uid = `hx${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const viewBox = crop === "face" ? "30 20 140 140" : "0 0 200 200";
   return (
@@ -1057,18 +1064,21 @@ export const ComicAvatar = memo(function ComicAvatar({ spec, size = 72, label, c
       viewBox={viewBox}
       width={size}
       height={size}
+      x={x}
+      y={y}
+      overflow="hidden"
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
       focusable="false"
-      style={{ display: "block" }}
+      style={x === undefined ? { display: "block" } : undefined}
     >
       <defs>
         <clipPath id={`${uid}-frame`}>
           <rect width="200" height="200" />
         </clipPath>
       </defs>
-      <g clipPath={`url(#${uid}-frame)`}>
+      <g clipPath={`url(#${uid}-frame)`} transform={flip ? "translate(200 0) scale(-1 1)" : undefined}>
         <Portrait spec={spec} uid={uid} />
       </g>
     </svg>

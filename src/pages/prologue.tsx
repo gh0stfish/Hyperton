@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "../components/Helmet";
-import { Shuffle } from "lucide-react";
+import { ChevronRight, Shuffle } from "lucide-react";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
-import { LeadtoolAvatar } from "../components/LeadtoolAvatar";
+import { PrologueScene } from "../components/PrologueScene";
 import { generateLore, randomName } from "../helpers/generateLore";
 import { MAX_START_AGE, MIN_START_AGE, randomStartAge } from "../helpers/ageTraits";
 import { randomBirthday } from "../helpers/hypertonCalendar";
-import { sanitizeAppearance } from "../helpers/playerAppearance";
+import { appearanceToSpec, randomAppearance, sanitizeAppearance } from "../helpers/playerAppearance";
 import { BEATS, FINISH, START_BEAT, disclosureFor, emptyCtx, nicknameFor, say } from "../helpers/prologueScript";
-import type { ArtId, Choice, PrologueCtx, Speaker } from "../helpers/prologueScript";
+import type { Choice, PrologueCtx, Speaker } from "../helpers/prologueScript";
 import styles from "./prologue.module.css";
 
 const PENDING_KEY = "super-city-pending";
@@ -26,27 +26,6 @@ function designedLook(routeState: unknown) {
     return null;
   }
 }
-
-interface ArtDef {
-  bg: string;
-  icons: string;
-  fx?: "burst" | "lines";
-  guide?: boolean;
-}
-
-/** Scene art is built from CSS and emoji so it ships without any image files. */
-const ART: Record<ArtId, ArtDef> = {
-  train: { bg: "linear-gradient(165deg,#16224f 0%,#5b3a8c 55%,#f2994a 100%)", icons: "🚆 🏙️", fx: "lines" },
-  shatter: { bg: "linear-gradient(165deg,#1a0710 0%,#8d1426 100%)", icons: "💥 🥷", fx: "burst" },
-  panic: { bg: "linear-gradient(165deg,#241a3a 0%,#0f3057 100%)", icons: "😱 🚆" },
-  ninjas: { bg: "linear-gradient(165deg,#0b0d16 0%,#3a1020 100%)", icons: "🥷 🥷 🥷", fx: "lines" },
-  arrival: { bg: "linear-gradient(165deg,#14203f 0%,#2a2a2a 100%)", icons: "⚔️", fx: "burst", guide: true },
-  meet: { bg: "linear-gradient(165deg,#16224f 0%,#8d1426 130%)", icons: "", guide: true },
-  lever: { bg: "linear-gradient(165deg,#2a0a14 0%,#d6293a 140%)", icons: "🚨", fx: "lines" },
-  exit: { bg: "linear-gradient(165deg,#0f3057 0%,#00a389 140%)", icons: "🚪 👮" },
-  safe: { bg: "linear-gradient(165deg,#16224f 0%,#4b6fd6 120%)", icons: "", guide: true },
-  breakfast: { bg: "linear-gradient(165deg,#3a2a14 0%,#f4b400 140%)", icons: "🍳 ☕", guide: true },
-};
 
 const SPEAKER_LABEL: Record<Speaker, string> = { narrator: "", you: "YOU", leadtool: "LEADTOOL", ninja: "ELBOW NINJA", leader: "ELBOW LEADER" };
 
@@ -70,7 +49,8 @@ export default function ProloguePage() {
   const endRef = useRef<HTMLDivElement>(null);
 
   const beat = BEATS[beatId];
-  const art = ART[beat.art];
+  // The player's own designed face appears in every panel (a random one if the page was opened directly).
+  const [playerSpec] = useState(() => appearanceToSpec(designedLook(location.state) ?? randomAppearance()));
   const done = shown >= beat.lines.length;
 
   useEffect(() => {
@@ -143,13 +123,8 @@ export default function ProloguePage() {
       </Helmet>
 
       <div className={styles.panelWrap}>
-        <div key={beat.art} className={styles.art} style={{ background: art.bg }} aria-hidden>
-          {art.fx === "lines" && <div className={styles.speed} />}
-          {art.fx === "burst" && <div className={styles.burst} />}
-          <div className={styles.artRow}>
-            {art.guide && <LeadtoolAvatar size={96} />}
-            {art.icons && <span className={styles.icons}>{art.icons}</span>}
-          </div>
+        <div key={beat.art} className={styles.art}>
+          <PrologueScene art={beat.art} player={playerSpec} />
         </div>
         {beat.stamp && <div className={styles.stamp}>{beat.stamp}</div>}
         <div className={styles.kicker}>HYPERTON · PROLOGUE · A NEW YEAR</div>
@@ -172,7 +147,7 @@ export default function ProloguePage() {
       <section className={styles.controls}>
         {!done && (
           <Button size="lg" onClick={advance} className={styles.wide}>
-            Continue ▸
+            Continue <ChevronRight size={18} />
           </Button>
         )}
 
@@ -243,7 +218,7 @@ export default function ProloguePage() {
 
         {done && !beat.choices && !beat.ageInput && beat.next && (
           <Button size="lg" className={styles.wide} onClick={() => goto(beat.next!, ctx)}>
-            {beat.next === FINISH ? "Follow him ▸" : "Continue ▸"}
+            {beat.next === FINISH ? "Follow him ▸" : "Continue"}
           </Button>
         )}
       </section>

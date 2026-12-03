@@ -5,6 +5,7 @@ import { GUIDE_NAME } from "../helpers/npcRoster";
 import { RESTAURANT_MEALS } from "../helpers/gameEngine";
 import type { GameState } from "../helpers/gameEngine";
 import styles from "./TutorialGuide.module.css";
+import { Glyph } from "./Glyph";
 
 const ORDER = ["meal", "jobber", "home"] as const;
 type Stage = (typeof ORDER)[number];
@@ -83,7 +84,7 @@ export function TutorialGuide({ state, act }: GuideProps) {
             const cantAfford = state.money < yours;
             return (
               <li key={meal.id}>
-                <span className={styles.menuEmoji} aria-hidden>{meal.emoji}</span>
+                <span className={styles.menuEmoji} aria-hidden><Glyph e={meal.emoji} /></span>
                 <span className={styles.menuText}>
                   <strong>{meal.name}</strong>
                   <small>{meal.desc} · ${meal.price}{yours > 0 ? ` (you pay $${yours})` : ` (${GUIDE_NAME} pays)`}</small>
@@ -98,7 +99,7 @@ export function TutorialGuide({ state, act }: GuideProps) {
       )}
 
       <div className={styles.objective}>
-        <span aria-hidden="true">🎯</span>
+        <span aria-hidden="true"><Glyph e="🎯" /></span>
         <div>
           <small>YOUR OBJECTIVE</small>
           <strong>{goalFor(current, here)}</strong>

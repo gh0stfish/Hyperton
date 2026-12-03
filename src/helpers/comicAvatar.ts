@@ -25,7 +25,8 @@ export type Glasses = "round" | "square" | "shades" | "cateye";
 export type Earrings = "hoops" | "studs";
 export type Headwear = "headphones" | "cap" | "beanie" | "headband";
 export type Outfit = "hoodie" | "tee" | "jacket" | "blazer" | "sweater" | "tank" | "scrubs" | "apron" | "suit" | "turtleneck";
-export type Backdrop = "paper" | "halftone" | "burst" | "plain" | "city";
+/** "none" is for figures placed inside illustrated scenes (no square backdrop). */
+export type Backdrop = "paper" | "halftone" | "burst" | "plain" | "city" | "none";
 
 /** Costume layers for Power Watch characters and the named guide. */
 export type Costume =

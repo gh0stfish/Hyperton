@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Star } from "lucide-react";
 import { Button } from "./Button";
 import { COMPANIES, COMPANY_VACANCIES } from "../helpers/companiesData";
 import type { Company, Vacancy } from "../helpers/companiesData";
@@ -7,6 +8,7 @@ import type { CareerIndustry, Job } from "../helpers/jobsData";
 import { SKILL_INFO, placeName } from "../helpers/gameEngine";
 import type { GameState, SkillKey } from "../helpers/gameEngine";
 import styles from "./JobberBoard.module.css";
+import { Glyph } from "./Glyph";
 
 const INDUSTRY_ICONS: Record<CareerIndustry, string> = {
   Technology: "💻",
@@ -117,7 +119,7 @@ export function JobberBoard({ state, act, jobs, careerExperience }: BoardProps) 
       <div className={styles.tabs} role="tablist" aria-label="Industries">
         {industries.map((name) => (
           <button key={name} role="tab" aria-selected={industry === name} className={industry === name ? styles.tabActive : styles.tab} onClick={() => setIndustry(name)}>
-            <span aria-hidden="true">{INDUSTRY_ICONS[name as CareerIndustry] || "💼"}</span> {name}
+            <span aria-hidden="true"><Glyph e={INDUSTRY_ICONS[name as CareerIndustry] || "💼"} /></span> {name}
           </button>
         ))}
       </div>
@@ -131,7 +133,7 @@ export function JobberBoard({ state, act, jobs, careerExperience }: BoardProps) 
             return (
               <li key={row.vacancy.id}>
                 <button className={styles.row} onClick={() => setOpenId(row.vacancy.id)} aria-haspopup="dialog" aria-label={`${row.company.name}, ${row.job.name}, $${row.job.pay} per day. Open details`}>
-                  <span className={styles.avatar} aria-hidden="true">{INDUSTRY_ICONS[row.company.industry]}</span>
+                  <span className={styles.avatar} aria-hidden="true"><Glyph e={INDUSTRY_ICONS[row.company.industry]} /></span>
                   <span className={styles.rowText}>
                     <strong>{row.company.name}</strong>
                     <span>{row.job.name}</span>
@@ -140,7 +142,7 @@ export function JobberBoard({ state, act, jobs, careerExperience }: BoardProps) 
                     <b>${row.job.pay}</b>
                     <small>per day</small>
                   </span>
-                  {locked && <span className={styles.lock} role="img" aria-label="Requirements not met" title="Requirements not met">🔒</span>}
+                  {locked && <span className={styles.lock} role="img" aria-label="Requirements not met" title="Requirements not met"><Glyph e="🔒" /></span>}
                   <span className={styles.chevron} aria-hidden="true">›</span>
                 </button>
               </li>
@@ -158,7 +160,7 @@ export function JobberBoard({ state, act, jobs, careerExperience }: BoardProps) 
           <div className={styles.backdrop} onClick={() => setOpenId(null)}>
             <section className={styles.card} role="dialog" aria-modal="true" aria-label={`${job.name} at ${company.name}`} onClick={(e) => e.stopPropagation()}>
               <header className={styles.cardHead}>
-                <span className={styles.cardIcon} aria-hidden="true">{INDUSTRY_ICONS[company.industry]}</span>
+                <span className={styles.cardIcon} aria-hidden="true"><Glyph e={INDUSTRY_ICONS[company.industry]} /></span>
                 <div className={styles.cardTitle}>
                   <span className={styles.kicker}>{company.industry.toUpperCase()}</span>
                   <h3>{job.name}</h3>
@@ -173,7 +175,7 @@ export function JobberBoard({ state, act, jobs, careerExperience }: BoardProps) 
                   <div><span>ENERGY</span><strong>{job.energy}</strong></div>
                   <div><span>SHIFT</span><strong>3 hours</strong></div>
                   <div><span>OPENINGS</span><strong>{openLeft}</strong></div>
-                  <div><span>DIFFICULTY</span><strong aria-label={`${job.difficulty} out of 5`}>{"★".repeat(job.difficulty)}{"☆".repeat(5 - job.difficulty)}</strong></div>
+                  <div><span>DIFFICULTY</span><strong aria-label={`${job.difficulty} out of 5`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} size="1em" fill={i < job.difficulty ? "currentColor" : "none"} strokeWidth={2.2} aria-hidden="true" style={{ verticalAlign: "-0.12em" }} />)}</strong></div>
                   <div><span>WORKS AT</span><strong>{job.place === "home" ? "Home" : placeName(job.place)}</strong></div>
                 </div>
                 <p className={styles.small}>Paid per shift, one shift a day. {job.path}.</p>
@@ -203,7 +205,7 @@ export function JobberBoard({ state, act, jobs, careerExperience }: BoardProps) 
                 <section className={styles.section}>
                   <h4>REQUIREMENTS</h4>
                   <ul>{requirementLines(job).map((x) => <li key={x}>{x}</li>)}</ul>
-                  <p className={lock ? styles.bad : styles.good}>{lock ? `🔒 ${lock}` : "✓ You meet the requirements"}</p>
+                  <p className={lock ? styles.bad : styles.good}>{lock ? <><Glyph e="🔒" color="currentColor" /> {lock}</> : <><Glyph e="✓" color="currentColor" /> You meet the requirements</>}</p>
                 </section>
 
                 <p className={styles.small}>Applying starts a short 3-question interview. Passing earns you an offer.</p>

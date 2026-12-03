@@ -1,6 +1,7 @@
 // Dev-only visual check for the comic avatar renderer: open /gallery.html on the Vite dev server.
 import { createRoot } from "react-dom/client";
 import { ComicAvatar } from "../components/ComicAvatar";
+import { PrologueScene } from "../components/PrologueScene";
 import { avatarFromSeed, SENTINEL_SPEC, leadtoolSpec, WRAITH_SPEC, ninjaSpec, heroSpec, withExpression, HAIR_STYLES_V2, EXPRESSIONS } from "../helpers/comicAvatar";
 import type { AvatarSpec } from "../helpers/comicAvatar";
 
@@ -42,7 +43,16 @@ if (mode === "cast") specs = [
   { label: "boss", spec: avatarFromSeed("b1", "boss") },
 ];
 
-createRoot(document.getElementById("root")!).render(
+const SCENES = ["train", "shatter", "panic", "ninjas", "arrival", "meet", "lever", "exit", "safe", "breakfast"] as const;
+if (mode === "scenes") {
+  createRoot(document.getElementById("root")!).render(
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 400px)", gap: 10, padding: 10 }}>
+      {SCENES.map((a) => (
+        <div key={a} style={{ width: 400, height: 240, border: "4px solid #000" }}><PrologueScene art={a} player={reference} /></div>
+      ))}
+    </div>,
+  );
+} else createRoot(document.getElementById("root")!).render(
   <div style={{ display: "flex", flexWrap: "wrap", gap: 10, padding: 10 }}>
     {specs.map(({ label, spec }) => (
       <figure key={label} style={{ margin: 0, color: "#fff", font: "11px monospace", textAlign: "center" }}>
