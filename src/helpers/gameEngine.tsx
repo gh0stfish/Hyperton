@@ -24,6 +24,8 @@ import { sanitizeHype, tickHype } from "./hypeMessaging";
 import type { HypeState } from "./hypeMessaging";
 import { isQuietTalk, runTalk, sanitizeTalk, tickCalls } from "./pulseTalk";
 import type { TalkState } from "./pulseTalk";
+import { applyCityChoice, markCityEvent, rollCityEvent, sanitizeCityEvents } from "./cityEvents";
+import type { CityEventState } from "./cityEvents";
 import { sanitizeDating } from "./pulseDating";
 import type { DatingState } from "./pulseDating";
 import { sanitizePulseSocial } from "./pulseSocial";
@@ -221,6 +223,8 @@ export interface GameState {
   hype?: HypeState;
   /** Face-to-face conversations, phone calls and the call log (helpers/pulseTalk). */
   talk?: TalkState;
+  /** Location event cooldowns (helpers/cityEvents). */
+  cityEvents?: CityEventState;
   /** PULSE dating app: account, assessment and NPC changes. Absent on older saves; created when the player joins. */
   pulseDating?: DatingState;
   /** Per-contact neglect tracking (helpers/relationshipDecay). Absent on older saves; created on the first daily tick. */
@@ -233,10 +237,8 @@ export interface GameSnapshot {
   newsIndex: number;
 }
 
-export interface GameEvent {
-  type: "attack";
-  where: string;
-}
+/** A pop-up situation: the Wraith's attack, or one of the location events in helpers/cityEvents. */
+export type GameEvent = { type: "attack"; where: string } | { type: "city"; id: string; where: string };
 
 export interface StepResult {
   state: GameState;
@@ -568,6 +570,7 @@ export function hydrate(raw: any): GameState {
     location: source.location === "work" ? "downtown" : LOCATIONS.some((place) => place.id === source.location) ? source.location : "home",
     hype: sanitizeHype(source.hype),
     talk: sanitizeTalk(source.talk),
+    cityEvents: sanitizeCityEvents(source.cityEvents),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
   // Starting traits were removed; drop them from older saves (skill levels already include their bonuses).
@@ -958,7 +961,7 @@ export function travelTo(prev: GameState, id: string): StepResult {
     s.pendingDelivery = null;
   }
   logs.unshift(`You travel to ${place.name}. ${place.desc}`);
-  let event: GameEvent | undefined = id === "park" || id === "downtown" ? (Math.random() < 0.1 ? { type: "attack", where: place.name } : undefined) : undefined;
+  let event = cityEventFor(s, "arrive");
   if (faintCheck(s, logs)) event = undefined;
   return { state: s, newsIndex: -1, logs, event };
 }
@@ -1532,7 +1535,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       else {
         message = meetPerson(s);
         s.dailyActivities.push(type);
-        if (s.location !== "gym" && Math.random() < 0.06) event = { type: "attack", where: placeName(s.location) };
+        event = cityEventFor(s, "activity");
       }
       break;
     case "exercise":
@@ -1935,6 +1938,8 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   }
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
+  // Something may happen while you're out and about (not while you sleep, work or talk).
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career"].includes(type)) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);
@@ -1942,6 +1947,32 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (faintCheck(s, logs)) event = undefined;
   collapseCheck(s, logs);
   return { state: s, newsIndex, logs, event, quiet: quiet && isQuietTalk(actionId) && !event };
+}
+
+/** Roll a location event and remember it. The Wraith is one of them. */
+function cityEventFor(s: GameState, trigger: "arrive" | "activity"): GameEvent | undefined {
+  const id = rollCityEvent(s, trigger);
+  if (!id) return undefined;
+  markCityEvent(s, id);
+  return id === "wraith" ? { type: "attack", where: placeName(s.location) } : { type: "city", id, where: placeName(s.location) };
+}
+
+/** The player's answer to a location event. */
+export function resolveCityEvent(prev: GameState, eventId: string, choiceId: string): StepResult {
+  if (prev.dead) return { state: prev, newsIndex: -1, logs: ["This life has ended. Start a new life to continue playing."] };
+  const s: GameState = { ...prev, inventory: [...prev.inventory], friends: [...prev.friends] };
+  const logs: string[] = [];
+  const { text, hours } = applyCityChoice(s, eventId, choiceId, {
+    gainSkill: (skill, amount) => gainSkill(s, skill, amount),
+    meetPerson: () => meetPerson(s),
+    admit: (reason) => admit(s, logs, reason),
+    placeName,
+  });
+  logs.push(text);
+  advanceTime(s, hours, logs);
+  faintCheck(s, logs);
+  collapseCheck(s, logs);
+  return { state: s, newsIndex: -1, logs };
 }
 
 export function resolveAttack(prev: GameState, choice: string): StepResult {

@@ -11,7 +11,7 @@ import {
   MessageCircle, Mic, Microscope, Monitor, Moon, MoonStar, Music, Music2, Newspaper, Palette, PartyPopper, PersonStanding,
   Pill, Puzzle, Radio, Rocket, Sandwich, Save, Scale, Scissors, Search, Settings, Shield, ShieldHalf, Shirt, ShoppingBag,
   ShoppingCart, Siren, Smartphone, Smile, SmilePlus, Snowflake, Sofa, Soup, Sparkle, Sparkles, Star, Stethoscope, Store,
-  Sun, Swords, Tag, Target, ThumbsUp, Ticket, TrainFront, Trees, TriangleAlert, Trophy, Truck, User, Users, Utensils, Wrench, Zap,
+  Sun, Swords, Tag, Target, ThumbsUp, Ticket, TrainFront, Trees, TriangleAlert, Trophy, Truck, User, Users, Utensils, Wrench, Zap, MessageCircleOff, Ear, Wallet, Volleyball, Package, Cookie, Baby, Contact, FireExtinguisher, Flashlight, Bug, Grab, Pointer, Wind, Crown,
 } from "lucide-react";
 
 /**
@@ -35,6 +35,7 @@ const C = {
 } as const;
 
 const MAP: Record<string, [LucideIcon, string]> = {
+  "🩸": [Droplet, C.bad], "📢": [Megaphone, C.mood], "🚲": [Bike, C.tech], "🐶": [Dog, C.food], "🤐": [MessageCircleOff, C.neutral], "📣": [Megaphone, C.bad], "😨": [Frown, C.sad], "🔍": [Search, C.tech], "🕺": [PartyPopper, C.culture], "🙅": [Ban, C.bad], "🍲": [Soup, C.food], "👛": [Wallet, C.money], "👂": [Ear, C.culture], "🏀": [Volleyball, C.food], "👉": [Pointer, C.neutral], "✊": [Grab, C.bad], "📦": [Package, C.food], "🏧": [Landmark, C.money], "🚶": [Footprints, C.neutral], "💰": [Banknote, C.money], "🍪": [Cookie, C.food], "🧒": [Baby, C.love], "📇": [Contact, C.tech], "😈": [Angry, C.bad], "♟": [Crown, C.culture], "🧯": [FireExtinguisher, C.bad], "😮": [Wind, C.sad], "🔦": [Flashlight, C.mood], "🐛": [Bug, C.nature],
   "←": [ArrowLeft, C.neutral], "→": [ArrowRight, C.neutral], "↗": [ArrowUpRight, C.neutral], "⏻": [Power, C.neutral], "⏱": [Timer, C.neutral], "▶": [Play, C.bad], "⌚": [Watch, C.tech], "⏳": [Hourglass, C.mood], "⏰": [AlarmClock, C.bad],
   "💼": [Briefcase, C.neutral], "🧑": [User, C.neutral], "🤝": [Handshake, C.nature], "💻": [Laptop, C.tech], "😏": [SmilePlus, C.mood],
   "🍽": [Utensils, C.food], "🍳": [CookingPot, C.food], "✨": [Sparkles, C.mood], "🩺": [Stethoscope, C.place], "✓": [Check, C.nature],

@@ -9,6 +9,8 @@ import type { AppId } from "../components/PhoneDevice";
 import { Entrepreneur } from "../components/Entrepreneur";
 import { PeopleScreen } from "../components/PeopleScreen";
 import { IncomingCall } from "../components/IncomingCall";
+import { CityEventCard } from "../components/CityEventCard";
+import { cityEvent } from "../helpers/cityEvents";
 import { PlayerPortrait } from "../components/PlayerPortrait";
 import { TutorialGuide } from "../components/TutorialGuide";
 import { LoadingScreen } from "../components/LoadingScreen";
@@ -32,6 +34,7 @@ import {
   performAction,
   placeName,
   resolveAttack,
+  resolveCityEvent,
   travelTo,
   isLocationOpen,
   SKILL_INFO,
@@ -287,6 +290,17 @@ function GameScreen() {
     }, 900);
   };
 
+  const answerCityEvent = (choice: string) => {
+    const cur = snapRef.current;
+    const ev = event;
+    setEvent(null);
+    if (cur && ev?.type === "city") {
+      commit(resolveCityEvent(cur.state, ev.id, choice));
+      const title = cityEvent(ev.id)?.title.toUpperCase();
+      if (title) setActivityResult((r) => (r ? { ...r, title } : r));
+    }
+  };
+
   const answerAttack = (choice: string) => {
     const cur = snapRef.current;
     setEvent(null);
@@ -408,7 +422,11 @@ function GameScreen() {
         </div>
       )}
 
-      {event && !traveling && (
+      {event && event.type === "city" && !traveling && (
+        <CityEventCard state={s} event={event} onChoose={answerCityEvent} />
+      )}
+
+      {event && event.type === "attack" && !traveling && (
         <div className={styles.eventBack}>
           <div className={styles.eventCard}>
             <div className={styles.role}>BREAKING</div>
