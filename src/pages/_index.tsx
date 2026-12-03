@@ -17,8 +17,17 @@ export default function TitlePage() {
   return (
     <div className={`${styles.page} ${light ? "hx-light" : ""}`}>
       <Helmet><title>Hyperton</title></Helmet>
-      <div className={styles.hero}>
-        <h1 className={styles.title}><HypertonLogo size={120} layout="stacked" animated /></h1>
+      <div className={styles.cover}>
+        <div className={styles.masthead}>
+          <span className={styles.issue}>ISSUE #1</span>
+          <span className={styles.price}>FREE · ALL AGES</span>
+        </div>
+        <div className={styles.hero}>
+          <div className={styles.burst} aria-hidden="true" />
+          <h1 className={styles.title}><HypertonLogo size={120} layout="stacked" animated /></h1>
+          <span className={`${styles.sfx} ${styles.sfxA}`} aria-hidden="true">KRAKA-THOOM!</span>
+          <span className={`${styles.sfx} ${styles.sfxB}`} aria-hidden="true">WHOOSH</span>
+        </div>
         <p className={styles.sub}>The city of heroes and villains. Your life starts on the morning train.</p>
       </div>
       <div className={styles.actions}>

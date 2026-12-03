@@ -17,7 +17,7 @@
   color: var(--foreground);
   background: var(--hx-panel-raised);
   border: 3px solid var(--hx-ink);
-  border-radius: 14px;
+  border-radius: 4px;
   box-shadow: 5px 5px 0 var(--hx-shadow);
 }
 

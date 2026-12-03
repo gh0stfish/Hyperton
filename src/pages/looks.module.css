@@ -7,7 +7,9 @@
   margin: 0 auto;
   padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
   color: var(--foreground);
-  background: var(--background);
+  background-color: var(--background);
+  background-image: radial-gradient(circle, var(--hx-halftone) 1.1px, transparent 1.6px);
+  background-size: 10px 10px;
 }
 
 .head {
@@ -72,7 +74,7 @@
   text-align: center;
   background: var(--hx-panel);
   border: 3px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .actions {

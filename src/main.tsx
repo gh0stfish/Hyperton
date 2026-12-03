@@ -4,6 +4,16 @@ import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { GlobalContextProviders } from "./components/_globalContextProviders";
 import { LoadingScreen } from "./components/LoadingScreen";
 import TitlePage from "./pages/_index";
+import "@fontsource/bangers/latin-400.css";
+import "@fontsource/inter-tight/latin-400.css";
+import "@fontsource/inter-tight/latin-500.css";
+import "@fontsource/inter-tight/latin-600.css";
+import "@fontsource/inter-tight/latin-700.css";
+import "@fontsource/inter-tight/latin-800.css";
+import "@fontsource/unbounded/latin-700.css";
+import "@fontsource/unbounded/latin-800.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
+import "@fontsource/jetbrains-mono/latin-700.css";
 import "./base.css";
 
 const FloatsIdPage = lazy(() => import("./pages/floats-id"));

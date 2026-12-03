@@ -5,7 +5,7 @@
   overflow: hidden;
   background: var(--hx-panel);
   border: 2px solid var(--hx-ink);
-  border-radius: 10px;
+  border-radius: 4px;
   box-shadow: 4px 4px 0 var(--hx-shadow);
   animation: sceneIn var(--animation-duration-slow) ease-out;
 }
@@ -46,7 +46,7 @@
   line-height: 1;
   background: color-mix(in srgb, var(--tone) 30%, var(--hx-panel-inset));
   border: 2px solid var(--hx-ink);
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 3px 3px 0 var(--gold);
 }
 
@@ -110,7 +110,7 @@
   color: var(--foreground);
   background: var(--hx-panel-raised);
   border: 2px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
   box-shadow: 3px 3px 0 var(--hx-shadow);
   transition: transform var(--animation-duration-fast), border-color var(--animation-duration-fast);
 }
@@ -155,7 +155,7 @@
   padding: 14px;
   background: var(--hx-panel-inset);
   border: 2px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .blockHead {
@@ -196,8 +196,9 @@
     var(--hx-panel) 12px,
     var(--hx-panel) 24px
   );
-  border: 2px dashed var(--gold);
-  border-radius: 8px;
+  border: 2px solid var(--hx-ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--gold);
   transition: transform var(--animation-duration-fast);
 }
 
@@ -213,7 +214,7 @@
   display: block;
   color: var(--hx-gold-text);
   font-family: var(--font-family-display);
-  font-size: 12px;
+  font-size: 16px;
   letter-spacing: 0.06em;
 }
 
@@ -252,7 +253,7 @@
   color: var(--foreground);
   background: #060b16;
   border: 8px solid #0a0f1c;
-  border-radius: 14px;
+  border-radius: 4px;
   box-shadow: 0 0 0 2px var(--hx-ink), inset 0 0 40px rgba(66, 220, 255, 0.12);
 }
 
@@ -288,7 +289,7 @@
   color: var(--foreground);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 4px;
   font-family: var(--font-family-base);
   font-size: 11px;
   cursor: pointer;
@@ -302,7 +303,7 @@
   font-size: 26px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 .icon:hover {
@@ -318,7 +319,7 @@
   font-size: 13px;
   background: rgba(15, 27, 56, 0.96);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .window p {
@@ -394,7 +395,7 @@
   padding: 12px;
   background: var(--hx-panel-raised);
   border: 2px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
   box-shadow: 2px 2px 0 var(--hx-shadow);
 }
 

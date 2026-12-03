@@ -9,7 +9,9 @@
   margin: 0 auto;
   padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
   color: var(--foreground);
-  background: var(--background);
+  background-color: var(--background);
+  background-image: radial-gradient(circle, var(--hx-halftone) 1.1px, transparent 1.6px);
+  background-size: 10px 10px;
 }
 
 /* ---------- art panel ---------- */
@@ -25,7 +27,7 @@
   background: #101a36;
   overflow: hidden;
   border: 4px solid var(--hx-ink);
-  border-radius: 6px;
+  border-radius: 4px;
   box-shadow: 5px 5px 0 var(--hx-shadow);
   animation: panelIn 0.45s ease-out;
 }
@@ -234,7 +236,7 @@
   color: var(--foreground);
   background: var(--hx-panel-raised);
   border: 3px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
   box-shadow: 3px 3px 0 var(--gold);
   font: inherit;
   font-size: 14px;
@@ -291,7 +293,7 @@
   padding: 10px;
   background: var(--hx-panel);
   border: 3px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .label {
@@ -320,7 +322,7 @@
   padding: 12px;
   background: var(--hx-panel);
   border: 3px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .ageNum {

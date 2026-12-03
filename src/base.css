@@ -1,5 +1,14 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Unbounded:wght@500;700;800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+/* Fonts are self-hosted (@fontsource, imported in main.tsx), so the game works offline.
+   "Hx Comic" is Bangers scaled up a touch: comic lettering reads small at UI sizes. */
+@font-face {
+  font-family: 'Hx Comic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/bangers/files/bangers-latin-400-normal.woff2') format('woff2');
+  size-adjust: 112%;
+}
 
 :root {
   /* Overlay layers */
@@ -53,17 +62,19 @@
   --info-active: #21bddd;
   --border: #3c5483;
   --font-family-base: 'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-family-display: 'Unbounded', 'Inter Tight', system-ui, sans-serif;
+  --font-family-display: 'Hx Comic', 'Bangers', 'Impact', system-ui, sans-serif;
+  --font-family-heavy: 'Unbounded', 'Inter Tight', system-ui, sans-serif;
   --font-family-monospace: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   --font-family-cursive: 'Unbounded', cursive;
-  --shadow: 0 5px 0 rgba(4, 9, 24, 0.42);
-  --shadow-md: 0 7px 0 rgba(4, 9, 24, 0.38);
-  --shadow-lg: 0 12px 0 rgba(4, 9, 24, 0.4);
+  /* Comic ink: hard offset shadows, nearly square panel corners. */
+  --shadow: 3px 3px 0 #04081a;
+  --shadow-md: 4px 4px 0 #04081a;
+  --shadow-lg: 6px 6px 0 #04081a;
   --shadow-focus: 0 0 0 3px rgba(255, 224, 74, 0.55);
-  --radius-sm: 5px;
-  --radius: 8px;
-  --radius-md: 11px;
-  --radius-lg: 14px;
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-md: 7px;
+  --radius-lg: 9px;
   --radius-full: 999px;
   --animation-duration-fast: 120ms;
   --animation-duration-normal: 220ms;
@@ -86,7 +97,7 @@
   --hx-panel-inset: #0f1b38;
   --hx-bar: rgba(13, 25, 54, 0.97);
   --hx-line: rgba(255, 249, 232, 0.14);
-  --hx-shadow: rgba(0, 0, 0, 0.32);
+  --hx-shadow: #04081a;
   --hx-meter: #334466;
   --hx-gold-text: #ffe04a;
   --hx-cyan-text: #42dcff;
@@ -126,9 +137,9 @@
   --violet: #7b4fd1;
   --cyan: #0e9bbd;
   --pink: #d62646;
-  --shadow: 0 5px 0 rgba(23, 33, 59, 0.16);
-  --shadow-md: 0 7px 0 rgba(23, 33, 59, 0.14);
-  --shadow-lg: 0 12px 0 rgba(23, 33, 59, 0.16);
+  --shadow: 3px 3px 0 #17213b;
+  --shadow-md: 4px 4px 0 #17213b;
+  --shadow-lg: 6px 6px 0 #17213b;
   --shadow-focus: 0 0 0 3px rgba(224, 36, 59, 0.4);
 
   --hx-ink: #17213b;
@@ -137,7 +148,7 @@
   --hx-panel-inset: #f0e9d3;
   --hx-bar: rgba(255, 250, 240, 0.98);
   --hx-line: rgba(23, 33, 59, 0.16);
-  --hx-shadow: rgba(23, 33, 59, 0.22);
+  --hx-shadow: #17213b;
   --hx-meter: #d9dfeb;
   --hx-gold-text: #8a5d00;
   --hx-cyan-text: #0b7690;
@@ -173,6 +184,13 @@
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-family-base);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Comic lettering has one weight; tracking keeps it legible at small sizes. */
+  h1, h2, h3 {
+    letter-spacing: 0.02em;
   }
 
   * {
@@ -202,4 +220,27 @@
 }
 .rbc-month-view {
   overflow: visible !important;
+}
+
+/* ---------- Comic page ----------
+   The game's pages sit on a halftone "printed page": a fine dot screen plus a
+   faint radial speed-burst. Apply with .hx-page on any full-screen container. */
+.hx-page {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 50% 0%, var(--hx-glow-a), transparent 55%),
+    radial-gradient(circle, var(--hx-halftone) 1.1px, transparent 1.6px);
+  background-size: 100% 100%, 10px 10px;
+}
+
+/* Ink-stroked lettering for big headings. */
+.hx-letter {
+  font-family: var(--font-family-display);
+  letter-spacing: 0.03em;
+  text-shadow: var(--hx-title-shadow);
+}
+
+::selection {
+  color: #17203c;
+  background: #ffe04a;
 }

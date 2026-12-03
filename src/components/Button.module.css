@@ -108,82 +108,85 @@
     height: 1.125rem;
   }
 
-  /* Primary: the one brand-coloured button. */
+  /* Comic buttons: ink outline, hard offset shadow, and they "press into the page"
+     when clicked. Primary is the one red button; outline is a cream/panel card. */
+  .primary,
+  .secondary,
+  .destructive,
+  .outline {
+    border: 2px solid var(--hx-ink, #080e20);
+    box-shadow: 3px 3px 0 var(--hx-ink, #080e20);
+    font-weight: 700;
+    transition:
+      transform var(--animation-duration-fast) ease,
+      box-shadow var(--animation-duration-fast) ease,
+      filter var(--animation-duration-fast) ease,
+      background-color var(--animation-duration-fast) ease;
+  }
+
+  .primary:hover,
+  .secondary:hover,
+  .destructive:hover,
+  .outline:hover,
+  .outline[data-state="open"] {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--hx-ink, #080e20);
+  }
+
+  .primary:active,
+  .secondary:active,
+  .destructive:active,
+  .outline:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--hx-ink, #080e20);
+  }
+
   .primary {
     background: var(--primary);
     color: var(--primary-foreground);
-    border: 2px solid var(--hx-ink, #080e20);
-    box-shadow: 0 3px 0 var(--hx-ink, #080e20);
+    text-shadow: 1px 1px 0 rgb(0 0 0 / 0.25);
     --spinner-color: var(--primary-foreground);
   }
 
   .primary:hover {
-    filter: brightness(1.1);
-    box-shadow: 0 4px 0 var(--hx-ink, #080e20);
+    filter: brightness(1.08);
   }
 
-  .primary:active {
-    filter: brightness(0.94);
-    transform: translateY(3px);
-    box-shadow: 0 0 0 var(--hx-ink, #080e20);
-  }
-
-  /* Secondary: a neutral tinted button, no border. */
   .secondary {
-    background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+    background-color: var(--hx-panel-raised, var(--secondary));
     color: var(--foreground);
     --spinner-color: var(--foreground);
   }
 
   .secondary:hover {
-    background-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+    filter: brightness(1.08);
   }
 
-  .secondary:active {
-    background-color: color-mix(in srgb, var(--foreground) 13%, transparent);
-  }
-
-  /* Destructive: solid error colour, lifted like primary. */
   .destructive {
     background-color: var(--error);
     color: var(--error-foreground);
-    border-color: var(--error);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
     --spinner-color: var(--error-foreground);
   }
 
   .destructive:hover {
     background-color: color-mix(in oklch, var(--error) 88%, black);
-    border-color: color-mix(in oklch, var(--error) 88%, black);
-    box-shadow: 0 2px 6px -1px rgb(0 0 0 / 0.2);
   }
 
-  .destructive:active {
-    background-color: color-mix(in oklch, var(--error) 80%, black);
-    border-color: color-mix(in oklch, var(--error) 80%, black);
-    box-shadow: none;
-  }
-
-  /* Outline: text-colour label on the card, a hairline border, slightly
-     raised. The secondary action next to a primary button, and menu triggers. */
   .outline {
     background-color: var(--card);
-    border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
     color: var(--foreground);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
     --spinner-color: var(--foreground);
   }
 
   .outline:hover,
   .outline[data-state="open"] {
-    background-color: color-mix(in srgb, var(--foreground) 4%, var(--card));
-    border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
-    box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.14);
+    background-color: color-mix(in srgb, var(--accent) 10%, var(--card));
   }
 
-  .outline:active {
-    background-color: color-mix(in srgb, var(--foreground) 7%, var(--card));
-    box-shadow: none;
+  .button:disabled,
+  .button[aria-disabled="true"] {
+    transform: none;
+    box-shadow: 1px 1px 0 var(--hx-ink, #080e20);
   }
 
   /* Ghost: no surface until hovered. */
@@ -217,18 +220,14 @@
     text-decoration: underline;
   }
 
-  /* Focus keeps the lifted buttons' own shadow under the halo. */
+  /* Focus keeps the ink shadow and adds a gold halo. */
   .primary:focus-visible,
+  .secondary:focus-visible,
+  .destructive:focus-visible,
   .outline:focus-visible {
     box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.08),
-      0 0 0 4px color-mix(in srgb, var(--foreground) 9%, transparent);
-  }
-
-  .destructive:focus-visible {
-    box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.08),
-      0 0 0 4px color-mix(in srgb, var(--error) 18%, transparent);
+      3px 3px 0 var(--hx-ink, #080e20),
+      0 0 0 3px color-mix(in srgb, var(--gold, #ffe04a) 60%, transparent);
   }
 
   /* Disabled */

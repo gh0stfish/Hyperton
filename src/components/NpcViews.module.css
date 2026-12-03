@@ -21,7 +21,7 @@
   text-align: left;
   background: var(--hx-panel-raised);
   border: 2px solid var(--hx-ink);
-  border-radius: 10px;
+  border-radius: 4px;
   box-shadow: 3px 3px 0 var(--hx-shadow);
   font: inherit;
   cursor: pointer;
@@ -92,7 +92,7 @@
   overflow: hidden;
   background: var(--hx-meter);
   border: 1px solid var(--hx-ink);
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 .meter i {
@@ -152,7 +152,7 @@
     linear-gradient(120deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent 70%);
   background-size: 10px 10px, auto;
   border: 2px solid var(--hx-ink);
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 4px 4px 0 var(--hx-shadow);
 }
 
@@ -186,7 +186,7 @@
   padding: 14px;
   background: var(--hx-panel-inset);
   border: 2px solid var(--hx-ink);
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 .about h3,
@@ -217,7 +217,7 @@
   padding: 8px 10px;
   background: var(--hx-panel-raised);
   border: 2px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .facts dt {
@@ -267,7 +267,7 @@
   color: var(--foreground);
   background: var(--hx-panel-raised);
   border: 2px solid var(--hx-ink);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .actionTop {
@@ -313,7 +313,7 @@
   padding: 12px 14px;
   background: var(--hx-panel);
   border: 2px solid var(--hx-ink);
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 3px 3px 0 var(--hx-shadow);
 }
 
@@ -338,7 +338,7 @@
   padding: 7px 9px;
   background: var(--hx-panel-inset);
   border: 1.5px solid var(--hx-line);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .pulseGrid span {

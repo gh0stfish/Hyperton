@@ -1,45 +1,144 @@
-/* Title screen */
+/* Title screen: a comic-book cover. */
 
 .page {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 28px;
+  gap: 22px;
   min-height: 100dvh;
   max-width: 480px;
   margin: 0 auto;
   padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
   color: var(--foreground);
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle, var(--hx-halftone) 1.1px, transparent 1.6px);
+  background-size: 10px 10px;
+}
+
+.cover {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 14px 18px;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 46%, rgba(255, 224, 74, 0.09) 0 7deg, transparent 7deg 15deg),
+    radial-gradient(circle at 50% 46%, var(--hx-glow-a), transparent 62%),
+    var(--hx-panel);
+  border: 3px solid var(--hx-ink);
+  box-shadow: 6px 6px 0 var(--hx-ink);
+  transform: rotate(-0.6deg);
+}
+
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.issue,
+.price {
+  padding: 2px 8px;
+  font-family: var(--font-family-display);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  border: 2px solid var(--hx-ink);
+}
+
+.issue {
+  color: #fff;
+  background: var(--primary);
+  transform: rotate(-3deg);
+}
+
+.price {
+  color: var(--accent-foreground);
+  background: var(--gold);
+  transform: rotate(2deg);
 }
 
 .hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  padding: 26px 0 18px;
   text-align: center;
 }
 
+.burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 250px;
+  height: 250px;
+  background: var(--gold);
+  opacity: 0.16;
+  clip-path: polygon(50% 0%, 59% 22%, 82% 9%, 75% 33%, 100% 36%, 80% 52%, 98% 71%, 73% 70%, 75% 95%, 56% 78%, 42% 100%, 38% 76%, 14% 90%, 22% 65%, 0% 58%, 20% 44%, 4% 22%, 28% 26%, 24% 3%, 43% 20%);
+  transform: translate(-50%, -50%);
+  animation: spin 40s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
 .title {
+  position: relative;
   margin: 0;
   line-height: 1;
 }
 
+.sfx {
+  position: absolute;
+  font-family: var(--font-family-display);
+  color: var(--gold);
+  -webkit-text-stroke: 4px var(--hx-ink);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--primary);
+  pointer-events: none;
+}
+
+.sfxA {
+  top: 40px;
+  right: -4px;
+  font-size: 22px;
+  transform: rotate(9deg);
+}
+
+.sfxB {
+  bottom: 6px;
+  left: 0;
+  font-size: 18px;
+  color: var(--cyan);
+  transform: rotate(-8deg);
+}
+
 .sub {
-  max-width: 32ch;
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 15px;
-  line-height: 1.5;
+  position: relative;
+  max-width: 34ch;
+  margin: 0 auto;
+  padding: 8px 12px;
+  color: #17203c;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  background: #fff6cf;
+  border: 2px solid var(--hx-ink);
+  box-shadow: 3px 3px 0 var(--hx-ink);
 }
 
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .wide {
   width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst { animation: none; }
 }

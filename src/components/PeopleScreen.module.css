@@ -21,6 +21,6 @@
   color: var(--muted-foreground);
   background: var(--hx-panel-inset);
   border: 2px dashed var(--hx-line);
-  border-radius: 10px;
+  border-radius: 4px;
   font-size: 13px;
 }
