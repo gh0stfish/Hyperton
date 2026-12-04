@@ -4,6 +4,8 @@ import type { GameState } from "./gameEngine";
 import { buildContacts } from "./relationships";
 import { relationshipOf, talkProfile, targetFromKey } from "./pulseTalk";
 import { publishNewsArticle } from "./newsSystem";
+import { sanitizePatrol } from "./missions";
+import type { PatrolState } from "./missions";
 
 export type PowerId = "speed" | "force" | "volt" | "illusion" | "strength" | "kinesis" | "flight" | "empath";
 
@@ -218,6 +220,8 @@ export interface HeroState {
   asked: string[];
   /** Sightings already counted by the daily suspicion tick. */
   seenTally: number;
+  /** Police-scanner calls: the one you're on, and your record (helpers/missions). */
+  patrol?: PatrolState;
 }
 
 export type MaskStyle = "domino" | "visor" | "cat" | "half" | "bandana" | "full";
@@ -297,6 +301,7 @@ export function sanitizeHero(raw: unknown): HeroState | undefined {
     confront: h.confront && typeof h.confront.key === "string" && typeof h.confront.display === "string" ? { key: h.confront.key, display: h.confront.display } : null,
     asked: Array.isArray(h.asked) ? h.asked.filter((k): k is string => typeof k === "string") : [],
     seenTally: Math.max(0, Math.round(Number(h.seenTally) || Number(h.sightings) || 0)),
+    patrol: sanitizePatrol(h.patrol),
   };
 }
 

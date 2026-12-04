@@ -12,6 +12,7 @@ import { IncomingCall } from "../components/IncomingCall";
 import { CityEventCard } from "../components/CityEventCard";
 import { PowerAwakening, PowersPanel } from "../components/PowersPanel";
 import { IdentityConfront } from "../components/IdentityPanel";
+import { MissionCard } from "../components/MissionCard";
 import { powerLabel } from "../helpers/heroSystem";
 import { cityEvent } from "../helpers/cityEvents";
 import { PlayerPortrait } from "../components/PlayerPortrait";
@@ -199,7 +200,7 @@ function GameScreen() {
     setSnap(next);
     const feedback = res.logs.filter(Boolean).slice(0, 2).join(" ");
     // Conversations and calls show their own results (speech bubbles); only surface problems and side effects.
-    const talkAction = res.quiet || actionId.startsWith("talk:") || actionId.startsWith("call:");
+    const talkAction = res.quiet || actionId.startsWith("talk:") || actionId.startsWith("call:") || actionId.startsWith("patrol:");
     if (talkAction) {
       if (!res.quiet && feedback) toast.error(feedback, { duration: 4500 });
       else if (res.quiet && /didn't pick up|declined|No answer|hang up on|ended \(/.test(res.logs[0] || "")) toast(res.logs[0], { duration: 3500 });
@@ -432,6 +433,7 @@ function GameScreen() {
       )}
 
       {!s.dead && !traveling && !event && <PowerAwakening state={s} act={act} />}
+      {!s.dead && !traveling && !event && s.hospitalUntil === 0 && s.hero?.patrol?.mission && <MissionCard state={s} act={act} />}
       {!s.dead && !traveling && !event && !s.pendingWorkplaceEvent && s.hero?.power && <IdentityConfront state={s} act={act} />}
 
       {event && event.type === "city" && !traveling && (
