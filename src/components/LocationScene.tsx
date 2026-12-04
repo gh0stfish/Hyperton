@@ -22,6 +22,9 @@ import { conditionDef, conditionLabel, remedyAvailability, severityName, treatme
 import { holidayActivityAt, isElectionDay, isRaceDay } from "../helpers/cityLife";
 import { isReceptionTime, mysteryOf, peopleHere } from "../helpers/npcLife";
 import { inviteHere } from "../helpers/bonds";
+import { leadtoolHint } from "../helpers/hints";
+import type { Hint } from "../helpers/hints";
+import { LeadtoolAvatar } from "./LeadtoolAvatar";
 import { OUTFITS, creditLabel, creditOf, livingOf } from "../helpers/housing";
 import { holidayOn } from "../helpers/hypertonCalendar";
 import styles from "./LocationScene.module.css";
@@ -202,6 +205,7 @@ function BankPanel({ state, act }: { state: GameState; act: (id: string) => void
 export function LocationScene({ state, act, leave, openPhone, mapLocked }: SceneProps) {
   const [shady, setShady] = useState(false);
   const [threads, setThreads] = useState(false);
+  const [hint, setHint] = useState<Hint | null>(null);
   const [computerOpen, setComputerOpen] = useState(false);
   const [interviewHidden, setInterviewHidden] = useState(false);
   // A new interview always opens its card again.
@@ -499,11 +503,18 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
         </div>
         <div className={styles.bannerActions}>
           <Button variant="outline" size="sm" className={styles.phoneButton} onClick={openPhone} aria-label="Open phone"><Phone size={17} /><span>Phone</span></Button>
+          <Button variant="outline" size="sm" aria-expanded={!!hint} onClick={() => setHint(hint ? null : leadtoolHint(state))}><Glyph e="💡" /> {hint ? "Thanks" : "Hint"}</Button>
           <Button variant="outline" size="sm" disabled={admitted || mapLocked} onClick={leave}>
             {admitted || mapLocked ? <Lock size={15} /> : <MapIcon size={15} />} {admitted ? "Can't leave" : mapLocked ? "Finish your meal" : "City map"}
           </Button>
         </div>
       </div>
+      {hint && (
+        <div className={`${styles.hint} ${styles[`hint_${hint.tone}`]}`} role="status">
+          <LeadtoolAvatar size={44} mood={hint.tone === "urgent" ? "angry" : "happy"} />
+          <p><b>Leadtool:</b> {hint.text}</p>
+        </div>
+      )}
       <div className={styles.body}>{today}{alsoHere}{body}</div>
     </section>
   );

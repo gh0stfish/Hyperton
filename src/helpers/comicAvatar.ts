@@ -274,11 +274,16 @@ function presentationFor(hint: PersonHint | undefined, rng: () => number): Prese
  * The look of an ordinary NPC from their permanent seed. Relatives and dating residents pass a hint, so a mother
  * reads as a mother and a grandfather has grey hair; everyone else is left to the seed.
  */
-export function avatarFromSeed(seed: string, hint?: PersonHint): AvatarSpec {
+export function avatarFromSeed(seed: string, hint?: PersonHint, ageYears?: number): AvatarSpec {
   const rng = seededRng(`hcas2:${seed}`);
   const presentation = presentationFor(hint, rng);
   const elder = hint === "grandmother" || hint === "grandfather";
-  const age: AgeBand = elder ? "elder" : hint === "child" ? "teen" : rng() < 0.06 ? "elder" : "adult";
+  // Always draw the roll, so the rest of the face stays the same whichever band wins.
+  const oldRoll = rng() < 0.06;
+  const relative = hint === "mother" || hint === "father" || hint === "sister" || hint === "brother";
+  const age: AgeBand = ageYears !== undefined
+    ? ageYears < 18 ? "teen" : ageYears >= 62 ? "elder" : "adult"
+    : elder ? "elder" : hint === "child" ? "teen" : oldRoll && !relative ? "elder" : "adult";
   const fem = presentation === "fem";
   const hairPool = age === "elder" ? (fem ? ELDER_FEM_HAIR : ELDER_MASC_HAIR) : fem ? FEM_HAIR : MASC_HAIR;
   const hair = pickWith(rng, hairPool);

@@ -15,6 +15,9 @@ import "@fontsource/unbounded/latin-800.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
 import "./base.css";
+import { applyPrefs } from "./helpers/prefs";
+
+applyPrefs();
 
 const FloatsIdPage = lazy(() => import("./pages/floats-id"));
 const LooksPage = lazy(() => import("./pages/looks"));
@@ -23,6 +26,13 @@ const GamePage = lazy(() => import("./pages/game"));
 
 // Vite's BASE_URL ends with "/"; the router wants it without.
 const basename = import.meta.env.BASE_URL.replace(/\/$/, "") || undefined;
+
+// Offline play: the service worker only runs in production builds, so dev reloads are never stale.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
+  });
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

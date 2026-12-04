@@ -17,7 +17,7 @@ import { ContactBonds } from "./BondsPanels";
 /** Portrait for any NPC: Leadtool has his own drawn avatar, everyone else gets their saved Adventurer portrait. */
 export function ContactPortrait({ contact, size, expression }: { contact: ContactRef; size: number; expression?: Expression }) {
   if (contact.special === "leadtool") return <LeadtoolAvatar size={size} mood={leadtoolMood(expression)} />;
-  return <AdventurerPortrait name={contact.display} kind={contact.kind} avatar={contact.avatar} size={size} expression={expression} />;
+  return <AdventurerPortrait name={contact.display} kind={contact.kind} avatar={contact.avatar} size={size} expression={expression} age={contact.ageYears} />;
 }
 
 const leadtoolMood = (e?: Expression): LeadtoolMood =>

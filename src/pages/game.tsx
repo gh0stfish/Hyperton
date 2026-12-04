@@ -18,6 +18,9 @@ import { NotebookPanel } from "../components/NotebookPanel";
 import { HomeLifePanel } from "../components/BondsPanels";
 import { HousingPanel } from "../components/HousingPanel";
 import { creditOf } from "../helpers/housing";
+import { exportSave, parseSaveFile, saveFileName } from "../helpers/saveFile";
+import { play, setSoundOn, sfxFor, soundOn } from "../helpers/sound";
+import { nextTextSize, reduceMotion, setReduceMotion, setTextSize, textSize } from "../helpers/prefs";
 import { powerLabel } from "../helpers/heroSystem";
 import { cityEvent } from "../helpers/cityEvents";
 import { PlayerPortrait } from "../components/PlayerPortrait";
@@ -206,6 +209,7 @@ function GameScreen() {
     };
     snapRef.current = next;
     setSnap(next);
+    if (actionId) { const s = sfxFor(before, res.state, { failed: res.state === before, event: !!res.event }); if (s) play(s); }
     const feedback = res.logs.filter(Boolean).slice(0, 2).join(" ");
     // Conversations and calls show their own results (speech bubbles); only surface problems and side effects.
     // A cape encounter's outcome reads best as a single long toast.
@@ -243,7 +247,8 @@ function GameScreen() {
         ["Fullness", before.hunger, res.state.hunger, "%"], ["Happiness", before.happiness, res.state.happiness, "%"],
         ["Money", before.money, res.state.money, ""], ["Reputation", before.reputation, res.state.reputation, ""]
       ] as [string, number, number, string][]) {
-        const delta = newValue - oldValue;
+        // Stats are fractional under the hood (hourly drain); the report shows whole numbers only.
+        const delta = Math.round(newValue - oldValue);
         if (delta) changes.push(`${delta > 0 ? "+" : "−"}${label === "Money" ? "$" : ""}${formatNumber(Math.abs(delta))}${suffix} ${label}`);
       }
       setActivityResult({ title: res.state.dead ? "LIFE-CHANGING EVENT" : /refus|scoff|reject|declin|doesn't|won't/i.test(meaningful.join(" ")) ? "EVENT OUTCOME" : "ACTIVITY COMPLETE", body: meaningful.join(" "), changes });
@@ -365,6 +370,39 @@ function GameScreen() {
       setSnap(next);
       setView("scene");
     } else log("No saved game was found in this browser.");
+  };
+
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const [sound, setSound] = useState(soundOn);
+  const [size, setSize] = useState(textSize);
+  const [calm, setCalm] = useState(reduceMotion);
+  const downloadSave = () => {
+    const cur = snapRef.current;
+    if (!cur) return;
+    try {
+      const url = URL.createObjectURL(new Blob([exportSave(cur)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = saveFileName(cur);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      log("Save file downloaded. Keep it somewhere safe; you can load it on any device.");
+    } catch {
+      log("This browser couldn't create the save file.");
+    }
+  };
+  const importSave = async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = parseSaveFile(await file.text());
+    if (!parsed.ok) { toast.error(parsed.error, { duration: 5000 }); return; }
+    const next = { ...parsed.snapshot, entries: [`Loaded ${parsed.snapshot.state.name}'s life from a save file.`, ...parsed.snapshot.entries].slice(0, 100) };
+    snapRef.current = next;
+    setSnap(next);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(next)); } catch { /* Playing still works without the browser save. */ }
+    toast.success(`Welcome back, ${next.state.name}.`, { duration: 4000 });
+    setView("scene");
   };
 
   const newLife = () => {
@@ -613,9 +651,9 @@ function GameScreen() {
                 {confirmQuit ? <div className={styles.careerConfirm}><strong>Resign from {s.employment.title}?</strong><p>This ends your current employment. Your work record and workplace relationships will be kept, but you will no longer earn this salary or attend shifts.</p><div className={styles.careerActions}><Button size="sm" variant="outline" onClick={() => setConfirmQuit(false)}>Keep job</Button><Button size="sm" onClick={() => { const cur=snapRef.current; if(!cur)return; const state=resignFromJob(cur.state); const next={...cur,state,entries:[...cur.entries,`You resign from ${s.employment!.title} at ${s.employment!.employer}. Your employment record has been archived.`].slice(-100)}; snapRef.current=next; setSnap(next); setConfirmQuit(false); setCareerPerson(null); }}>Confirm resignation</Button></div></div> : <Button variant="outline" onClick={() => setConfirmQuit(true)}>Quit Job</Button>}
               </>}
             </div>}
-            {menuPage === "Settings" && <div className={styles.menuSection}><p className={styles.menuHint}>Choose the game palette.</p><Button variant="outline" onClick={() => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("hyperton-theme", next); } catch {} }}>{theme === "dark" ? <><Glyph e="☀️" /> Switch to light mode</> : <><Glyph e="🌙" /> Switch to dark mode</>}</Button><Button onClick={() => setView("scene")}>Return to game</Button></div>}
+            {menuPage === "Settings" && <div className={styles.menuSection}><p className={styles.menuHint}>Choose the game palette.</p><Button variant="outline" onClick={() => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("hyperton-theme", next); } catch {} }}>{theme === "dark" ? <><Glyph e="☀️" /> Switch to light mode</> : <><Glyph e="🌙" /> Switch to dark mode</>}</Button><p className={styles.menuHint}>Sound and accessibility.</p><Button variant="outline" aria-pressed={sound} onClick={() => { setSoundOn(!sound); setSound(!sound); if (!sound) setTimeout(() => play("cash"), 0); }}><Glyph e="🔊" /> Sound effects: {sound ? "on" : "off"}</Button><Button variant="outline" onClick={() => { const n = nextTextSize(size); setTextSize(n); setSize(n); }}><Glyph e="🔎" /> Text size: {size}</Button><Button variant="outline" aria-pressed={calm} onClick={() => { setReduceMotion(!calm); setCalm(!calm); }}><Glyph e="🎞" /> Reduce motion: {calm ? "on" : "off"}</Button><Button onClick={() => setView("scene")}>Return to game</Button></div>}
             {menuPage === "Character stats" && <><section className={styles.stats}>{stats.filter((st) => st.label !== "Fitness").map((st) => <div key={st.label} className={styles.statCard}><div className={styles.statLabel}><Glyph e={st.icon} /> {st.label}</div><div className={styles.statValue}>{st.value}</div><div className={styles.meter}><div style={{ width: `${clampPct(st.meter)}%`, background: st.color }} /></div></div>)}</section><div className={styles.menuSection}><h3>LOOKS</h3><div className={styles.meter}><div style={{ width: `${clampPct(s.looks)}%` }} /></div><p>{Math.round(s.looks)}/100 · Slow-changing. Salon & Spa visits maintain and improve appearance.</p><h3>SKILLS · MAX LEVEL 6</h3>{SKILL_KEYS.map((key) => { const skill = s.skills[key]; const goal = skillXpToNext(skill.level); return <div className={styles.inventoryItem} key={key}><span><Glyph e={SKILL_INFO[key].emoji} /></span><div><strong>{SKILL_INFO[key].name} · Level {skill.level}/6</strong><small>{skill.level >= 6 ? "Maximum level reached" : `${skill.xp}/${goal} XP to next level`}</small><div className={styles.meter}><div style={{ width: `${skill.level >= 6 ? 100 : clampPct(skill.xp / goal * 100)}%` }} /></div></div></div>; })}</div></>}
-            {menuPage === "Save & game" && <div className={styles.menuSection}><Button onClick={save}>Save game</Button><Button variant="outline" onClick={load}>Load game</Button><Button variant="outline" onClick={newLife}>{confirmNew ? "Tap again to confirm new life" : "Start a new life"}</Button></div>}
+            {menuPage === "Save & game" && <div className={styles.menuSection}><Button onClick={save}>Save game</Button><Button variant="outline" onClick={load}>Load game</Button><p className={styles.menuHint}>Saves live in this browser. Download a save file to back your life up or carry it to another device.</p><Button variant="outline" onClick={downloadSave}><Glyph e="💾" /> Download save file</Button><Button variant="outline" onClick={() => fileInput.current?.click()}><Glyph e="📄" /> Load from file</Button><input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Choose a Hyperton save file" onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} /><Button variant="outline" onClick={newLife}>{confirmNew ? "Tap again to confirm new life" : "Start a new life"}</Button></div>}
           </> : <>
             <div className={styles.row}><h2 className={styles.h2}>Menu</h2></div>
             <div className={styles.menuList}>
@@ -631,7 +669,7 @@ function GameScreen() {
                 { name: "Entrepreneur", emoji: "🏢", hint: `${s.businesses?.length || 0} owned compan${s.businesses?.length === 1 ? "y" : "ies"}` },
                 { name: "Qualifications & training", emoji: "🎓", hint: "Courses, skills and formal credentials" },
                 { name: "Character stats", emoji: "📊", hint: "Health, energy, happiness and more" },
-                { name: "Settings", emoji: "⚙️", hint: `${theme === "dark" ? "Dark" : "Light"} mode` },
+                { name: "Settings", emoji: "⚙️", hint: `${theme === "dark" ? "Dark" : "Light"} mode · sound ${sound ? "on" : "off"} · text ${size}` },
                 { name: "Save & game", emoji: "💾", hint: "Save, load or start a new life" },
               ].map((item) => <button key={item.name} className={styles.menuListItem} onClick={() => setMenuPage(item.name)}><span className={styles.menuListEmoji}><Glyph e={item.emoji} /></span><span className={styles.menuListText}><strong>{item.name}</strong><small>{item.hint}</small></span><span className={styles.menuArrow}>›</span></button>)}
             </div>
@@ -690,10 +728,10 @@ function GameScreen() {
       )}
 
       {view === "scene" && <div className={styles.quickNeeds} aria-label="Quick character stats">
-        <div><Heart size={14} /><span>Health</span><strong>{formatNumber(s.health)}%</strong><i><b style={{ width: `${clampPct(s.health)}%` }} /></i></div>
-        <div><BatteryCharging size={14} /><span>Energy</span><strong>{formatNumber(s.energy)}%</strong><i><b style={{ width: `${clampPct(s.energy)}%` }} /></i></div>
-        <div><Smile size={14} /><span>Happy</span><strong>{formatNumber(s.happiness)}%</strong><i><b style={{ width: `${clampPct(s.happiness)}%` }} /></i></div>
-        <div><Utensils size={14} /><span>Fullness</span><strong>{formatNumber(s.hunger)}%</strong><i><b style={{ width: `${clampPct(s.hunger)}%` }} /></i></div>
+        <div><Heart size={14} /><span>Health</span><strong>{Math.round(s.health)}%</strong><i><b style={{ width: `${clampPct(s.health)}%` }} /></i></div>
+        <div><BatteryCharging size={14} /><span>Energy</span><strong>{Math.round(s.energy)}%</strong><i><b style={{ width: `${clampPct(s.energy)}%` }} /></i></div>
+        <div><Smile size={14} /><span>Happy</span><strong>{Math.round(s.happiness)}%</strong><i><b style={{ width: `${clampPct(s.happiness)}%` }} /></i></div>
+        <div><Utensils size={14} /><span>Fullness</span><strong>{Math.round(s.hunger)}%</strong><i><b style={{ width: `${clampPct(s.hunger)}%` }} /></i></div>
       </div>}
 
       <nav className={styles.bottomNav} aria-label="Main navigation">

@@ -244,3 +244,24 @@
   color: #17203c;
   background: #ffe04a;
 }
+
+/* ---------- Accessibility ----------
+   Reduced motion: the system setting, or Settings > Reduce motion. Keyboard focus: always visible. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.hx-reduce-motion *, .hx-reduce-motion *::before, .hx-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #ffe04a;
+  outline-offset: 2px;
+}
