@@ -10,6 +10,7 @@
 // Only TYPE imports from gameEngine, so this module can be imported by gameEngine without a cycle.
 import type { GameState } from "./gameEngine";
 import { npcFromId } from "./pulseDating";
+import { noteContact } from "./relationshipDecay";
 import { LOCAL_NPCS } from "./npcRoster";
 import { ACTIVITIES, TONES } from "./pulseData";
 import type { Tone } from "./pulseData";
@@ -355,6 +356,8 @@ export function sendHypeMessage(prev: GameState, key: string, rawText: string): 
   const s: GameState = { ...prev };
   const h = cloneHype(prev.hype ?? createHype());
   s.hype = h;
+  // A text slows the drift (helpers/relationshipDecay).
+  s.relationshipDecay = noteContact(prev.relationshipDecay, prev.day, key, "text");
   const now = nowOf(s), day = s.day;
   const profile = profileOf(contact);
   const thread = ensureThread(h, key);

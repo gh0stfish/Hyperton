@@ -15,6 +15,7 @@ import { IdentityConfront } from "../components/IdentityPanel";
 import { MissionCard } from "../components/MissionCard";
 import { HeroStoryCard } from "../components/HeroStoryCard";
 import { NotebookPanel } from "../components/NotebookPanel";
+import { HomeLifePanel } from "../components/BondsPanels";
 import { powerLabel } from "../helpers/heroSystem";
 import { cityEvent } from "../helpers/cityEvents";
 import { PlayerPortrait } from "../components/PlayerPortrait";
@@ -563,6 +564,7 @@ function GameScreen() {
             {menuPage === "Profile" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span><Glyph e="🪪" /></span><div><strong>{s.name} · Level {s.level}</strong><small>{powerLabel(s)} · {tier.name} · {job.name}</small></div><Button size="sm" variant="outline" onClick={() => setProfileOpen(true)}>View profile</Button></div></div>}
             {menuPage === "Powers" && <div className={styles.menuSection}><PowersPanel state={s} act={act} /></div>}
             {menuPage === "Notebook" && <div className={styles.menuSection}><NotebookPanel state={s} act={act} /></div>}
+            {menuPage === "Properties & housing" && <HomeLifePanel state={s} act={act} />}
             {menuPage === "Inventory" && <div className={styles.menuSection}>{s.inventory.length ? s.inventory.map((item, i) => <div className={styles.inventoryItem} key={`${item.id}-${i}`}><span><Glyph e={item.emoji} /></span><div><strong>{item.name}</strong><small>{item.desc}{item.faulty ? " · Faulty / unreliable" : ""} · {item.reusable ? "Reusable" : item.consumable ? "Consumable" : "Keepsake"}</small><div className={styles.contactActions}><Button size="sm" variant="outline" onClick={() => act(`item:inspect:${item.id}`)}>Inspect</Button>{(item.category === "Food" || item.id.startsWith("scratch-") || item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") || item.id.startsWith("pawn_laptop-") || item.reusable) && <Button size="sm" onClick={() => act(`item:use:${item.id}`)}>{item.category === "Food" ? "Eat" : item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") ? "Play / practise" : "Use"}</Button>}<Button size="sm" variant="ghost" onClick={() => act(`item:sell:${item.id}`)}>Sell · ${Math.max(1, Math.round(item.resaleValue ?? item.price * 0.35))}</Button></div></div></div>) : <p className={styles.menuHint}>Your inventory is empty. Instruments and other reusable items stay here until you sell or discard them.</p>}</div>}
             {menuPage === "Your diary" && <div className={styles.menuSection}>
               <p className={styles.menuHint}>A record of what you've done so far in this life. New entries appear as you take actions.</p>

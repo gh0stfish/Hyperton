@@ -12,6 +12,7 @@ import type { Expression, LeadtoolMood } from "../helpers/comicAvatar";
 import styles from "./NpcViews.module.css";
 import { Glyph } from "./Glyph";
 import { TalkPanel, contactTarget } from "./TalkView";
+import { ContactBonds } from "./BondsPanels";
 
 /** Portrait for any NPC: Leadtool has his own drawn avatar, everyone else gets their saved Adventurer portrait. */
 export function ContactPortrait({ contact, size, expression }: { contact: ContactRef; size: number; expression?: Expression }) {
@@ -117,6 +118,7 @@ export function ContactProfile({ state, contact, act, onBack, backLabel, onCall 
           <div><dt>{contact.group === "family" ? "DETAILS" : contact.group === "friend" ? "MET" : "WHO"}</dt><dd>{contact.detail || "Family"}</dd></div>
           {where && <div><dt>RIGHT NOW</dt><dd>{where.label}{where.place ? ` · ${placeName(where.place)}` : ""}</dd></div>}
         </dl>
+        <ContactBonds state={state} contact={contact} act={act} />
         {news.length > 0 && (
           <ul className={styles.lifeNews}>
             {news.map((n, i) => <li key={i}><b>Day {n.day}</b> {contact.display} {n.text}</li>)}

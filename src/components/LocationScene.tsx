@@ -21,6 +21,7 @@ import { getJob, getJobs } from "../helpers/jobsData";
 import { conditionDef, conditionLabel, remedyAvailability, severityName, treatmentCost } from "../helpers/medical";
 import { holidayActivityAt, isElectionDay, isRaceDay } from "../helpers/cityLife";
 import { isReceptionTime, mysteryOf, peopleHere } from "../helpers/npcLife";
+import { inviteHere } from "../helpers/bonds";
 import { holidayOn } from "../helpers/hypertonCalendar";
 import styles from "./LocationScene.module.css";
 import { Glyph, IconText } from "./Glyph";
@@ -232,6 +233,11 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
   }
   if (state.location === "park" && isRaceDay(state)) {
     special.push(<Tile key="race" emoji="🏃" title={city?.racePlace ? `You finished #${city.racePlace}` : "Run the Hyperton Marathon"} hint="6 AM–2 PM starts · 4 hours · 35 energy · top 3 win prizes" disabled={!!city?.racePlace || state.energy < 40} onClick={() => act("city:race")} />);
+  }
+  // An invitation you accepted, happening here right now.
+  const invite = inviteHere(state);
+  if (invite) {
+    special.push(<Tile key="invite" emoji="🎉" title={`${invite.display}: ${invite.title}`} hint={`2 hours${invite.cost ? ` · $${invite.cost}` : ""} · you said you'd come`} disabled={state.money < invite.cost} onClick={() => act(`bonds:attend:${invite.id}`)} />);
   }
   // The Dwayne notebook: once you have a theory, the Solen evening reception is your chance.
   const mystery = mysteryOf(state);

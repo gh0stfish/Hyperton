@@ -1,0 +1,132 @@
+/* Invitations, arguments, memories and living together. */
+
+.panel,
+.contact {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.invite,
+.fight {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-left: 5px solid var(--gold);
+  box-shadow: 3px 3px 0 var(--hx-ink);
+}
+
+.fight {
+  border-left-color: var(--error);
+}
+
+.invite small,
+.fight small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.row button,
+.home button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--hx-panel);
+  border: 2px solid var(--hx-ink);
+  box-shadow: 2px 2px 0 var(--hx-ink);
+  cursor: pointer;
+}
+
+.row button:disabled,
+.home button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.row .yes,
+.home .yes {
+  color: #17203c;
+  background: var(--gold);
+}
+
+.going {
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.decay {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.contact h3,
+.home h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-monospace);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.memories {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.memories li {
+  padding: 6px 9px;
+  color: #26304d;
+  background: #fff6cf;
+  border: 2px solid var(--hx-ink);
+  transform: rotate(-0.4deg);
+}
+
+.memories li:nth-child(even) {
+  transform: rotate(0.5deg);
+}
+
+.memories b {
+  margin-right: 5px;
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+}
+
+.home {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+}
+
+.home p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { inviteCalendarEntries } from "../helpers/bonds";
 import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import type { GameState } from "../helpers/gameEngine";
 import {
@@ -29,7 +30,7 @@ export function CalendarApp({ state, onHome }: CalendarAppProps) {
   const [view, setView] = useState({ year: today.year, monthIndex: today.monthIndex });
   const [selectedDay, setSelectedDay] = useState(state.day);
 
-  const entries = useMemo(() => collectCalendarEntries(state), [state.name, state.birthday, state.calendarEntries]);
+  const entries = useMemo(() => [...collectCalendarEntries(state), ...inviteCalendarEntries(state)], [state.name, state.birthday, state.calendarEntries, state.bonds]);
 
   const shiftMonth = (delta: number) =>
     setView((v) => {
