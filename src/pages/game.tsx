@@ -24,7 +24,8 @@ import { buildContacts } from "../helpers/relationships";
 import { ContactList, ContactProfile } from "../components/NpcViews";
 import { TIERS } from "../helpers/generateLore";
 import { AGE_STAGE_LABEL, getAgeStage, getAgeTraits } from "../helpers/ageTraits";
-import { MONTHS, formatDateHud, formatDateShort, formatDate } from "../helpers/hypertonCalendar";
+import { MONTHS, formatDateHud, formatDateShort, formatDate, holidayOn } from "../helpers/hypertonCalendar";
+import { seasonOf, weatherOf } from "../helpers/cityLife";
 import { getJob, getJobs, jobLock } from "../helpers/jobsData";
 import { CAREER_COURSES, courseEligibility, nextCareerJobs } from "../helpers/careerProgression";
 import {
@@ -178,6 +179,8 @@ function GameScreen() {
 
   if (!snap) return null;
   const s: GameState = snap.state;
+  const weather = weatherOf(s);
+  const holiday = holidayOn(s.day);
   const lore = s.lore;
   const tier = TIERS[lore.tierIndex];
   const job = getJob(s.job, lore);
@@ -511,6 +514,9 @@ function GameScreen() {
         </div>
         <div className={styles.hudChips}>
           <div className={styles.chipGold}><Glyph e="💵" /> ${s.money.toLocaleString()}</div>
+          <div className={styles.pill} title={`${weather.label}, ${seasonOf(s.day)}${holiday ? ` · ${holiday.name}` : ""}. ${weather.line}`} aria-label={`Weather: ${weather.label}`}>
+            <Glyph e={weather.icon} /> {weather.label.toUpperCase()}{holiday && <> · <Glyph e="🎉" /> {holiday.name.toUpperCase()}</>}
+          </div>
           <button
             className={styles.pill}
             onClick={() => setPhone({ open: true, app: "calendar" })}

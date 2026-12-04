@@ -15,6 +15,8 @@ import type { NewsArticle, HeroRecord } from "./newsSystem";
 import { ensurePowerWatchRoster, initialPowerWatchState, calculateWeeklyPowerWatch } from "./powerWatchSystem";
 import { runStory, syncPlayerRecord, tickHeroStory } from "./heroStory";
 import { runVillain } from "./villainPath";
+import { runCity, sanitizeCity, tickCityLife } from "./cityLife";
+import type { CityLifeState } from "./cityLife";
 import type { PowerWatchRank } from "./powerWatchSystem";
 import type { OwnedBusiness } from "./businessSystem";
 import { sanitizeBusinesses, tickBusinesses } from "./businessSystem";
@@ -236,6 +238,8 @@ export interface GameState {
   relationshipDecay?: RelationshipDecayState;
   /** Superpower, skill tree and strain (helpers/heroSystem). Present once `powers` is true. */
   hero?: HeroState;
+  /** Weather, holidays, story arcs and the mayor's policy (helpers/cityLife). */
+  city?: CityLifeState;
 }
 
 export interface GameSnapshot {
@@ -579,6 +583,7 @@ export function hydrate(raw: any): GameState {
     talk: sanitizeTalk(source.talk),
     cityEvents: sanitizeCityEvents(source.cityEvents),
     hero: sanitizeHero(source.hero),
+    city: sanitizeCity(source.city),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
   // Starting traits were removed; drop them from older saves (skill levels already include their bonuses).
@@ -710,7 +715,7 @@ function dayRollover(s: GameState, logs: string[]) {
     logs.push(`It's your birthday. You turn ${s.age} today.`);
   }
   // Owned homes still have utilities/essentials, but do not accrue rent arrears.
-  const householdBill = tier.livingCost;
+  const householdBill = s.city?.policy === "rent" ? Math.round(tier.livingCost * 0.85) : tier.livingCost;
   const paid = Math.min(Math.max(0, s.money), householdBill);
   s.money -= paid;
   if (paid >= householdBill) {
@@ -768,6 +773,7 @@ function dayRollover(s: GameState, logs: string[]) {
   }
   refreshFreelanceRequests(s, logs);
   try { tickIdentity(s, logs); } catch { /* Suspicion is flavour: never break the day rollover. */ }
+  try { tickCityLife(s, logs); } catch { /* Weather and arcs are flavour: never break the day rollover. */ }
   if (s.businesses?.length) {
     const trading = tickBusinesses(s.businesses, s.day - 1, s.skills.business?.level || 0);
     s.businesses = trading.businesses;
@@ -1983,6 +1989,16 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "city": {
+      const res = runCity(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
     case "story": {
       const res = runStory(s, actionId.split(":"));
       if (res.failed) fail(res.message);
@@ -2018,7 +2034,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);

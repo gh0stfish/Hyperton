@@ -5,6 +5,7 @@ import type { GameState } from "./gameEngine";
 import { addFame, gainPowerXp, perksOf, usePower } from "./heroSystem";
 import { onMissionEnd, pactActive, teamUpBonus } from "./heroStory";
 import { VILLAIN_JOBS, finishJob, heatPenalty, isVillain } from "./villainPath";
+import { isBlackoutFinale, onArcMission, weatherOf } from "./cityLife";
 
 export type Approach = "power" | "fight" | "talk" | "care";
 export type BeatKind = "fight" | "rescue" | "talk";
@@ -40,11 +41,29 @@ export interface MissionDef {
   beats: [MissionBeat, MissionBeat];
   /** An underworld job for villains (helpers/villainPath) rather than a police call. */
   villain?: boolean;
+  /** Part of a city story arc (helpers/cityLife): never a random call. */
+  story?: boolean;
 }
 
 const O = (label: string, approach: Approach, win: string, lose: string): MissionOption => ({ label, approach, win, lose });
 
 export const MISSIONS: MissionDef[] = [
+  {
+    id: "blackout_bandit", title: "The Blackout Bandit", icon: "⚡", places: ["downtown"], danger: 3, minLevel: 1, story: true,
+    dispatch: "All units: the Blackout Bandit is inside the Downtown power station. Copper mask. Do not approach. Sentinel is en route.",
+    beats: [
+      { kind: "fight", text: "The station hums like a beehive. In the middle of it, a tall figure in a copper mask has one glowing glove on the main transformer.", options: [
+        O("Hit him with your power before he pulls the switch", "power", "Your power knocks the glove clean off his hand. The transformer stops screaming.", "He sees you coming. A bolt from the glove throws you across the floor."),
+        O("Tackle him off the transformer", "fight", "You hit him at full speed. The glove skids away under a cabinet.", "He sidesteps. You hit the transformer instead. Everything tingles."),
+        O("Kill the station's main breaker", "care", "You find the breaker and throw it. His glove has nothing left to drink. He looks betrayed.", "Wrong breaker. Somewhere a whole street of fridges goes off."),
+      ] },
+      { kind: "talk", text: "Without the glove he's just a tired man in a copper mask. 'They fired me,' he says. 'Twenty years on that grid.'", options: [
+        O("Hear him out, then walk him to the police", "talk", "He talks the whole way. By the time you reach the cordon, he's calm, and he goes quietly.", "He talks, then bolts for the door. You catch him, but it's undignified for both of you."),
+        O("Restrain him with your power", "power", "He's not going anywhere. The police find him wrapped up like a present.", "He slips free and gets halfway to the street before you grab him."),
+        O("Promise someone will look at his case", "care", "He takes the mask off himself and hands it to you. 'Make sure they do.'", "He laughs. 'That's what they always say.' He has to be carried out."),
+      ] },
+    ],
+  },
   {
     id: "cat_tree", title: "Cat up a tree", icon: "🐶", places: ["park"], danger: 1, minLevel: 1, day: true,
     dispatch: "Non-emergency. Elderly resident reports cat stuck in an oak, 'very high, very loud'.",
@@ -299,8 +318,8 @@ export function scannerCalls(s: GameState): ScannerCall[] {
   const block = Math.floor(s.hour / 3);
   const night = isNight(s.hour);
   // Villains don't hear police calls: they get underworld tips instead.
-  const pool = (isVillain(s) ? VILLAIN_JOBS : MISSIONS).filter((m) => m.minLevel <= level + 1 && (!m.night || night) && (!m.day || !night));
-  const count = night ? 4 : 2;
+  const pool = (isVillain(s) ? VILLAIN_JOBS : MISSIONS).filter((m) => !m.story && m.minLevel <= level + 1 && (!m.night || night) && (!m.day || !night));
+  const count = (night ? 4 : 2) + (weatherOf(s).busy ? 1 : 0);
   const calls: ScannerCall[] = [];
   let seed = hash(`${s.name}|${s.day}|${block}`);
   for (let i = 0; i < 12 && calls.length < count && pool.length; i++) {
@@ -311,6 +330,8 @@ export function scannerCalls(s: GameState): ScannerCall[] {
     calls.push({ id: `${s.day}-${block}-${m.id}`, missionId: m.id, place });
   }
   // The Wraith marked you: a personal call waits on the night scanner until you answer it.
+  // The blackout arc's finale: heroes can get there before Sentinel does.
+  if (isBlackoutFinale(s) && !isVillain(s)) calls.unshift({ id: `${s.day}-blackout`, missionId: "blackout_bandit", place: "downtown" });
   if (night && s.hero?.story?.wraithCall) calls.unshift({ id: `${s.day}-wraith-personal`, missionId: "wraith_strike", place: "downtown" });
   const answered = s.hero?.patrol?.answered ?? [];
   return calls.filter((c) => !answered.includes(c.id));
@@ -437,6 +458,7 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
         : wins === 1 ? "Messy, but you made a difference. Nobody will forget that someone showed up." : `It went wrong. ${who === "you" ? "You" : who} limp${who === "you" ? "" : "s"} home knowing it could have been worse.`;
       mission = { ...mission, done: true, summary: summary + xp };
       s.hero = { ...s.hero!, patrol: { ...s.hero!.patrol!, mission } };
+      onArcMission(s, def.id, wins);
       const story = onMissionEnd(s, def.id, m.callId, wins, def.danger, m.place);
       if (story) s.hero = { ...s.hero!, patrol: { ...s.hero!.patrol!, mission: { ...mission, summary: mission.summary + story } } };
       if (s.health <= 15) deps.admit("You collapse after the call.");

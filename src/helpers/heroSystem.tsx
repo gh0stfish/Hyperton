@@ -7,6 +7,7 @@ import { publishNewsArticle } from "./newsSystem";
 import { sanitizePatrol } from "./missions";
 import type { PatrolState } from "./missions";
 import { sanitizeStory } from "./heroStory";
+import { weatherTravelDelay } from "./cityLife";
 import type { HeroStory } from "./heroStory";
 
 export type PowerId = "speed" | "force" | "volt" | "illusion" | "strength" | "kinesis" | "flight" | "empath";
@@ -551,7 +552,7 @@ export function tickPower(s: GameState, hours: number): string[] {
 /** Travel hours after the travel perk (base 1 hour), and whether the power was used. */
 export function travelHours(s: GameState): { hours: number; powered: boolean } {
   const p = perksOf(s);
-  if (p.travel <= 0 || !s.hero || s.hero.strain >= 80) return { hours: 1, powered: false };
+  if (p.travel <= 0 || !s.hero || s.hero.strain >= 80) return { hours: 1 + weatherTravelDelay(s), powered: false };
   return { hours: p.travel >= 1 ? 0 : 0.5, powered: true };
 }
 

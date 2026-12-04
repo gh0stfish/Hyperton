@@ -115,6 +115,21 @@ export function isYearStart(day: number): boolean {
 /* Calendar entries (birthdays today; anything dated tomorrow)         */
 /* ------------------------------------------------------------------ */
 
+/** Hyperton's public holidays. Activities and effects live in helpers/cityLife. */
+export const HOLIDAYS = [
+  { id: "newyear", name: "First Dawn", monthIndex: 0, dayOfMonth: 1, blurb: "New year. The whole city climbs a hill to watch the first sunrise." },
+  { id: "founders", name: "Founders' Day", monthIndex: 0, dayOfMonth: 12, blurb: "A parade down Main Street for the people who built Hyperton." },
+  { id: "capeday", name: "Cape Day", monthIndex: 1, dayOfMonth: 10, blurb: "Hyperton thanks its heroes. Half the city wears a cape." },
+  { id: "lanterns", name: "Lantern Night", monthIndex: 2, dayOfMonth: 15, blurb: "Paper lanterns over City Park, one for someone you miss." },
+  { id: "longnight", name: "The Longest Night", monthIndex: 3, dayOfMonth: 18, blurb: "The darkest night of the year. Big dinners, small gifts, stay up late." },
+] as const;
+export type HolidayId = (typeof HOLIDAYS)[number]["id"];
+
+export function holidayOn(day: number): (typeof HOLIDAYS)[number] | null {
+  const d = dateFromDay(day);
+  return HOLIDAYS.find((h) => h.monthIndex === d.monthIndex && h.dayOfMonth === d.dayOfMonth) ?? null;
+}
+
 export type CalendarEntryKind = "birthday" | "holiday" | "event" | "work" | "appointment" | "deadline";
 
 export const ENTRY_KINDS: Record<CalendarEntryKind, { label: string; emoji: string; color: string }> = {
@@ -217,6 +232,9 @@ export function collectCalendarEntries(state: {
       monthIndex: state.birthday.monthIndex,
       dayOfMonth: state.birthday.dayOfMonth,
     });
+  }
+  for (const h of HOLIDAYS) {
+    entries.push({ id: `holiday:${h.id}`, kind: "holiday", title: h.name, recurrence: "yearly", monthIndex: h.monthIndex, dayOfMonth: h.dayOfMonth, note: h.blurb });
   }
   for (const e of state.calendarEntries ?? []) {
     if (e && typeof e.id === "string" && e.id !== "birthday:player") entries.push(e);

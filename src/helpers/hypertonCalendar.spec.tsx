@@ -33,7 +33,8 @@ describe("Hyperton Calendar", () => {
   });
 
   it("shows yearly birthdays on every year and counts days to the next one", () => {
-    const entries = collectCalendarEntries({ name: "Test", birthday: { monthIndex: 1, dayOfMonth: 3 } });
+    // Holidays are on the calendar too; this test is about the birthday.
+    const entries = collectCalendarEntries({ name: "Test", birthday: { monthIndex: 1, dayOfMonth: 3 } }).filter((e) => e.kind === "birthday");
     expect(entries.length).toBe(1);
     expect(entriesForDate(entries, dateFromDay(dayFromDate(1, 1, 3))).length).toBe(1);
     expect(entriesForDate(entries, dateFromDay(dayFromDate(7, 1, 3))).length).toBe(1);

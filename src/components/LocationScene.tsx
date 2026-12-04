@@ -19,6 +19,8 @@ import {
 } from "../helpers/gameEngine";
 import { getJob, getJobs } from "../helpers/jobsData";
 import { conditionDef, conditionLabel, remedyAvailability, severityName, treatmentCost } from "../helpers/medical";
+import { holidayActivityAt, isElectionDay, isRaceDay } from "../helpers/cityLife";
+import { holidayOn } from "../helpers/hypertonCalendar";
 import styles from "./LocationScene.module.css";
 import { Glyph, IconText } from "./Glyph";
 
@@ -210,6 +212,30 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
   const workHere = job.place === state.location && state.location !== "home";
   const work = workHere && (
     <Tile emoji="💼" title={state.dailyActivities.includes("work") ? "Shift complete today" : "Work a shift"} hint={`${job.name} · $${job.pay} · ${job.energy} energy · 3h${state.dailyActivities.includes("work") ? " · Available tomorrow" : ""}`} disabled={state.dailyActivities.includes("work")} onClick={() => act("work")} />
+  );
+
+  // Holidays and the city's story arcs add a special tile where they happen.
+  const holidayAct = holidayActivityAt(state, state.location);
+  const city = state.city;
+  const special: ReactNode[] = [];
+  if (holidayAct) {
+    const done = city?.holidaysDone.includes(state.day);
+    special.push(<Tile key="holiday" emoji={holidayAct.icon} title={done ? "Celebrated today" : holidayAct.title} hint={holidayAct.hint} disabled={done || state.money < holidayAct.cost || state.energy < holidayAct.energy} onClick={() => act("city:holiday")} />);
+  }
+  if (state.location === "downtown" && isElectionDay(state)) {
+    if (city?.vote) special.push(<Tile key="voted" emoji="🗳️" title="You voted" hint="Results tomorrow morning" disabled onClick={() => undefined} />);
+    else {
+      special.push(<Tile key="quill" emoji="🗳️" title="Vote Mara Quill" hint="All-weather trams: storms and snow never slow travel" onClick={() => act("city:vote:quill")} />);
+      special.push(<Tile key="brandt" emoji="🗳️" title="Vote Otto Brandt" hint="Rent cap: household bills 15% cheaper" onClick={() => act("city:vote:brandt")} />);
+    }
+  }
+  if (state.location === "park" && isRaceDay(state)) {
+    special.push(<Tile key="race" emoji="🏃" title={city?.racePlace ? `You finished #${city.racePlace}` : "Run the Hyperton Marathon"} hint="6 AM–2 PM starts · 4 hours · 35 energy · top 3 win prizes" disabled={!!city?.racePlace || state.energy < 40} onClick={() => act("city:race")} />);
+  }
+  const today = special.length > 0 && (
+    <Block title="🎉 Today in Hyperton" note={holidayOn(state.day)?.name ?? "City event"}>
+      <div className={styles.grid}>{special}</div>
+    </Block>
   );
 
   let body: ReactNode = null;
@@ -434,7 +460,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
           </Button>
         </div>
       </div>
-      <div className={styles.body}>{body}</div>
+      <div className={styles.body}>{today}{body}</div>
     </section>
   );
 }
