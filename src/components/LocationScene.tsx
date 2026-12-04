@@ -20,6 +20,7 @@ import {
 import { getJob, getJobs } from "../helpers/jobsData";
 import { conditionDef, conditionLabel, remedyAvailability, severityName, treatmentCost } from "../helpers/medical";
 import { holidayActivityAt, isElectionDay, isRaceDay } from "../helpers/cityLife";
+import { isReceptionTime, mysteryOf, peopleHere } from "../helpers/npcLife";
 import { holidayOn } from "../helpers/hypertonCalendar";
 import styles from "./LocationScene.module.css";
 import { Glyph, IconText } from "./Glyph";
@@ -232,6 +233,22 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
   if (state.location === "park" && isRaceDay(state)) {
     special.push(<Tile key="race" emoji="🏃" title={city?.racePlace ? `You finished #${city.racePlace}` : "Run the Hyperton Marathon"} hint="6 AM–2 PM starts · 4 hours · 35 energy · top 3 win prizes" disabled={!!city?.racePlace || state.energy < 40} onClick={() => act("city:race")} />);
   }
+  // The Dwayne notebook: once you have a theory, the Solen evening reception is your chance.
+  const mystery = mysteryOf(state);
+  if (state.location === "downtown" && isReceptionTime(state) && mystery.theory && !mystery.met) {
+    special.push(<Tile key="dwayne" emoji="🏢" title="Dwayne Enterprises reception" hint="1 hour · put your theory to Clark Dwayne" onClick={() => act("mystery:ask")} />);
+  }
+  const here = peopleHere(state, state.employment ? job.place : null);
+  const greeted = state.npcLife?.greeted.day === state.day ? state.npcLife.greeted.keys : [];
+  const alsoHere = here.length > 0 && (
+    <Block title="👋 Also here" note={`${here.length} ${here.length === 1 ? "person" : "people"} you know`}>
+      <div className={styles.grid}>
+        {here.map(({ contact, where }) => (
+          <Tile key={contact.key} emoji="👋" title={greeted.includes(contact.key) ? `Caught up with ${contact.display}` : `Say hi to ${contact.display}`} hint={`${contact.relation} · ${where.label.toLowerCase()} · 30 min · relationship +3`} disabled={greeted.includes(contact.key)} onClick={() => act(`npc:hi:${contact.key}`)} />
+        ))}
+      </div>
+    </Block>
+  );
   const today = special.length > 0 && (
     <Block title="🎉 Today in Hyperton" note={holidayOn(state.day)?.name ?? "City event"}>
       <div className={styles.grid}>{special}</div>
@@ -460,7 +477,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
           </Button>
         </div>
       </div>
-      <div className={styles.body}>{today}{body}</div>
+      <div className={styles.body}>{today}{alsoHere}{body}</div>
     </section>
   );
 }

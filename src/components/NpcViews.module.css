@@ -444,3 +444,26 @@
   box-shadow: 3px 3px 0 var(--hx-ink);
   cursor: pointer;
 }
+
+/* Life updates from this person. */
+.lifeNews {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.lifeNews li {
+  padding: 6px 8px;
+  background: var(--hx-panel-raised);
+  border-left: 3px solid var(--gold);
+}
+
+.lifeNews b {
+  margin-right: 4px;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+}

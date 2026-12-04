@@ -58,7 +58,7 @@ export function sanitizeStory(raw: unknown): HeroStory {
   };
 }
 
-const storyOf = (s: GameState): HeroStory => s.hero?.story ?? emptyStory();
+const storyOf = (s: GameState): HeroStory => ({ ...emptyStory(), ...s.hero?.story });
 function setStory(s: GameState, patch: Partial<HeroStory>): void {
   if (!s.hero) return;
   s.hero = { ...s.hero, story: { ...storyOf(s), ...patch } };

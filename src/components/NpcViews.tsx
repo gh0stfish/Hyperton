@@ -5,6 +5,9 @@ import { contactActionId, describeContact, interactionOptions, relationshipScore
 import type { ContactRef, InteractionOption } from "../helpers/relationships";
 import type { GameState } from "../helpers/gameEngine";
 import { personInsight, STANCE_INFO } from "../helpers/pulseTalk";
+import { lifeEventsFor, whereabouts } from "../helpers/npcLife";
+import { placeName } from "../helpers/gameEngine";
+import { getJob } from "../helpers/jobsData";
 import type { Expression, LeadtoolMood } from "../helpers/comicAvatar";
 import styles from "./NpcViews.module.css";
 import { Glyph } from "./Glyph";
@@ -70,6 +73,8 @@ const TONE_LABEL: Record<string, string> = { warm: "Warm", shy: "Shy", sarcastic
 export function ContactProfile({ state, contact, act, onBack, backLabel, onCall }: { state: GameState; contact: ContactRef; act: (id: string) => void; onBack: () => void; backLabel: string; onCall?: (c: ContactRef) => void }) {
   const score = relationshipScore(state, contact);
   const status = relationshipStatus(score, contact.family);
+  const where = contact.special ? null : whereabouts(state, contact, state.employment && state.job ? getJob(state.job, state.lore).place : null);
+  const news = lifeEventsFor(state, contact.key);
   const { positive, negative } = interactionOptions(state, contact);
   const target = contactTarget(state, contact);
   const insight = target ? personInsight(state, target) : null;
@@ -110,7 +115,13 @@ export function ContactProfile({ state, contact, act, onBack, backLabel, onCall 
           <div><dt>RELATIONSHIP</dt><dd>{score}%</dd></div>
           <div><dt>STATUS</dt><dd>{status.label}</dd></div>
           <div><dt>{contact.group === "family" ? "DETAILS" : contact.group === "friend" ? "MET" : "WHO"}</dt><dd>{contact.detail || "Family"}</dd></div>
+          {where && <div><dt>RIGHT NOW</dt><dd>{where.label}{where.place ? ` · ${placeName(where.place)}` : ""}</dd></div>}
         </dl>
+        {news.length > 0 && (
+          <ul className={styles.lifeNews}>
+            {news.map((n, i) => <li key={i}><b>Day {n.day}</b> {contact.display} {n.text}</li>)}
+          </ul>
+        )}
       </section>
 
       {insight && (

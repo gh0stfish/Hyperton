@@ -55,7 +55,8 @@ describe("Hype messaging", () => {
         advanceTime(work, 12);
         const after = work.hype!.threads[c.key].messages.filter((m) => m.from === "them" && m.at <= nowOf(work));
         expect(after.length).toBeGreaterThan(0);
-        expect(work.hype!.pending.some((p) => p.key === c.key && p.kind === "text")).toBe(false);
+        // The queued replies were delivered (new texts, like life news, may have been queued since).
+        expect(work.hype!.pending.some((p) => queued.some((q) => q.id === p.id))).toBe(false);
       } else instant++;
     }
     expect(delayed + instant).toBe(40);
