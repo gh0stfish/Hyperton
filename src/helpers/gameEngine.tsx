@@ -47,6 +47,19 @@ import { checkAchievements, sanitizeLegacy } from "./legacy";
 import type { LegacyState } from "./legacy";
 import { runHeroPath, sanitizeHeroPath } from "./heroPath";
 import type { HeroPathState } from "./heroPath";
+import { BALANCE } from "./balance";
+import { awaken, runOrigin, sanitizeOrigin, tickOrigins } from "./origins";
+import type { OriginState } from "./origins";
+import { runGear, sanitizeTech, tickGear } from "./gear";
+import type { TechState } from "./gear";
+import { runRegistration, sanitizeRegistry } from "./registration";
+import type { RegistryState } from "./registration";
+import { runCrime, sanitizeCrime, tickCrime } from "./crime";
+import type { CrimeState } from "./crime";
+import { arrest, inCustody, runLaw, sanitizeLaw, tickLaw } from "./law";
+import type { LawState } from "./law";
+import { isOpenAt, placeAccess, placeDisplayName, travelLock } from "./world";
+import { runPlace } from "./placeActions";
 
 export interface Friend {
   name: string;
@@ -261,6 +274,16 @@ export interface GameState {
   legacy?: LegacyState;
   /** Progress on the road to becoming a hero or villain (helpers/heroPath). */
   heroPath?: HeroPathState;
+  /** Where a power might come from: research studies, government offers (helpers/origins). */
+  powerOrigin?: OriginState;
+  /** Lost and confiscated gear (helpers/gear). The gear itself lives in the inventory. */
+  tech?: TechState;
+  /** Power Watch hero registration and licence (helpers/registration). */
+  registry?: RegistryState;
+  /** Criminal reputation, police attention and your organisation (helpers/crime). */
+  crime?: CrimeState;
+  /** Summonses, custody, court and prison (helpers/law). */
+  law?: LawState;
 }
 
 export interface GameSnapshot {
@@ -305,27 +328,22 @@ export const LOCATIONS: Location[] = [
   { id: "salon", name: "Salon & Spa", emoji: "💇", desc: "Haircuts, grooming, and a little self-care.", tone: "#f08cc8", travel: ["The scent of shampoo drifts outside…", "A stylist waves you toward the waiting area…", "Soft music plays behind frosted glass…"] },
   { id: "bank", name: "City Bank", emoji: "🏦", desc: "Save, withdraw, and borrow. Security is watching.", tone: "#8fd6a0", travel: ["Marble steps ahead…", "A guard nods at you…", "Straightening your collar…"] },
   { id: "jobber", name: "Jobber's Office", emoji: "💼", desc: "Career advice from Jobber, the city's most misunderstood employment consultant.", tone: "#d6b36a", travel: ["A hand-painted sign points you upstairs…", "Someone inside is arguing with a printer…", "A tiny bell rings as you approach…"] },
+  { id: "powerwatch", name: "Power Watch HQ", emoji: "🛡", desc: "The city's hero registry: rankings, licences and official assignments.", tone: "#5fa8ff", travel: ["Hero posters line the plaza…", "A news drone circles the HQ tower…", "Tourists photograph the giant shield logo…"] },
+  { id: "police", name: "Police Station", emoji: "👮", desc: "Precinct 9. Statements, summonses and the cells downstairs.", tone: "#6c8cff", travel: ["Patrol cars idle by the kerb…", "A desk sergeant's radio crackles…", "Someone is arguing about a parking ticket…"] },
+  { id: "court", name: "Courthouse", emoji: "⚖", desc: "Hearings, trials and verdicts. Justice, at its own speed.", tone: "#c8b27a", travel: ["Marble steps and stone columns…", "Lawyers march past with trolleys of files…", "A TV crew waits outside Courtroom 3…"] },
+  { id: "dojo", name: "Iron Lotus Dojo", emoji: "⚔", desc: "Martial arts classes, sparring and an old master who sees everything.", tone: "#ff8a5c", travel: ["Paper screens and the smell of cedar…", "Somebody hits the floor with a slap…", "Shoes off at the door…"] },
+  { id: "rnd", name: "Dwayne Enterprises R&D", emoji: "🏢", desc: "Glass, steel and prototypes. Public demo floor; everything else needs a badge.", tone: "#9ec9ff", travel: ["The Dwayne logo glows on the tower…", "Security scans every face at the door…", "A prototype car purrs past…"] },
+  { id: "govlab", name: "Halden Research Facility", emoji: "🧬", desc: "An unmarked government building behind two fences. You are expected.", tone: "#7fd1c3", travel: ["A checkpoint barrier lifts without a word…", "No signs. No logos. No windows…", "A guard reads your pass twice…"] },
+  { id: "workshop", name: "Maker Workshop", emoji: "🛠", desc: "Benches, tools and 3D printers. Build, repair and upgrade your equipment.", tone: "#f2b45a", travel: ["The whine of a lathe…", "Solder smoke curls out of the door…", "Someone's drone is stuck in a tree outside…"] },
+  { id: "scrapyard", name: "Scrapyard", emoji: "🏚", desc: "Rusting heaps of everything the city threw away, some of it still working.", tone: "#a58a6a", travel: ["Crushed cars stacked like books…", "A guard dog watches you lazily…", "Something under the heaps is still humming…"] },
+  { id: "hideout", name: "The Underpass", emoji: "🕵", desc: "Under the flyover: a bar with no name, where the city's criminals meet.", tone: "#8f7bd6", travel: ["Graffiti and sodium lights…", "A doorman looks you up and down…", "Somebody stops talking when you walk past…"] },
+  { id: "orghq", name: "Organisation HQ", emoji: "🚩", desc: "Your crew's warehouse base by the scrapyard.", tone: "#d6577b", travel: ["Your tag on the door…", "A lookout nods you through…", "The crew stops playing cards when you walk in…"] },
+  { id: "prison", name: "Blackwater Correctional", emoji: "🔒", desc: "Concrete, wire and routine. Time moves slowly in here.", tone: "#8a94a6", travel: ["The prison bus rattles through the gates…", "Floodlights sweep the yard…", "A steel door slams behind you…"] },
 ];
 
 /** Whether a destination is open at a given in-game hour (0–23). */
 export function isLocationOpen(id: string, hour: number): boolean {
-  const h = ((hour % 24) + 24) % 24;
-  switch (id) {
-    case "home": case "hospital": return true;
-    case "park": return h >= 5 && h < 22;
-    case "shop": return h >= 7 && h < 22;
-    case "lab": return h >= 8 && h < 18;
-    case "gym": return h >= 6 && h < 23;
-    case "studio": return h >= 9 && h < 23;
-    case "techhub": return h >= 8 && h < 21;
-    case "restaurant": return h >= 7 && h < 23;
-    case "bank": return h >= 9 && h < 16;
-    case "jobber": return h >= 8 && h < 19;
-    case "downtown": return h >= 8 || h < 2;
-    case "pawnshop": return h >= 9 && h < 20;
-    case "salon": return h >= 9 && h < 19;
-    default: return true;
-  }
+  return isOpenAt(id, hour);
 }
 
 export const NEWS = [
@@ -348,6 +366,10 @@ export interface Item {
   consumable?: boolean;
   faulty?: boolean;
   resaleValue?: number;
+  /** Technology (helpers/gear): what kind of gear this is, its condition 0–100, and whether it's stolen/black-market. */
+  gear?: string;
+  condition?: number;
+  illicit?: boolean;
 }
 
 export const SHOP_ITEMS: Item[] = [
@@ -610,6 +632,11 @@ export function hydrate(raw: any): GameState {
     living: sanitizeLiving(source.living, source.lore?.tierIndex),
     legacy: sanitizeLegacy(source.legacy),
     heroPath: sanitizeHeroPath(source.heroPath),
+    powerOrigin: sanitizeOrigin(source.powerOrigin, Number(source.heroPath?.trial) || 0, Number(source.heroPath?.trialDay) || 0),
+    tech: sanitizeTech(source.tech),
+    registry: sanitizeRegistry(source.registry),
+    crime: sanitizeCrime(source.crime),
+    law: sanitizeLaw(source.law),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -810,6 +837,10 @@ function dayRollover(s: GameState, logs: string[]) {
   try { tickCityLife(s, logs); } catch { /* Weather and arcs are flavour: never break the day rollover. */ }
   try { tickNpcLives(s, logs); tickMystery(s); } catch { /* NPC lives are flavour: never break the day rollover. */ }
   try { tickBonds(s, logs); } catch { /* Relationship upkeep must never break the day rollover. */ }
+  try { tickOrigins(s, logs); } catch { /* Origin chances are optional. */ }
+  try { tickGear(s, logs); } catch { /* Gear upkeep is optional. */ }
+  try { tickCrime(s, logs); } catch { /* Crime upkeep is optional. */ }
+  try { tickLaw(s, logs); } catch { /* The law must never break the day rollover. */ }
   try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (s.businesses?.length) {
     const trading = tickBusinesses(s.businesses, s.day - 1, s.skills.business?.level || 0);
@@ -1002,6 +1033,10 @@ export function travelTo(prev: GameState, id: string): StepResult {
   if (prev.hospitalUntil > 0) {
     return { state: s, newsIndex: -1, logs: ["The doctors won't let you leave yet."] };
   }
+  const locked = travelLock(s);
+  if (locked && id !== s.location) return { state: s, newsIndex: -1, logs: [locked] };
+  const access = placeAccess(s, id);
+  if (!access.ok && id !== s.location) return { state: s, newsIndex: -1, logs: [`${placeDisplayName(s, id, place.name)}: ${access.reason ?? "you can't go there"}.`] };
   if (id !== s.location && !isLocationOpen(id, (s.hour + 1) % 24)) {
     return { state: s, newsIndex: -1, logs: [`${place.name} is closed at your expected arrival time. Check its opening hours and try later.`] };
   }
@@ -1082,9 +1117,8 @@ function scam(s: GameState, id: string): string {
       s.reputation = clamp(s.reputation + 1);
       return "It's clearly a bedsheet with a clasp. You feel fantastic anyway.";
     case "serum":
-      if (r < 0.005) {
-        s.powers = true;
-        s.level++;
+      if (!s.powers && r < BALANCE.origins.serumAwakenChance) {
+        awaken(s, "serum");
         return "It tastes like cough syrup... then your veins light up. A rare superpower awakens! Against all odds, it was real.";
       }
       s.health = clamp(s.health - 10);
@@ -1173,7 +1207,10 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
-  if (type !== "mobilebank" && type !== "call" && type !== "patrol" && !(type === "path" && a !== "trial") && !powerMenu && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
+  if (inCustody(s) && !["law", "sleep", "wait", "clock", "call", "talk", "item", "story", "path", "workevent", "mobilebank"].includes(type) && !powerMenu) {
+    return { state: s, newsIndex, logs: [travelLock(s) ?? "Not from in here."] };
+  }
+  if (type !== "mobilebank" && type !== "call" && type !== "patrol" && type !== "path" && type !== "law" && !(type === "crime" && a === "org" && b === "role") && !powerMenu && !answeringWorkplace && !["home", "hospital", "police", "prison", "govlab", "orghq"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
 
@@ -1444,13 +1481,13 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     case "sleep":
-      if (s.location !== "home") return fail("You can only sleep at your apartment."), done();
+      if (s.location !== "home" && !inCustody(s)) return fail("You can only sleep at your apartment."), done();
       if (s.hour >= 6 && s.hour < 20) return fail("It's daytime. You can only go to bed at night (8 PM–6 AM). Try resting or unwinding until then."), done();
       // Sleep through to 08:00 whether bedtime starts late at night or before dawn.
       hours = s.hour >= 20 ? 32 - s.hour : 8 - s.hour;
       advanceTime(s, hours, logs);
       // Sleep restores per hour slept, so a short night only partly recovers you.
-      const bed = sleepQuality(s);
+      const bed = inCustody(s) ? { energy: 0.75, mood: -4 } : sleepQuality(s);
       s.energy = clamp(s.energy + Math.round(15 * hours * bed.energy));
       s.health = clamp(s.health + 2 * hours);
       if (hours >= 6) s.happiness = clamp(s.happiness + 4 + bed.mood);
@@ -1742,9 +1779,8 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         s.labVisits++;
         s.dailyActivities.push(type);
         hours = 2;
-        if (s.labVisits > 1 && !s.powers && Math.random() < 0.005) {
-          s.powers = true;
-          s.level++;
+        if (s.labVisits > 1 && !s.powers && Math.random() < BALANCE.origins.tourAwakenChance) {
+          awaken(s, "tour");
           message = "During the tour, a sample cracks. A sudden energy surge changes your biology. You have awakened a rare superpower!";
           s.headline = "Breaking: Minor incident at the research lab tour. All visitors safe.";
         } else {
@@ -1761,9 +1797,8 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         s.dailyActivities.push(type);
         s.labVisits++;
         hours = 2;
-        if (Math.random() < 0.025) {
-          s.powers = true;
-          s.level++;
+        if (Math.random() < BALANCE.origins.investigateAwakenChance) {
+          awaken(s, "survey");
           message = "A sudden energy surge changes your biology. You have awakened a rare superpower! This is only the beginning of what you might become.";
           s.headline = "Breaking: Energy spike recorded at the research lab. Staff member missing, then found unharmed.";
         } else {
@@ -2017,6 +2052,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         admit: (reason) => admit(s, logs, reason),
         placeName,
         travelHours: () => travelHours(s).hours,
+        arrest: (name, severity) => arrest(s, { name, severity, framed: false }, "The cuffs click shut."),
       });
       if (res.failed) fail(res.message);
       else {
@@ -2049,6 +2085,53 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "origin": {
+      const res = runOrigin(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+        if (s.dead) pushNotice(s, { kind: "critical", tone: "danger", title: "Your life has ended", body: `${res.message} You can start a new life, but this character cannot be revived.` });
+      }
+      break;
+    }
+    case "gear": {
+      const res = runGear(s, actionId.split(":"), { gainSkill: (k, n) => gainSkill(s, k, n), backRoomOpen: (s.crime?.rep ?? 0) >= BALANCE.crime.backRoomRep || !!s.crime?.org });
+      if (res.failed) fail(res.message);
+      else { s.energy = clamp(s.energy - res.energy); message = res.message; hours = res.hours; }
+      break;
+    }
+    case "reg": {
+      const res = runRegistration(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else { s.energy = clamp(s.energy - res.energy); message = res.message; hours = res.hours; syncPlayerRecord(s); }
+      break;
+    }
+    case "crime": {
+      const res = runCrime(s, actionId.split(":"), { gainSkill: (k, n) => gainSkill(s, k, n) });
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+        if (res.caught) { advanceTime(s, hours, logs); hours = 0; message += " " + arrest(s, { ...res.caught, framed: false }, "Sirens. Before you've gone a block, there's a hand on your shoulder."); }
+        syncPlayerRecord(s);
+      }
+      break;
+    }
+    case "place": {
+      const res = runPlace(s, actionId.split(":"), { gainSkill: (k, n) => gainSkill(s, k, n) });
+      if (res.failed) fail(res.message);
+      else { s.energy = clamp(s.energy - res.energy); message = res.message; hours = res.hours; }
+      break;
+    }
+    case "law": {
+      const res = runLaw(s, actionId.split(":"), { gainSkill: (k, n) => gainSkill(s, k, n) });
+      if (res.failed) fail(res.message);
+      else { s.energy = clamp(s.energy - res.energy); message = res.message; hours = res.hours; syncPlayerRecord(s); }
+      break;
+    }
     case "path": {
       const res = runHeroPath(s, actionId.split(":"));
       if (res.failed) fail(res.message);
@@ -2056,7 +2139,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         s.energy = clamp(s.energy - res.energy);
         message = res.message;
         hours = res.hours;
-        quiet = a !== "trial";
+        quiet = true;
       }
       break;
     }
@@ -2137,7 +2220,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "home", "wardrobe", "path"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "home", "wardrobe", "path", "reg", "law", "origin", "crime"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);

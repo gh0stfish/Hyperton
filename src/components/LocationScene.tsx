@@ -23,7 +23,10 @@ import { holidayActivityAt, isElectionDay, isRaceDay } from "../helpers/cityLife
 import { isReceptionTime, mysteryOf, peopleHere } from "../helpers/npcLife";
 import { inviteHere } from "../helpers/bonds";
 import { leadtoolHint } from "../helpers/hints";
-import { TRIAL_SESSIONS, heroPathOf } from "../helpers/heroPath";
+import { Block, Tile } from "./SceneTiles";
+import { BackRoom, ElectronicsCounter, StudyTile, worldPlaceBody } from "./WorldPlaces";
+import { CrimeHere } from "./CrimePanel";
+import { hoursLabel, placeDisplayName, travelLock } from "../helpers/world";
 import type { Hint } from "../helpers/hints";
 import { LeadtoolAvatar } from "./LeadtoolAvatar";
 import { OUTFITS, creditLabel, creditOf, livingOf, outfitOf } from "../helpers/housing";
@@ -42,29 +45,6 @@ interface SceneProps {
   mapLocked?: boolean;
   /** Opens a menu page (housing, wardrobe and so on) from a shortcut tile. */
   openMenu?: (page: string) => void;
-}
-
-function Tile(props: { emoji: string; title: string; hint?: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <Button variant="secondary" className={styles.tile} disabled={props.disabled} onClick={props.onClick}>
-      <strong>
-        <Glyph e={props.emoji} /> {props.title}
-      </strong>
-      {props.hint && <small>{props.hint}</small>}
-    </Button>
-  );
-}
-
-function Block(props: { title: string; children: ReactNode; note?: string }) {
-  return (
-    <div className={styles.block}>
-      <div className={styles.blockHead}>
-        <h3><IconText text={props.title} /></h3>
-        {props.note && <span>{props.note}</span>}
-      </div>
-      {props.children}
-    </div>
-  );
 }
 
 function Items(props: { items: Item[]; money: number; act: (id: string) => void }) {
@@ -244,12 +224,6 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
   if (state.location === "park" && isRaceDay(state)) {
     special.push(<Tile key="race" emoji="🏃" title={city?.racePlace ? `You finished #${city.racePlace}` : "Run the Hyperton Marathon"} hint="6 AM–2 PM starts · 4 hours · 35 energy · top 3 win prizes" disabled={!!city?.racePlace || state.energy < 40} onClick={() => act("city:race")} />);
   }
-  // The Aether trial: the sure way to powers.
-  if (state.location === "lab" && !state.powers) {
-    const trial = heroPathOf(state);
-    const today = trial.trialDay === state.day;
-    special.push(<Tile key="trial" emoji="⚡" title={`Aether trial · session ${Math.min(TRIAL_SESSIONS, trial.trial + 1)} of ${TRIAL_SESSIONS}`} hint={today ? "Done for today. Come back tomorrow." : "3 hours · pays $40 · 8 AM to 3 PM · the sure way to powers"} disabled={today} onClick={() => act("path:trial")} />);
-  }
   // An invitation you accepted, happening here right now.
   const invite = inviteHere(state);
   if (invite) {
@@ -330,14 +304,16 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
         state.job === "lab" ? (
           <div className={styles.grid}>
             {work}
-            <Tile emoji="🔬" title="Investigate the anomaly" hint="Staff only · tiny chance of powers" onClick={() => act("investigate")} />
+            <Tile emoji="🔬" title="Investigate the anomaly" hint="Staff only · readings nobody can explain" onClick={() => act("investigate")} />
+            <StudyTile state={state} act={act} />
           </div>
         ) : (
           <>
             <div className={styles.grid}>
               <Tile emoji="🎫" title="Public tour · $10" hint="Visitors only. See the safe parts." onClick={() => act("tour")} />
+              <StudyTile state={state} act={act} />
             </div>
-            <p className={styles.note}>You're here as a visitor. Only lab staff can enter the restricted wing.</p>
+            <p className={styles.note}>You're here as a visitor. Only lab staff can enter the restricted wing. Paid Aether studies recruit volunteers now and then: most feel nothing at all.</p>
           </>
         );
       break;
@@ -411,6 +387,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
           <Tile emoji="🤝" title="Network with developers" hint="1 hour · meet people and build connections" onClick={() => act("chat")} />
         </div>
       );
+      body = <>{body}<ElectronicsCounter state={state} act={act} /></>;
       break;
     case "restaurant":
       body = (
@@ -469,6 +446,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
       body = <Block title="🪙 The Pawn Shop" note={`Stock rotates every ${DAYS_PER_WEEK} days · ${formatDateHud(state.day)}`}>
         <p className={styles.note}>Second-hand finds, questionable collectibles, and the occasional bargain. Check descriptions before buying; prices and stock change over time.</p>
         {state.pawnShopStock.length ? <Items items={state.pawnShopStock} money={state.money} act={act} /> : <p className={styles.note}>The shelves are empty. Come back after the next stock refresh.</p>}
+        <BackRoom state={state} act={act} />
       </Block>;
       break;
     case "salon":
@@ -504,19 +482,24 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
       break;
   }
 
+  const world = worldPlaceBody(state, act);
+  if (world) body = world;
+  else if (!computerOpen && !admitted) body = <>{body}<CrimeHere state={state} act={act} /></>;
+  const locked = travelLock(state);
+
   return (
     <section className={styles.scene} style={{ ["--tone" as string]: place.tone }}>
       <div className={styles.banner}>
         <div className={styles.bannerEmoji}><Glyph e={place.emoji} /></div>
         <div className={styles.bannerText}>
-          <h2>{place.name}</h2>
-          <p>{place.desc} {place.id !== "home" && place.id !== "hospital" ? `· ${place.id === "park" ? "Open 5 AM–10 PM" : place.id === "shop" ? "Open 7 AM–10 PM" : place.id === "lab" ? "Open 8 AM–6 PM" : place.id === "gym" ? "Open 6 AM–11 PM" : place.id === "bank" ? "Open 9 AM–4 PM" : place.id === "studio" ? "Open 9 AM–11 PM" : place.id === "techhub" ? "Open 8 AM–9 PM" : place.id === "restaurant" ? "Open 7 AM–11 PM" : "Open 8 AM–2 AM"}` : ""}</p>
+          <h2>{placeDisplayName(state, place.id, place.name)}</h2>
+          <p>{place.desc} {hoursLabel(place.id) ? `· ${hoursLabel(place.id)}` : ""}</p>
         </div>
         <div className={styles.bannerActions}>
           <Button variant="outline" size="sm" className={styles.phoneButton} onClick={openPhone} aria-label="Open phone"><Phone size={17} /><span>Phone</span></Button>
           <Button variant="outline" size="sm" aria-expanded={!!hint} onClick={() => setHint(hint ? null : leadtoolHint(state))}><Glyph e="💡" /> {hint ? "Thanks" : "Hint"}</Button>
-          <Button variant="outline" size="sm" disabled={admitted || mapLocked} onClick={leave}>
-            {admitted || mapLocked ? <Lock size={15} /> : <MapIcon size={15} />} {admitted ? "Can't leave" : mapLocked ? "Finish your meal" : "City map"}
+          <Button variant="outline" size="sm" disabled={admitted || mapLocked || !!locked} onClick={leave} title={locked ?? undefined}>
+            {admitted || mapLocked || locked ? <Lock size={15} /> : <MapIcon size={15} />} {admitted || locked ? "Can't leave" : mapLocked ? "Finish your meal" : "City map"}
           </Button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import type { Perks, PowerDef, PowerId, PowerNode } from "../helpers/heroSystem"
 import type { GameState } from "../helpers/gameEngine";
 import { isLocationOpen, placeName } from "../helpers/gameEngine";
 import { IdentityPanel } from "./IdentityPanel";
+import { edgeOf } from "../helpers/heroSystem";
 import styles from "./PowersPanel.module.css";
 
 const ICONS: Record<string, LucideIcon> = { speed: FastForward, shield: Shield, zap: Zap, eye: Eye, dumbbell: Dumbbell, move: Move, wind: Wind, heart: HeartHandshake };
@@ -80,11 +81,15 @@ function NodeButton({ state, node, def, act }: { state: GameState; node: PowerNo
 export function PowersPanel({ state, act }: { state: GameState; act: (id: string) => void }) {
   const h = state.hero;
   if (!state.powers || !h) {
+    const edge = edgeOf(state);
     return (
-      <div className={styles.civilian}>
-        <Sparkles size={28} />
-        <p><b>No powers. Yet.</b> People say the Research Lab's experiments sometimes go wrong in interesting ways. Some swear by a "guaranteed" serum at the Pawn Shop. Most people in Hyperton live their whole lives without one.</p>
-      </div>
+      <>
+        <div className={styles.civilian}>
+          <Sparkles size={28} />
+          <p><b>No powers{edge ? "" : ". Yet."}</b> {edge === "tech" ? "Your gear does the job a power would. Keep it repaired: it breaks, gets lost and gets stolen." : edge === "trained" ? "You've trained yourself into something extraordinary. That's your edge, and it's enough to wear a mask." : "Powers are rare. The Research Lab runs paid Aether studies that sometimes wake something up. Most people in Hyperton live their whole lives without one. Technology and training are other ways to stand out."}</p>
+        </div>
+        {(edge || h?.persona) && <IdentityPanel state={state} act={act} />}
+      </>
     );
   }
   if (!h.power) return <p className={styles.civilian}>Your power is waiting for you to choose how it shows itself.</p>;

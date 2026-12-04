@@ -142,7 +142,7 @@ export const VILLAIN_JOBS: MissionDef[] = [
   },
 ];
 
-export const isVillain = (s: GameState) => !!(s.powers && s.hero?.power && s.hero.persona?.alignment === "Villain");
+export const isVillain = (s: GameState) => s.hero?.persona?.alignment === "Villain";
 export const heatOf = (s: GameState) => Math.max(0, Math.min(100, s.hero?.heat ?? 0));
 
 export function heatLabel(heat: number): { label: string; tone: "good" | "warn" | "bad" } {
@@ -172,12 +172,9 @@ export function finishJob(s: GameState, def: MissionDef, wins: number, rng: () =
   if (pact) gain = Math.round(gain / 2);
   const before = heatOf(s);
   if (before >= 85 && wins === 0) {
-    const fine = Math.min(Math.max(0, s.money), 150 + def.danger * 60);
-    s.money -= fine;
     setHeat(s, 35);
-    s.hero = { ...s.hero!, exposure: clamp(s.hero!.exposure + 25), fame: clamp(s.hero!.fame - 8) };
-    s.happiness = clamp(s.happiness - 10);
-    return { loot: 0, summary: `BUSTED. The cuffs click shut. A lawyer you can't afford gets you out by morning, minus $${fine}, and somebody at the precinct got a good look at your jaw. Heat drops: they think you're done.` };
+    s.hero = { ...s.hero!, fame: clamp(s.hero!.fame - 8) };
+    return { loot: 0, summary: "BUSTED. Police swarm the scene before you can get clear, and somebody at the precinct gets a good look at your jaw." };
   }
   setHeat(s, before + gain);
   s.money += loot;

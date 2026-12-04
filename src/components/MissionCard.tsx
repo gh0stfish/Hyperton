@@ -1,4 +1,5 @@
 import { Brain, Hand, MessageCircle, Sparkles } from "lucide-react";
+import { combatGear } from "../helpers/gear";
 import type { LucideIcon } from "lucide-react";
 import { missionDef, oddsLabel, optionOdds } from "../helpers/missions";
 import type { Approach } from "../helpers/missions";
@@ -46,12 +47,13 @@ export function MissionCard({ state, act }: { state: GameState; act: (id: string
             {beat.options.map((o, i) => {
               const A = APPROACH[o.approach];
               const odds = optionOdds(state, def, beat, o);
+              const tag = o.approach === "power" ? (power ? power.name : combatGear(state).length ? "Your gear" : "No power or gear") : A.label;
               return (
                 <button key={i} type="button" className={styles.option} onClick={() => act(`patrol:act:${i}`)} disabled={state.energy < 8}>
-                  <span className={styles.approach} title={o.approach === "power" && power ? power.name : A.label}><A.icon size={16} /></span>
+                  <span className={styles.approach} title={tag}><A.icon size={16} /></span>
                   <span className={styles.optText}>
                     <strong>{o.label}</strong>
-                    <small>{o.approach === "power" && power ? power.name : A.label} · {oddsLabel(odds)} ({Math.round(odds * 100)}%)</small>
+                    <small>{tag} · {oddsLabel(odds)} ({Math.round(odds * 100)}%)</small>
                   </span>
                 </button>
               );

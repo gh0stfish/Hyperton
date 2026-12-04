@@ -6,6 +6,7 @@
 //
 // Each choice can depend on your skills, money or relationships (Leadtool will turn up if he likes you), and
 // outcomes roll against those numbers. Only TYPE imports from gameEngine, so the engine can import this module.
+import { awaken } from "./origins";
 import type { GameState, SkillKey } from "./gameEngine";
 
 export interface CityEventState { day: number; today: number; seen: Record<string, number> }
@@ -482,7 +483,7 @@ export function applyCityChoice(s: GameState, eventId: string, choiceId: string,
     case "lab_spill:contain": add("reputation", 3); hours = 1; t = "You seal it like you've done it a hundred times. A scientist writes your name on a clipboard. Possibly a good thing." + xp("technology", 8); break;
     case "lab_spill:touch":
       add("health", -6);
-      if (!s.powers && rng() < 0.01) { s.powers = true; s.level++; t = "Your fingertips fizz. Then your whole arm. Then... something wakes up inside you. You have powers."; s.headline = "Breaking: Lab spill leaves one visitor glowing. Officials say 'no comment'."; }
+      if (!s.powers && rng() < 0.01 && awaken(s, "accident")) { t = "Your fingertips fizz. Then your whole arm. Then... something wakes up inside you. You have powers."; s.headline = "Breaking: Lab spill leaves one visitor glowing. Officials say 'no comment'."; }
       else t = "It tingles. Your fingers are blue for two days. That's it. That's the superpower.";
       break;
     case "blood_drive:donate": add("health", -6); add("energy", -8); add("happiness", 8); add("reputation", 2); add("hunger", 8); hours = 1; t = "One pint lighter, one cookie heavier, and a sticker that says I GAVE BLOOD. You wear it all day."; break;

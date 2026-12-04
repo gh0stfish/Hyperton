@@ -9,6 +9,8 @@ import type { PatrolState } from "./missions";
 import { sanitizeStory } from "./heroStory";
 import { weatherTravelDelay } from "./cityLife";
 import { outfitDisguise } from "./housing";
+import { BALANCE } from "./balance";
+import { combatGear, gearPerks } from "./gear";
 import type { HeroStory } from "./heroStory";
 
 export type PowerId = "speed" | "force" | "volt" | "illusion" | "strength" | "kinesis" | "flight" | "empath";
@@ -291,7 +293,7 @@ export function sanitizeHero(raw: unknown): HeroState | undefined {
   return {
     v: 1,
     power,
-    choices: power ? [] : choices.length ? choices : [...POWER_IDS].slice(0, 3),
+    choices: power ? [] : choices,
     level: clamp(Math.round(Number(h.level) || 1), 1, MAX_POWER_LEVEL),
     xp: Math.max(0, Math.round(Number(h.xp) || 0)),
     points: Math.max(0, Math.round(Number(h.points) || 0)),
@@ -370,6 +372,26 @@ export function heroNameIdeas(power: PowerId | null, villain: boolean): string[]
 /** Called after anything that may have awakened a power: makes sure an awakened character has hero state. */
 export function syncHero(s: GameState): void {
   if (s.powers && !s.hero) s.hero = createHero(s);
+  // An unpowered vigilante whose power later wakes up gets their three sparks to choose from.
+  else if (s.powers && s.hero && !s.hero.power && !s.hero.choices.length) s.hero = { ...s.hero, choices: createHero(s).choices };
+}
+
+/**
+ * What lets this character do hero (or villain) work: a power, combat-ready gear, or serious training.
+ * Training and technology never grant powers; they're their own routes.
+ */
+export type Edge = "power" | "tech" | "trained";
+export function edgeOf(s: GameState): Edge | null {
+  if (s.powers && s.hero?.power) return "power";
+  if (combatGear(s).length) return "tech";
+  if ((s.skills.fighting?.level ?? 0) >= BALANCE.gear.trainedFighting && (s.skills.fitness?.level ?? 0) >= BALANCE.gear.trainedFitness) return "trained";
+  return null;
+}
+export const edgeLabel = (e: Edge | null) => (e === "power" ? "Powered" : e === "tech" ? "Technology" : e === "trained" ? "Peak human training" : "Civilian");
+
+/** Hero state for someone without a power: no sparks, no strain, but room for a mask. */
+export function heroShell(s: Pick<GameState, "name" | "day">): HeroState {
+  return { ...createHero(s), choices: [] };
 }
 
 export function powerOf(s: GameState): PowerDef | null {
@@ -379,8 +401,11 @@ export function powerOf(s: GameState): PowerDef | null {
 /** All passive bonuses from unlocked nodes. Zero for civilians, and while the power is burnt out (strain 100). */
 export function perksOf(s: GameState): Perks {
   const p: Perks = { combat: 0, guard: 0, rescue: 0, travel: 0, talk: 0, perform: 0, work: 0, tech: 0, control: 0, stealth: 0, insight: 0 };
+  // Gear works for anyone, powered or not.
+  const g = gearPerks(s);
+  p.combat += g.combat; p.guard += g.guard; p.rescue += g.rescue; p.stealth += g.stealth;
   const def = powerOf(s);
-  if (!def || !s.hero) return p;
+  if (!def || !s.hero) return { ...p, guard: Math.min(0.8, p.guard), stealth: Math.min(0.8, p.stealth) };
   const levelBonus = (s.hero.level - 1) * 0.015;
   for (const node of def.nodes) {
     if (!s.hero.nodes.includes(node.id)) continue;
@@ -411,7 +436,8 @@ export function nodeLock(s: GameState, node: PowerNode): string | null {
 
 /** Strain gained from a use, after control. */
 export function strainCost(s: GameState, base: number): number {
-  return Math.round(base * (1 - perksOf(s).control));
+  // A power from an unstable procedure runs hot: same power, harder to hold.
+  return Math.round(base * (1 - perksOf(s).control) * (s.powerOrigin?.unstable ? 1.3 : 1));
 }
 
 /** Add power XP; level-ups give skill points. Returns a log fragment. */
@@ -579,8 +605,10 @@ const no = (message: string): Res => ({ message, failed: true, hours: 0, energy:
  */
 export function runIdentity(s: GameState, parts: string[]): Res {
   const h = s.hero;
-  if (!s.powers || !h || !h.power) return no("You need a power before you need a secret identity.");
+  const edge = edgeOf(s);
   const [, a, ...rest] = parts;
+  if (!edge && !h?.persona) return no("A mask needs something behind it: a power, combat gear, or serious training (fighting 3, fitness 2).");
+  if (!h) { s.hero = heroShell(s); return runIdentity(s, parts); }
   if (a === "create" || a === "suit") {
     const [alignment, style, color, trim, cape, ...nameParts] = a === "create" ? rest : ["", ...rest];
     if (!MASK_STYLES.some((m) => m.id === style)) return no("Pick a mask.");
@@ -680,7 +708,7 @@ function freshSightings(h: HeroState): number {
  */
 export function tickIdentity(s: GameState, logs: string[]): void {
   const h = s.hero;
-  if (!s.powers || !h || !h.power) return;
+  if (!h || (!(s.powers && h.power) && !h.persona)) return;
   const fresh = freshSightings(h);
   const p = perksOf(s);
   let exposure = h.exposed ? 100 : clamp(h.exposure + fresh * (h.persona ? 4 : 7) * (1 - p.stealth) + (h.persona ? h.fame / 60 : 0) - 1.5);

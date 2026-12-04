@@ -24,6 +24,12 @@ import { nextTextSize, reduceMotion, setReduceMotion, setTextSize, textSize } fr
 import { claimInheritance, clearInheritance, epithet, legacyOf, netWorth, passItOn } from "../helpers/legacy";
 import { LifeStory } from "../components/LifeStory";
 import { HeroPathGuide, HeroPathStrip } from "../components/HeroPath";
+import { CrimePanel } from "../components/CrimePanel";
+import { RegistrationPanel } from "../components/RegistrationPanel";
+import { GovOfferCard } from "../components/GovOfferCard";
+import { DISTRICTS, placeAccess, placeDisplayName, travelLock, hoursLabel } from "../helpers/world";
+import { crimeOf, repTier } from "../helpers/crime";
+import { registryOf } from "../helpers/registration";
 import { nextStep } from "../helpers/heroPath";
 import type { PathNav } from "../helpers/heroPath";
 import { powerLabel } from "../helpers/heroSystem";
@@ -698,6 +704,8 @@ function GameScreen() {
             {menuPage === "Settings" && <div className={styles.menuSection}><p className={styles.menuHint}>Choose the game palette.</p><Button variant="outline" onClick={() => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("hyperton-theme", next); } catch {} }}>{theme === "dark" ? <><Glyph e="☀️" /> Switch to light mode</> : <><Glyph e="🌙" /> Switch to dark mode</>}</Button><p className={styles.menuHint}>{floatsUser ? `Floats ID: signed in as ${floats()?.displayName()}. This life saves to the cloud as you play, and your achievements show in the Floats launcher.` : "Floats ID: you're playing as a guest, so this life is saved on this device only. Sign in to save it to the cloud and earn achievements."}</p><Button variant="outline" onClick={() => void floats()?.openAccount()} disabled={!floats()}>{floatsUser ? "Floats account & achievements" : "Sign in with Floats ID"}</Button><p className={styles.menuHint}>Sound and accessibility.</p><Button variant="outline" aria-pressed={sound} onClick={() => { setSoundOn(!sound); setSound(!sound); if (!sound) setTimeout(() => play("cash"), 0); }}><Glyph e="🔊" /> Sound effects: {sound ? "on" : "off"}</Button><Button variant="outline" onClick={() => { const n = nextTextSize(size); setTextSize(n); setSize(n); }}><Glyph e="🔎" /> Text size: {size}</Button><Button variant="outline" aria-pressed={calm} onClick={() => { setReduceMotion(!calm); setCalm(!calm); }}><Glyph e="🎞" /> Reduce motion: {calm ? "on" : "off"}</Button><Button onClick={() => setView("scene")}>Return to game</Button></div>}
             {menuPage === "Character stats" && <><section className={styles.stats}>{stats.filter((st) => st.label !== "Fitness").map((st) => <div key={st.label} className={styles.statCard}><div className={styles.statLabel}><Glyph e={st.icon} /> {st.label}</div><div className={styles.statValue}>{st.value}</div><div className={styles.meter}><div style={{ width: `${clampPct(st.meter)}%`, background: st.color }} /></div></div>)}</section><div className={styles.menuSection}><h3>LOOKS</h3><div className={styles.meter}><div style={{ width: `${clampPct(s.looks)}%` }} /></div><p>{Math.round(s.looks)}/100 · Slow-changing. Salon & Spa visits maintain and improve appearance.</p><h3>SKILLS · MAX LEVEL 6</h3>{SKILL_KEYS.map((key) => { const skill = s.skills[key]; const goal = skillXpToNext(skill.level); return <div className={styles.inventoryItem} key={key}><span><Glyph e={SKILL_INFO[key].emoji} /></span><div><strong>{SKILL_INFO[key].name} · Level {skill.level}/6</strong><small>{skill.level >= 6 ? "Maximum level reached" : `${skill.xp}/${goal} XP to next level`}</small><div className={styles.meter}><div style={{ width: `${skill.level >= 6 ? 100 : clampPct(skill.xp / goal * 100)}%` }} /></div></div></div>; })}</div></>}
             {menuPage === "Hero or villain" && <div className={styles.menuSection}><HeroPathGuide state={s} follow={followPath} /></div>}
+            {menuPage === "Hero registration" && <div className={styles.menuSection}><RegistrationPanel state={s} act={act} here={s.location === "powerwatch"} goHq={() => goTo("powerwatch")} /></div>}
+            {menuPage === "Crime" && <div className={styles.menuSection}><CrimePanel state={s} act={act} goTo={goTo} /></div>}
             {menuPage === "Life story" && <div className={styles.menuSection}><LifeStory state={s} onPassOn={passOn} /></div>}
             {menuPage === "Save & game" && <div className={styles.menuSection}><Button onClick={save}>Save game</Button><Button variant="outline" onClick={load}>Load game</Button><p className={styles.menuHint}>Saves live in this browser. Download a save file to back your life up or carry it to another device.</p><Button variant="outline" onClick={downloadSave}><Glyph e="💾" /> Download save file</Button><Button variant="outline" onClick={() => fileInput.current?.click()}><Glyph e="📄" /> Load from file</Button><input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Choose a Hyperton save file" onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} /><Button variant="outline" onClick={newLife}>{confirmNew ? "Tap again to confirm new life" : "Start a new life"}</Button></div>}
           </> : <>
@@ -706,6 +714,8 @@ function GameScreen() {
               {[
                 { name: "Profile", emoji: "👤", hint: "Character dossier and backstory" },
                 { name: "Hero or villain", emoji: "🎭", hint: nextStep(s) ? `Next: ${nextStep(s)!.title}` : s.hero?.persona ? `You are ${s.hero.persona.name}` : "Done" },
+                { name: "Hero registration", emoji: "🛡", hint: registryOf(s).status === "registered" ? `Licence ${registryOf(s).licenseNo}` : registryOf(s).status === "revoked" ? "Licence revoked" : "Power Watch HQ · not registered" },
+                { name: "Crime", emoji: "🕵", hint: `${repTier(crimeOf(s).rep).label}${s.law?.custody ? ` · ${s.law.custody.stage === "fugitive" ? "on the run" : s.law.custody.stage === "prison" ? "in prison" : "in custody"}` : s.law?.summons ? " · summoned" : ""}` },
                 { name: "Powers", emoji: "✨", hint: s.powers ? `${powerLabel(s)}${s.hero?.points ? ` · ${s.hero.points} point${s.hero.points === 1 ? "" : "s"} to spend` : ""}` : "None yet" },
                 ...(s.npcLife?.mystery.clues.length ? [{ name: "Notebook", emoji: "📓", hint: `${s.npcLife.mystery.clues.length} note${s.npcLife.mystery.clues.length === 1 ? "" : "s"} that don't add up` }] : []),
                 { name: "Inventory", emoji: "🎒", hint: `${s.inventory.length} items and keepsakes` },
@@ -726,22 +736,37 @@ function GameScreen() {
       ) : showMap ? (
         <>
           <section className={`${styles.card} ${styles.mapOnly}`}>
-            <div className={styles.map}>
-              {LOCATIONS.map((p) => (
-                <Button
-                  key={p.id}
-                  variant="outline"
-                  title={p.desc}
-                  className={`${styles.place} ${s.location === p.id ? styles.current : ""}`}
-                  disabled={p.id !== s.location && !isLocationOpen(p.id, (s.hour + 1) % 24)}
-                  onClick={() => goTo(p.id)}
-                >
-                  <span className={styles.emoji}><Glyph e={p.emoji} /></span>
-                  <strong>{p.name}</strong>
-                  <small>{p.id === s.location ? "You're here" : isLocationOpen(p.id, (s.hour + 1) % 24) ? "Open · 1h travel" : "Closed at arrival"}</small>
-                </Button>
-              ))}
-            </div>
+            {travelLock(s) && <p className={styles.menuHint}>{travelLock(s)}</p>}
+            {DISTRICTS.map((d) => {
+              const places = d.places.map((id) => LOCATIONS.find((p) => p.id === id)).filter((p): p is (typeof LOCATIONS)[number] => !!p && !placeAccess(s, p.id).hidden);
+              if (!places.length) return null;
+              return (
+                <div key={d.id} className={styles.district}>
+                  <h3 className={styles.districtName}>{d.name}</h3>
+                  <div className={styles.map}>
+                    {places.map((p) => {
+                      const access = placeAccess(s, p.id);
+                      const open = isLocationOpen(p.id, (s.hour + 1) % 24);
+                      const here = p.id === s.location;
+                      return (
+                        <Button
+                          key={p.id}
+                          variant="outline"
+                          title={`${p.desc}${hoursLabel(p.id) ? ` · ${hoursLabel(p.id)}` : ""}`}
+                          className={`${styles.place} ${here ? styles.current : ""}`}
+                          disabled={!here && (!open || !access.ok || !!travelLock(s))}
+                          onClick={() => goTo(p.id)}
+                        >
+                          <span className={styles.emoji}><Glyph e={p.emoji} /></span>
+                          <strong>{placeDisplayName(s, p.id, p.name)}</strong>
+                          <small>{here ? "You're here" : !access.ok ? access.reason : open ? "Open · 1h travel" : "Closed at arrival"}</small>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </section>
         </>
       ) : showPeople ? (
@@ -750,7 +775,8 @@ function GameScreen() {
         </section>
       ) : (
         <>
-          <HeroPathStrip state={s} follow={followPath} openGuide={openPathGuide} />
+          <GovOfferCard state={s} act={act} />
+          {!s.law?.custody || s.law.custody.stage === "fugitive" ? <HeroPathStrip state={s} follow={followPath} openGuide={openPathGuide} /> : null}
           <LocationScene key={s.location} state={s} newsIndex={snap.newsIndex} act={act} leave={leave} openPhone={() => setPhone({ open: true, app: null })} mapLocked={s.tutorialStage === "meal"} openMenu={(page) => { setView("menu"); setMenuPage(page); }} />
         </>
       )}

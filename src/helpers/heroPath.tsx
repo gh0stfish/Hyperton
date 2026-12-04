@@ -1,24 +1,28 @@
-// The road from civilian to hero (or villain), laid out as steps the player can follow.
+// The road from civilian to hero, vigilante or villain, laid out as steps the player can follow.
+// Nothing here grants anything: it points at the places in the world where these lives happen.
 //
-// 1. Get powers: the Aether trial at the Research Lab is the sure way (three paid sessions on three days).
-//    The old long shots (a lucky lab tour, a dodgy serum) still exist.
-// 2. Choose which power wakes up.
-// 3. Pick a side: make a masked identity as a Hero or a Villain.
-// 4. Make your name: answer a call on the Scanner app (heroes) or pull a job (villains).
-// 5. Climb Power Watch to the top ten.
+// 1. Find your edge. Powers are rare and never guaranteed (Aether studies at the lab, a desperate deal with the
+//    government, accidents). Technology (Tech Hub, Maker Workshop, Scrapyard) and training (Gym, Iron Lotus Dojo)
+//    make you capable without changing your biology.
+// 2. (Powered only) Choose how your power shows itself.
+// 3. Pick a side: a masked identity as a Hero or a Villain.
+// 4. Make your name on the Scanner.
+// 5. Heroes: register at Power Watch HQ (optional: stay a vigilante). Villains: build a criminal name.
+// 6. Climb Power Watch.
 // Only TYPES come from gameEngine.
 
 import type { GameState } from "./gameEngine";
-
-export const TRIAL_SESSIONS = 3;
-const TRIAL_PAY = 40;
+import { edgeOf } from "./heroSystem";
+import { studyStatus } from "./origins";
+import { registryOf } from "./registration";
+import { BALANCE } from "./balance";
 
 export interface HeroPathState { trial: number; trialDay: number; hidden: boolean }
 export const emptyHeroPath = (): HeroPathState => ({ trial: 0, trialDay: 0, hidden: false });
 export function sanitizeHeroPath(raw: unknown): HeroPathState {
   const r = raw && typeof raw === "object" ? (raw as Partial<HeroPathState>) : {};
   return {
-    trial: Math.max(0, Math.min(TRIAL_SESSIONS, Math.round(Number(r.trial) || 0))),
+    trial: Math.max(0, Math.round(Number(r.trial) || 0)),
     trialDay: Math.max(0, Math.round(Number(r.trialDay) || 0)),
     hidden: r.hidden === true,
   };
@@ -31,47 +35,50 @@ export type PathNav =
   | { kind: "menu"; page: string; label: string }
   | { kind: "phone"; app: "scanner" | "powerwatch"; label: string };
 
-export interface PathStep { id: string; title: string; detail: string; done: boolean; nav?: PathNav }
+export interface PathStep { id: string; title: string; detail: string; done: boolean; optional?: boolean; nav?: PathNav; alt?: PathNav[] }
 
-const trialOpen = (s: GameState) => s.hour >= 8 && s.hour <= 15;
+const go = (place: string, label: string): PathNav => ({ kind: "travel", place, label });
 
 export function pathSteps(s: GameState): PathStep[] {
-  const p = heroPathOf(s);
   const h = s.hero;
   const villain = h?.persona?.alignment === "Villain";
   const rank = h?.story?.bestRank ?? null;
-  const madeName = !!h?.story?.debut || (villain && (h?.heat ?? 0) > 0);
+  const madeName = !!h?.story?.debut || (villain && (h?.heat ?? 0) > 0) || (h?.patrol?.done ?? 0) > 0;
+  const edge = edgeOf(s);
+  const study = studyStatus(s);
+  const reg = registryOf(s);
+  const crimeRep = s.crime?.rep ?? 0;
 
-  // After today's session there's nothing to press: the step's text says to come back tomorrow.
-  const trialNav: PathNav | undefined = p.trialDay === s.day
-    ? undefined
-    : s.location !== "lab"
-      ? { kind: "travel", place: "lab", label: "Go to the Research Lab" }
-      : { kind: "act", id: "path:trial", label: `Trial session ${p.trial + 1} of ${TRIAL_SESSIONS}` };
+  const routes: PathNav[] = [];
+  if (study.open) routes.push(s.location === "lab" ? { kind: "act", id: "origin:study", label: `Aether study, session ${study.session}` } : go("lab", "Research Lab: join a study"));
+  routes.push(go("dojo", "Train at the Iron Lotus Dojo"), go("techhub", "Tech Hub: gear and gadgets"), go("workshop", "Maker Workshop: build gear"));
 
-  return [
+  const steps: PathStep[] = [
     {
-      id: "powers",
-      title: "Get your powers",
-      detail: s.powers ? "Something in you woke up." : `Sign up for the Aether trial at the Research Lab: ${TRIAL_SESSIONS} sessions, one a day, between 8 AM and 3 PM. Each pays $${TRIAL_PAY} and needs 25 energy. Done so far: ${p.trial}/${TRIAL_SESSIONS}.${p.trialDay === s.day ? " That's today's session done: come back tomorrow." : ""}`,
-      done: !!s.powers,
-      nav: s.powers ? undefined : trialNav,
+      id: "edge",
+      title: "Find your edge",
+      detail: edge === "power" ? "Something in you woke up." : edge === "tech" ? "Your gear makes you more than you are." : edge === "trained" ? "Peak human. No powers, and you don't need them." : `Powers are rare: Aether research studies at the lab sometimes wake something up, but usually don't${study.open ? "" : ` (${study.reason.toLowerCase()})`}. Technology works for anyone: buy, build or salvage gear. Training makes you formidable: fighting ${BALANCE.gear.trainedFighting} and fitness ${BALANCE.gear.trainedFitness}.`,
+      done: !!edge || !!h?.persona,
+      nav: edge || h?.persona ? undefined : routes[0],
+      alt: edge || h?.persona ? undefined : routes.slice(1),
     },
-    {
-      id: "choose",
-      title: "Choose your power",
-      detail: h?.power ? "You know what you can do now." : "Three sparks, one choice. Pick the power that feels like you.",
-      done: !!h?.power,
-      nav: s.powers && !h?.power ? { kind: "menu", page: "Powers", label: "Choose a power" } : undefined,
-    },
+  ];
+  if (s.powers) steps.push({
+    id: "choose",
+    title: "Choose your power",
+    detail: h?.power ? "You know what you can do now. One power, for life: practice makes you better with it." : "Three sparks, one choice. Pick the power that feels like you.",
+    done: !!h?.power,
+    nav: !h?.power ? { kind: "menu", page: "Powers", label: "Choose a power" } : undefined,
+  });
+  steps.push(
     {
       id: "side",
       title: "Pick a side",
       detail: h?.persona
         ? `You are ${h.persona.name}, ${villain ? "a villain" : "a hero"}.`
-        : "Hero: answer police calls, save people, earn fame, and Sentinel starts to notice you. Villain: pull jobs for loot, but every job raises your heat and Leadtool comes looking. Either way you need a mask, a name and a suit.",
+        : "Hero: answer police calls, save people, earn fame. Villain: pull jobs for loot, but every job raises your heat. Either way you need a mask, a name and a suit.",
       done: !!h?.persona,
-      nav: h?.power && !h?.persona ? { kind: "menu", page: "Powers", label: "Make your identity" } : undefined,
+      nav: edge && !h?.persona ? { kind: "menu", page: "Powers", label: "Make your identity" } : undefined,
     },
     {
       id: "debut",
@@ -82,6 +89,23 @@ export function pathSteps(s: GameState): PathStep[] {
       done: madeName,
       nav: h?.persona && !madeName ? { kind: "phone", app: "scanner", label: "Open the Scanner" } : undefined,
     },
+    villain
+      ? {
+          id: "underworld",
+          title: "Build a criminal name",
+          detail: s.crime?.org ? `You run ${s.crime.org.name}.` : `Criminal reputation ${crimeRep}. The Crime menu lists what you can do and where. At ${BALANCE.crime.orgMinRep} you can found your own organisation at the Underpass.`,
+          done: crimeRep >= BALANCE.crime.tiers[2].min || !!s.crime?.org,
+          optional: true,
+          nav: h?.persona && madeName ? { kind: "menu", page: "Crime", label: "Open the Crime menu" } : undefined,
+        }
+      : {
+          id: "register",
+          title: "Get registered (optional)",
+          detail: reg.status === "registered" ? `Licence ${reg.licenseNo}. Official assignments at Power Watch HQ.` : reg.status === "revoked" ? `Your licence was revoked (${reg.revokedReason}). You're a vigilante now.` : "Apply at Power Watch HQ: an assessment and a three-part practical test. Pass for a licence and paid official assignments. Or don't: vigilantes answer calls too.",
+          done: reg.status === "registered" || reg.status === "revoked",
+          optional: true,
+          nav: h?.persona && madeName && reg.status !== "registered" && reg.status !== "revoked" ? (s.location === "powerwatch" ? { kind: "menu", page: "Hero registration", label: "Open registration" } : go("powerwatch", "Go to Power Watch HQ")) : undefined,
+        },
     {
       id: "rank",
       title: "Climb Power Watch",
@@ -89,7 +113,8 @@ export function pathSteps(s: GameState): PathStep[] {
       done: rank !== null && rank <= 10,
       nav: madeName && !(rank !== null && rank <= 10) ? { kind: "phone", app: "powerwatch", label: "Check Power Watch" } : undefined,
     },
-  ];
+  );
+  return steps;
 }
 
 export const nextStep = (s: GameState) => pathSteps(s).find((x) => !x.done) ?? null;
@@ -97,37 +122,13 @@ export const nextStep = (s: GameState) => pathSteps(s).find((x) => !x.done) ?? n
 // ---------------------------------------------------------------------------------------------------------------
 
 type Res = { message: string; failed?: boolean; hours: number; energy: number };
-const no = (message: string): Res => ({ message, failed: true, hours: 0, energy: 0 });
 
-const SESSION_LINES = [
-  "Dr. Imani Osei tapes sensors to your wrists and temples and runs a current you can barely feel. \"Baseline's interesting,\" she says, which is not what you want to hear. \"Same time tomorrow.\"",
-  "The Aether chamber hums like a fridge full of bees. For an hour afterwards your fingertips buzz, and a lightbulb in the corridor flickers when you walk past it.",
-];
-
+/** path:hide, path:show. (The old guaranteed "path:trial" is gone: Aether studies are origin:study now.) */
 export function runHeroPath(s: GameState, parts: string[]): Res {
   const [, a] = parts;
   if (a === "hide" || a === "show") {
     s.heroPath = { ...heroPathOf(s), hidden: a === "hide" };
     return { message: a === "hide" ? "Path hidden. It's always under Menu, Hero or villain." : "Path shown on your screen again.", hours: 0, energy: 0 };
   }
-  if (a !== "trial") return no("Nothing happens.");
-  const p = heroPathOf(s);
-  if (s.powers) return no("Dr. Osei looks at your readings and goes pale. \"You don't need the trial. You need a lawyer.\"");
-  if (s.location !== "lab") return no("The Aether trial runs at the Research Lab.");
-  if (!trialOpen(s)) return no("Trial sessions start between 8 AM and 3 PM.");
-  if (s.age < 18) return no("The trial is for adults only.");
-  if (p.trialDay === s.day) return no("One session a day. Your body needs to settle.");
-  if (s.energy < 25) return no("You need at least 25 energy for a trial session.");
-  if (s.health < 50) return no("The doctors won't run the trial while you're unwell.");
-  const session = p.trial + 1;
-  s.money += TRIAL_PAY;
-  s.labVisits++;
-  s.heroPath = { ...p, trial: session, trialDay: s.day };
-  if (session < TRIAL_SESSIONS) {
-    return { message: `Aether trial, session ${session} of ${TRIAL_SESSIONS}. ${SESSION_LINES[session - 1] ?? SESSION_LINES[1]} (+$${TRIAL_PAY})`, hours: 3, energy: 15 };
-  }
-  s.powers = true;
-  s.level++;
-  s.headline = "Breaking: Power cut at the Research Lab during a clinical trial. All volunteers safe.";
-  return { message: `Aether trial, final session. The chamber lights go white, then out. When the emergency lights come on, every screen in the room is showing your heartbeat, and the needle on the Aether meter has snapped clean off. Something has woken up inside you. (+$${TRIAL_PAY})`, hours: 3, energy: 20 };
+  return { message: "Nothing happens.", failed: true, hours: 0, energy: 0 };
 }

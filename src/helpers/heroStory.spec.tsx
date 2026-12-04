@@ -13,13 +13,13 @@ const masked = (alignment: "Hero" | "Villain" = "Hero"): GameState => {
 };
 
 describe("hero story and Power Watch", () => {
-  it("creating a persona adds it to Power Watch, and dropping powers removes it", () => {
+  it("creating a persona adds it to Power Watch, and dropping the persona removes it", () => {
     const s = masked();
     const rec = s.heroes.find((h) => h.id === PLAYER_HERO_ID)!;
     expect(rec.name).toBe("Nightjar");
     expect(rec.alignment).toBe("Hero");
     expect(rec.identityPublic).toBe(false);
-    const civ = { ...s, powers: false };
+    const civ = { ...s, powers: false, hero: { ...s.hero!, persona: null } };
     syncPlayerRecord(civ);
     expect(civ.heroes.some((h) => h.id === PLAYER_HERO_ID)).toBe(false);
   });

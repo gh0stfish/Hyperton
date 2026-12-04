@@ -2,7 +2,9 @@
 // Each mission is two short comic beats with a choice each; how you approach them (power, fists, words or care)
 // and your techniques decide how it goes. Only TYPES come from gameEngine.
 import type { GameState } from "./gameEngine";
-import { addFame, gainPowerXp, perksOf, usePower } from "./heroSystem";
+import { addFame, edgeOf, gainPowerXp, heroShell, perksOf, usePower } from "./heroSystem";
+import { combatGear, wearGear } from "./gear";
+import { isRegistered, onRegisteredMission, registryOf } from "./registration";
 import { onMissionEnd, pactActive, teamUpBonus } from "./heroStory";
 import { VILLAIN_JOBS, finishJob, heatPenalty, isVillain } from "./villainPath";
 import { isBlackoutFinale, onArcMission, weatherOf } from "./cityLife";
@@ -306,6 +308,15 @@ export interface PatrolState {
 
 export const isNight = (hour: number) => hour >= 18 || hour < 5;
 
+/** Mission level: the power's level, or for the unpowered, experience on the street. */
+export function heroLevel(s: GameState): number {
+  if (s.powers && s.hero?.power) return s.hero.level;
+  return Math.min(10, 1 + Math.floor((s.hero?.patrol?.done ?? 0) / 5));
+}
+
+/** Can this character answer scanner calls at all? */
+export const canPatrol = (s: GameState) => !!edgeOf(s) || !!s.hero?.persona;
+
 function hash(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
@@ -314,7 +325,7 @@ function hash(text: string): number {
 
 /** Calls on the scanner right now: a fresh set every three hours, busier at night, harder ones at higher levels. */
 export function scannerCalls(s: GameState): ScannerCall[] {
-  const level = s.hero?.level ?? 1;
+  const level = heroLevel(s);
   const block = Math.floor(s.hour / 3);
   const night = isNight(s.hour);
   // Villains don't hear police calls: they get underworld tips instead.
@@ -331,6 +342,14 @@ export function scannerCalls(s: GameState): ScannerCall[] {
   }
   // The Wraith marked you: a personal call waits on the night scanner until you answer it.
   // The blackout arc's finale: heroes can get there before Sentinel does.
+  // Registered heroes get one official Power Watch assignment a day: a hard call that pays a fee.
+  if (isRegistered(s) && !isVillain(s) && registryOf(s).assignmentDay !== s.day) {
+    const hard = MISSIONS.filter((m) => !m.story && m.danger >= 3 && m.minLevel <= level + 2);
+    if (hard.length) {
+      const m = hard[hash(`${s.name}|${s.day}|pw`) % hard.length];
+      calls.unshift({ id: `${s.day}-pw-${m.id}`, missionId: m.id, place: m.places[0] });
+    }
+  }
   if (isBlackoutFinale(s) && !isVillain(s)) calls.unshift({ id: `${s.day}-blackout`, missionId: "blackout_bandit", place: "downtown" });
   if (night && s.hero?.story?.wraithCall) calls.unshift({ id: `${s.day}-wraith-personal`, missionId: "wraith_strike", place: "downtown" });
   const answered = s.hero?.patrol?.answered ?? [];
@@ -343,7 +362,11 @@ export function optionOdds(s: GameState, def: MissionDef, beat: MissionBeat, opt
   const h = s.hero;
   const sk = (k: "fighting" | "charisma" | "intelligence") => s.skills[k]?.level ?? 0;
   let chance = 0.58 - def.danger * 0.07;
-  if (option.approach === "power") {
+  if (option.approach === "power" && !(s.powers && h?.power)) {
+    // No power: this option means your gear, if you have any that helps.
+    if (!combatGear(s).length) return 0.05;
+    chance += (beat.kind === "fight" ? p.combat : beat.kind === "rescue" ? p.rescue : p.stealth / 2) * 0.8 + 0.04;
+  } else if (option.approach === "power") {
     chance += (beat.kind === "fight" ? p.combat : beat.kind === "rescue" ? p.rescue : p.talk / 25) * 0.7 + (h?.level ?? 1) * 0.03 + 0.08;
     if ((h?.strain ?? 0) >= 70) chance -= 0.2;
   } else if (option.approach === "fight") chance += sk("fighting") * 0.07 + s.fitness * 0.015 + p.combat * 0.3 + p.guard * 0.1;
@@ -384,6 +407,8 @@ export interface PatrolDeps {
   placeName: (id: string) => string;
   /** Hours to cross the city (power travel can make it shorter). */
   travelHours: () => number;
+  /** A villain bust goes to court (helpers/law). Returns the arrest line. */
+  arrest?: (charge: string, severity: number) => string;
 }
 
 type Res = { message: string; failed?: boolean; hours: number; energy: number; quiet?: boolean };
@@ -392,8 +417,10 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
 /** `patrol:respond:<callId>`, `patrol:act:<option index>` and `patrol:end`. */
 export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: () => number = Math.random): Res {
+  if (!canPatrol(s)) return no("The scanner is for people who can do something about it: a power, combat gear, or serious training.");
+  if (!s.hero) s.hero = heroShell(s);
   const h = s.hero;
-  if (!s.powers || !h?.power) return no("The scanner is for people who can do something about it.");
+  const powered = !!(s.powers && h.power);
   const patrol = sanitizePatrol(h.patrol);
   const [, a, b] = parts;
   if (a === "respond") {
@@ -403,12 +430,13 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
     const today = patrol.today.day === s.day ? patrol.today.count : 0;
     if (today >= MAX_MISSIONS_PER_DAY) return no("You've answered three calls today. Even heroes need sleep.");
     if (s.energy < 20) return no("You need at least 20 energy to answer a call.");
-    if (h.strain >= 85) return no("Your power is too strained to risk it. Let it settle first.");
+    if (powered && h.strain >= 85) return no("Your power is too strained to risk it. Let it settle first.");
     const def = missionDef(call.missionId)!;
-    if (def.minLevel > h.level + 1 && !call.id.endsWith("-wraith-personal")) return no(`That call needs a power level of ${def.minLevel - 1} or more.`);
+    if (def.minLevel > heroLevel(s) + 1 && !call.id.endsWith("-wraith-personal") && !call.id.includes("-pw-")) return no(`That call needs ${powered ? "a power level" : "street experience level"} of ${def.minLevel - 1} or more.`);
     const hours = s.location === call.place ? 0 : deps.travelHours();
     s.location = call.place;
     s.hero = { ...h, patrol: { ...patrol, mission: { callId: call.id, missionId: def.id, place: call.place, stage: 0, wins: 0, log: [], done: false, summary: "" }, answered: [...patrol.answered, call.id], today: { day: s.day, count: today + 1 } } };
+    if (call.id.includes("-pw-")) s.registry = { ...registryOf(s), assignmentDay: s.day };
     const masked = h.persona ? `You pull on the mask. ${h.persona.name} is on the way.` : "No mask, no costume. Just you.";
     return { message: `${masked} You head to ${deps.placeName(call.place)}.`, hours, energy: 4, quiet: true };
   }
@@ -426,7 +454,7 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
     if (!option) return no("Pick what you do.");
     const odds = optionOdds(s, def, beat, option);
     const won = rng() < odds;
-    if (option.approach === "power") usePower(s, 10 + def.danger * 3, !h.persona);
+    if (option.approach === "power" && powered) usePower(s, 10 + def.danger * 3, !h.persona);
     const after = s.hero!;
     const log = [...m.log, { text: won ? option.win : option.lose, won }];
     const wins = m.wins + (won ? 1 : 0);
@@ -437,6 +465,7 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
       const hurt = Math.round((4 + def.danger * 4) * (1 - guard) * (option.approach === "talk" || option.approach === "care" ? 0.4 : 1));
       if (hurt > 0) { s.health = clamp(s.health - hurt); extra = ` −${hurt} health.`; }
     }
+    if (!won && beat.kind !== "talk") extra += wearGear(s);
     if (option.approach === "fight") extra += deps.gainSkill("fighting", 4);
     if (option.approach === "talk") extra += deps.gainSkill("charisma", 4);
     if (option.approach === "care") extra += deps.gainSkill("intelligence", 3);
@@ -453,10 +482,12 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
       const xp = gainPowerXp(s, 8 + def.danger * 4 + wins * 3);
       const who = h.persona?.name ?? "you";
       const job = def.villain ? finishJob(s, def, wins, rng, pactActive(s)) : null;
+      const busted = job?.summary.startsWith("BUSTED") && deps.arrest ? " " + deps.arrest(def.title.toLowerCase(), Math.min(5, def.danger + 1)) : "";
+      const official = def.villain ? "" : onRegisteredMission(s, def, m.callId, wins);
       const summary = job ? job.summary : great
         ? `A clean save. ${def.danger >= 4 ? "This one will be on every channel tonight." : "People will talk about this."}${bounty ? ` A grateful ${def.danger >= 4 ? "city council" : "business owner"} sends a reward of $${bounty}.` : ""}`
         : wins === 1 ? "Messy, but you made a difference. Nobody will forget that someone showed up." : `It went wrong. ${who === "you" ? "You" : who} limp${who === "you" ? "" : "s"} home knowing it could have been worse.`;
-      mission = { ...mission, done: true, summary: summary + xp };
+      mission = { ...mission, done: true, summary: summary + xp + official + busted };
       s.hero = { ...s.hero!, patrol: { ...s.hero!.patrol!, mission } };
       onArcMission(s, def.id, wins);
       const story = onMissionEnd(s, def.id, m.callId, wins, def.danger, m.place);
