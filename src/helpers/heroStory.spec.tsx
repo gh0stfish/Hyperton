@@ -75,13 +75,13 @@ describe("hero story and Power Watch", () => {
     expect(s.hero!.points).toBe(points + 1);
   });
 
-  it("villains are ranked by threat, and the hero beats skip them", () => {
+  it("villains are ranked by threat, and get villain beats instead of hero ones", () => {
     const s = masked("Villain");
     s.hero = { ...s.hero!, fame: 60, level: 4, patrol: { mission: null, answered: [], done: 5, saves: 0, today: { day: s.day, count: 0 } } };
     syncPlayerRecord(s);
     expect(s.heroes.find((h) => h.id === PLAYER_HERO_ID)!.alignment).toBe("Villain");
     onMissionEnd(s, "mugging", "v1", 2, 3, "downtown");
     tickHeroStory(s, []);
-    expect(storyBeat(s)).toBe(null);
+    expect(["leadtool", "wraith", "sentinel"]).not.toContain(storyBeat(s)!.id);
   });
 });

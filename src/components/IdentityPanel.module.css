@@ -395,3 +395,27 @@
     justify-items: center;
   }
 }
+
+.layLow {
+  margin-top: 6px;
+  padding: 5px 10px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  box-shadow: 2px 2px 0 var(--hx-ink);
+  cursor: pointer;
+}
+
+.layLow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.heatTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

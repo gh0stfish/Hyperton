@@ -226,6 +226,8 @@ export interface HeroState {
   patrol?: PatrolState;
   /** Power Watch standing and how the city's capes react to you (helpers/heroStory). */
   story?: HeroStory;
+  /** Villains only: how hard the police and heroes are looking for you, 0–100 (helpers/villainPath). */
+  heat?: number;
 }
 
 export type MaskStyle = "domino" | "visor" | "cat" | "half" | "bandana" | "full";
@@ -307,6 +309,7 @@ export function sanitizeHero(raw: unknown): HeroState | undefined {
     seenTally: Math.max(0, Math.round(Number(h.seenTally) || Number(h.sightings) || 0)),
     patrol: sanitizePatrol(h.patrol),
     story: sanitizeStory(h.story),
+    heat: clamp(Number(h.heat) || 0),
   };
 }
 

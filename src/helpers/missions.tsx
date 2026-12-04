@@ -3,7 +3,8 @@
 // and your techniques decide how it goes. Only TYPES come from gameEngine.
 import type { GameState } from "./gameEngine";
 import { addFame, gainPowerXp, perksOf, usePower } from "./heroSystem";
-import { onMissionEnd, teamUpBonus } from "./heroStory";
+import { onMissionEnd, pactActive, teamUpBonus } from "./heroStory";
+import { VILLAIN_JOBS, finishJob, heatPenalty, isVillain } from "./villainPath";
 
 export type Approach = "power" | "fight" | "talk" | "care";
 export type BeatKind = "fight" | "rescue" | "talk";
@@ -37,6 +38,8 @@ export interface MissionDef {
   day?: boolean;
   dispatch: string;
   beats: [MissionBeat, MissionBeat];
+  /** An underworld job for villains (helpers/villainPath) rather than a police call. */
+  villain?: boolean;
 }
 
 const O = (label: string, approach: Approach, win: string, lose: string): MissionOption => ({ label, approach, win, lose });
@@ -253,7 +256,7 @@ export const MISSIONS: MissionDef[] = [
 ];
 
 export function missionDef(id: string): MissionDef | undefined {
-  return MISSIONS.find((m) => m.id === id);
+  return MISSIONS.find((m) => m.id === id) ?? VILLAIN_JOBS.find((m) => m.id === id);
 }
 
 export interface ScannerCall {
@@ -295,7 +298,8 @@ export function scannerCalls(s: GameState): ScannerCall[] {
   const level = s.hero?.level ?? 1;
   const block = Math.floor(s.hour / 3);
   const night = isNight(s.hour);
-  const pool = MISSIONS.filter((m) => m.minLevel <= level + 1 && (!m.night || night) && (!m.day || !night));
+  // Villains don't hear police calls: they get underworld tips instead.
+  const pool = (isVillain(s) ? VILLAIN_JOBS : MISSIONS).filter((m) => m.minLevel <= level + 1 && (!m.night || night) && (!m.day || !night));
   const count = night ? 4 : 2;
   const calls: ScannerCall[] = [];
   let seed = hash(`${s.name}|${s.day}|${block}`);
@@ -325,6 +329,7 @@ export function optionOdds(s: GameState, def: MissionDef, beat: MissionBeat, opt
   else if (option.approach === "talk") chance += sk("charisma") * 0.07 + p.talk / 40;
   else chance += sk("intelligence") * 0.06 + p.stealth * 0.3 + p.rescue * 0.2;
   chance += teamUpBonus(s);
+  if (def.villain) chance -= heatPenalty(s);
   return Math.max(0.08, Math.min(0.95, chance));
 }
 
@@ -417,16 +422,17 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
     if (mission.stage >= def.beats.length) {
       const great = wins === 2;
       const fame = great ? 4 + def.danger * 2 : wins === 1 ? 2 + def.danger : -2;
-      const bounty = great && rng() < 0.4 + def.danger * 0.08 ? def.danger * 30 + Math.floor(rng() * 40) : 0;
+      const bounty = !def.villain && great && rng() < 0.4 + def.danger * 0.08 ? def.danger * 30 + Math.floor(rng() * 40) : 0;
       s.hero = { ...after, patrol: { ...patrol, mission, done: patrol.done + 1, saves: patrol.saves + (wins > 0 ? 1 : 0), answered: patrol.answered.includes(m.callId) ? patrol.answered : [...patrol.answered, m.callId], today: patrol.today } };
       addFame(s, fame);
       if (!h.persona) s.hero = { ...s.hero!, sightings: s.hero!.sightings + (great ? 2 : 1) };
-      s.reputation = clamp(s.reputation + (great ? 3 : wins ? 1 : -1));
+      if (!def.villain) s.reputation = clamp(s.reputation + (great ? 3 : wins ? 1 : -1));
       s.happiness = clamp(s.happiness + (great ? 8 : wins ? 3 : -6));
       if (bounty) s.money += bounty;
       const xp = gainPowerXp(s, 8 + def.danger * 4 + wins * 3);
       const who = h.persona?.name ?? "you";
-      const summary = great
+      const job = def.villain ? finishJob(s, def, wins, rng, pactActive(s)) : null;
+      const summary = job ? job.summary : great
         ? `A clean save. ${def.danger >= 4 ? "This one will be on every channel tonight." : "People will talk about this."}${bounty ? ` A grateful ${def.danger >= 4 ? "city council" : "business owner"} sends a reward of $${bounty}.` : ""}`
         : wins === 1 ? "Messy, but you made a difference. Nobody will forget that someone showed up." : `It went wrong. ${who === "you" ? "You" : who} limp${who === "you" ? "" : "s"} home knowing it could have been worse.`;
       mission = { ...mission, done: true, summary: summary + xp };

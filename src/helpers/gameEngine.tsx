@@ -14,6 +14,7 @@ import { INITIAL_HEROES, seedNewsArticles, tickNewsWorld, generateDailyNews, pub
 import type { NewsArticle, HeroRecord } from "./newsSystem";
 import { ensurePowerWatchRoster, initialPowerWatchState, calculateWeeklyPowerWatch } from "./powerWatchSystem";
 import { runStory, syncPlayerRecord, tickHeroStory } from "./heroStory";
+import { runVillain } from "./villainPath";
 import type { PowerWatchRank } from "./powerWatchSystem";
 import type { OwnedBusiness } from "./businessSystem";
 import { sanitizeBusinesses, tickBusinesses } from "./businessSystem";
@@ -1971,6 +1972,17 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "villain": {
+      const res = runVillain(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+        syncPlayerRecord(s);
+      }
+      break;
+    }
     case "story": {
       const res = runStory(s, actionId.split(":"));
       if (res.failed) fail(res.message);
@@ -2006,7 +2018,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);

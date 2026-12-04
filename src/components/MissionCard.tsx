@@ -27,7 +27,7 @@ export function MissionCard({ state, act }: { state: GameState; act: (id: string
   return (
     <div className={styles.back}>
       <section className={styles.card} role="dialog" aria-modal="true" aria-labelledby="mission-title">
-        <div className={styles.caption}>SCANNER CALL · {placeName(m.place).toUpperCase()} · {"★".repeat(def.danger)}</div>
+        <div className={styles.caption}>{def.villain ? "THE JOB" : "SCANNER CALL"} · {placeName(m.place).toUpperCase()} · {"★".repeat(def.danger)}</div>
         <div className={styles.head}>
           {persona
             ? <SuitPortrait name={persona.name} appearance={state.appearance} seed={state.name} suit={persona.suit} villain={persona.alignment === "Villain"} size={64} />

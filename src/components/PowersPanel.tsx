@@ -138,7 +138,9 @@ export function PowersPanel({ state, act }: { state: GameState; act: (id: string
           <div><strong>Let it settle</strong><small>1 hour of quiet. Strain −25. Strain also fades on its own, fastest at home and while you sleep.</small></div>
           <button type="button" className={styles.go} disabled={h.strain <= 0} onClick={() => act("power:rest")}>Rest</button>
         </div>
-        <p className={styles.small}>Ready to use it for real? Open the <b>Scanner</b> app on your phone and answer a call. Nights are busiest.{h.patrol?.done ? ` Calls answered: ${h.patrol.done} · people saved: ${h.patrol.saves}.` : ""}</p>
+        {h.persona?.alignment === "Villain"
+          ? <p className={styles.small}>Open the <b>Scanner</b> app on your phone: as a villain it picks up underworld tips. Every job raises your heat.{h.patrol?.done ? ` Jobs pulled: ${h.patrol.done}.` : ""}</p>
+          : <p className={styles.small}>Ready to use it for real? Open the <b>Scanner</b> app on your phone and answer a call. Nights are busiest.{h.patrol?.done ? ` Calls answered: ${h.patrol.done} · people saved: ${h.patrol.saves}.` : ""}</p>}
       </section>
 
       <section className={styles.tree}>

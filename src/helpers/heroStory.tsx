@@ -5,15 +5,19 @@
 // * The Wraith notices you once you're famous (or ranked) and marks you: a personal night-time scanner call.
 // * Sentinel finds you on a rooftop once you've stood up to the Wraith or climbed into the top 5.
 //
+// * Villains get their own beats: the Wraith offers a pact, Leadtool comes hunting when the heat is up, and
+//   Sentinel offers a way back.
+//
 // Sentinel's private life stays private here: he gives advice, never his name.
 
 import type { GameState } from "./gameEngine";
 import type { HeroRecord } from "./newsSystem";
 import { publishNewsArticle } from "./newsSystem";
 import { PLAYER_HERO_ID, projectedPosition, recordPowerWatchActivity } from "./powerWatchSystem";
-import { POWERS, addFame } from "./heroSystem";
+import { POWERS, addFame, perksOf } from "./heroSystem";
+import { heatOf, tickHeat } from "./villainPath";
 
-export type StoryBeatId = "leadtool" | "wraith" | "sentinel";
+export type StoryBeatId = "leadtool" | "wraith" | "sentinel" | "wraith_offer" | "leadtool_hunt" | "sentinel_redeem";
 
 export interface HeroStory {
   /** Beats already shown. */
@@ -30,13 +34,15 @@ export interface HeroStory {
   bestRank: number | null;
   /** Debut coverage has run. */
   debut: boolean;
+  /** Villains: jobs left under the Wraith's protection. */
+  pact: number;
 }
 
 export function emptyStory(): HeroStory {
-  return { seen: [], beat: null, teamUp: 0, rival: false, wraithCall: false, bestRank: null, debut: false };
+  return { seen: [], beat: null, teamUp: 0, rival: false, wraithCall: false, bestRank: null, debut: false, pact: 0 };
 }
 
-const BEATS: StoryBeatId[] = ["leadtool", "wraith", "sentinel"];
+const BEATS: StoryBeatId[] = ["leadtool", "wraith", "sentinel", "wraith_offer", "leadtool_hunt", "sentinel_redeem"];
 export function sanitizeStory(raw: unknown): HeroStory {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<HeroStory>;
   const isBeat = (x: unknown): x is StoryBeatId => typeof x === "string" && (BEATS as string[]).includes(x);
@@ -48,6 +54,7 @@ export function sanitizeStory(raw: unknown): HeroStory {
     wraithCall: r.wraithCall === true,
     bestRank: Number.isFinite(r.bestRank) && Number(r.bestRank) >= 1 ? Math.round(Number(r.bestRank)) : null,
     debut: r.debut === true,
+    pact: Math.max(0, Math.min(5, Math.round(Number(r.pact) || 0))),
   };
 }
 
@@ -76,7 +83,7 @@ export function syncPlayerRecord(s: GameState): void {
     powers: [POWERS[h.power].name],
     secretIdentity: s.name,
     identityPublic: h.exposed,
-    status: villain ? "Villain" : h.exposed ? "Exposed" : "Active",
+    status: villain ? (heatOf(s) >= 70 ? "Wanted" : "Villain") : h.exposed ? "Exposed" : "Active",
     reputation: Math.round(fame),
     affiliation: "Independent · Hyperton",
     avatarSeed: persona.name,
@@ -85,7 +92,7 @@ export function syncPlayerRecord(s: GameState): void {
     recognition: Math.round(Math.max(old?.recognition ?? 0, villain ? fame * 0.5 : fame)),
     historicalScore: Math.round(Math.max(old?.historicalScore ?? 0, fame * 0.8)),
     recentScore: old?.recentScore ?? 0,
-    threatLevel: villain ? Math.round(Math.max(old?.threatLevel ?? 0, fame)) : 5,
+    threatLevel: villain ? Math.round(Math.max(old?.threatLevel ?? 0, fame, heatOf(s) * 0.6)) : 5,
     successfulRescues: old?.successfulRescues ?? 0,
     crimeRecord: old?.crimeRecord ?? 0,
     activity: old?.activity ?? "New on the scene",
@@ -124,7 +131,7 @@ export function onMissionEnd(s: GameState, missionId: string, callId: string, wi
   const villain = h.persona.alignment === "Villain";
   if (wins > 0) recordPowerWatchActivity(s, PLAYER_HERO_ID, villain ? "villainy" : wins === 2 && danger >= 4 ? "defeat" : "rescue", 3 + danger * 2 + wins * 2);
   else recordPowerWatchActivity(s, PLAYER_HERO_ID, "publicity", 2);
-  if (villain) return "";
+  if (villain) return villainMissionEnd(s);
   let extra = "";
   const st = storyOf(s);
   if (st.teamUp > 0) {
@@ -161,6 +168,32 @@ export function onMissionEnd(s: GameState, missionId: string, callId: string, wi
   return extra;
 }
 
+/** A villain job finished: run down the Wraith's pact and queue the villain beats. */
+function villainMissionEnd(s: GameState): string {
+  const st = storyOf(s);
+  let extra = "";
+  if (st.pact > 0) {
+    setStory(s, { pact: st.pact - 1 });
+    extra = st.pact === 1 ? " The Wraith's shadows pull back from you. The pact is spent." : " Shadows cover your exit. The Wraith keeps its word.";
+  }
+  queueVillainBeats(s);
+  return extra;
+}
+
+function queueVillainBeats(s: GameState): void {
+  const h = s.hero;
+  if (!h?.persona || h.persona.alignment !== "Villain") return;
+  const heat = heatOf(s);
+  if (heat >= 80 && storyOf(s).seen.includes("leadtool_hunt")) queue(s, "sentinel_redeem");
+  if (heat >= 60) queue(s, "leadtool_hunt");
+  if (h.fame >= 30) queue(s, "wraith_offer");
+}
+
+/** Villains working under the Wraith's pact earn more and draw less heat. */
+export function pactActive(s: GameState): boolean {
+  return storyOf(s).pact > 0;
+}
+
 /** Odds bonus while Leadtool is tagging along. */
 export function teamUpBonus(s: GameState): number {
   return storyOf(s).teamUp > 0 ? 0.12 : 0;
@@ -168,6 +201,7 @@ export function teamUpBonus(s: GameState): number {
 
 /** Daily, after the weekly Power Watch update: keep the record fresh, report rank changes and queue reactions. */
 export function tickHeroStory(s: GameState, logs: string[]): void {
+  tickHeat(s);
   syncPlayerRecord(s);
   const h = s.hero;
   if (!h?.persona) return;
@@ -194,6 +228,7 @@ export function tickHeroStory(s: GameState, logs: string[]): void {
       }
     }
   }
+  if (h.persona.alignment === "Villain") { queueVillainBeats(s); return; }
   if (!isHero(s)) return;
   const best = storyOf(s).bestRank;
   if ((best !== null || h.fame >= 35) && h.level >= 2) queue(s, "wraith");
@@ -215,6 +250,30 @@ export function storyBeat(s: GameState): StoryBeatView | null {
     choices: [
       { id: "team", label: "Team up", hint: "Your next 3 calls: better odds, a lot more noise" },
       { id: "solo", label: "Fly solo", hint: "He'll get over it. Probably." },
+    ],
+  };
+  if (st.beat === "wraith_offer") return {
+    id: "wraith_offer", speaker: "The Wraith", speakerId: "the-wraith", alignment: "Villain", title: "An offer in the dark",
+    text: `Your reflection in the window doesn't move when you do. It smiles instead. "${name}. You have a talent for making this city nervous. I could make you untouchable. The shadows will hide your exits, the police will look the wrong way, and the money will be better. All I ask is that you remember who helped you."`,
+    choices: [
+      { id: "join", label: "Take the deal", hint: "Next 5 jobs: 30% more loot, half the heat" },
+      { id: "refuse", label: "Work alone", hint: "A little notoriety. The Wraith remembers." },
+    ],
+  };
+  if (st.beat === "leadtool_hunt") return {
+    id: "leadtool_hunt", speaker: "Leadtool", speakerId: "leadtool", alignment: "Hero", title: "Leadtool comes knocking",
+    text: `A knock on the rooftop door. Then the door is gone, because Leadtool kicked it in. "Knock knock! Who's there? A guy with a WANTED poster of you, ${name}. Nice mask. I'm legally obligated to say 'surrender'. I'm spiritually obligated to say 'please don't, this is way more fun'."`,
+    choices: [
+      { id: "fight", label: "Fight him", hint: "Win for notoriety. Lose and it hurts" },
+      { id: "run", label: "Run for it", hint: "Lose a little face, lose some heat" },
+    ],
+  };
+  if (st.beat === "sentinel_redeem") return {
+    id: "sentinel_redeem", speaker: "Sentinel", speakerId: "sentinel", alignment: "Hero", title: "Sentinel offers a hand",
+    text: `He doesn't break the door down. He just knocks, and waits. When you open it, Sentinel is standing in the rain with his hands empty. "${name}. I've seen people go further down this road than you, and I've seen what's at the end of it. It's not too late. Put the mask to better use. I'll make sure the police lose your file."`,
+    choices: [
+      { id: "accept", label: "Take his hand", hint: "Become a hero. Heat wiped, notoriety halved" },
+      { id: "refuse", label: "Shut the door", hint: "He'll be back. The heat won't go away." },
     ],
   };
   if (st.beat === "wraith") return {
@@ -267,6 +326,43 @@ export function runStory(s: GameState, parts: string[]): { message: string; fail
     else {
       addFame(s, 3);
       message = "\"Thank me by staying alive.\" He's gone before you can answer. You stand there a while, feeling taller. (+1 skill point)";
+    }
+  } else if (beat === "wraith_offer") {
+    if (choice === "join") {
+      setStory(s, { seen, beat: null, pact: 5 });
+      message = "\"Wise.\" The reflection steps back into the dark. For the next 5 jobs, the shadows work for you.";
+    } else {
+      setStory(s, { seen, beat: null });
+      addFame(s, 3);
+      message = "\"Pride. How charming.\" The window is just a window again. Word gets round that you turned down the Wraith.";
+    }
+  } else if (beat === "leadtool_hunt") {
+    if (choice === "fight") {
+      const odds = Math.min(0.85, 0.35 + perksOf(s).combat * 0.6 + (s.hero!.level ?? 1) * 0.03);
+      if (Math.random() < odds) {
+        addFame(s, 6);
+        s.hero = { ...s.hero!, heat: Math.min(100, heatOf(s) + 5) };
+        message = "You put Leadtool through a water tower. He climbs out, reattaches a finger and gives you a thumbs up. \"Ten out of ten. Same time next week?\"";
+      } else {
+        s.health = Math.max(5, s.health - 25);
+        s.hero = { ...s.hero!, heat: Math.max(0, heatOf(s) - 10) };
+        message = "He fights like a man who can't die, because he can't. You wake up zip-tied to a lamppost with a sticky note: \"Called the cops. Kidding. Be better. xo L\". Health −25.";
+      }
+    } else {
+      s.hero = { ...s.hero!, heat: Math.max(0, heatOf(s) - 8), fame: Math.max(0, s.hero!.fame - 3) };
+      message = "You go out the window. He shouts after you: \"RUDE! I brought snacks!\" Heat −8.";
+    }
+    setStory(s, { seen, beat: null });
+  } else if (beat === "sentinel_redeem") {
+    if (choice === "accept") {
+      const persona = s.hero!.persona!;
+      s.hero = { ...s.hero!, persona: { ...persona, alignment: "Hero" }, heat: 0, fame: Math.round(s.hero!.fame / 2) };
+      setStory(s, { seen, beat: null, pact: 0 });
+      message = `He nods once. By morning your file is gone. ${persona.name} is a hero now, and the scanner sounds different.`;
+    } else {
+      setStory(s, { seen, beat: null });
+      s.hero = { ...s.hero!, heat: Math.min(100, heatOf(s) + 5) };
+      message = "\"Then I'll see you again.\" He's gone. The rain keeps falling.";
     }
   } else return { message: "That moment has passed.", failed: true };
   syncPlayerRecord(s);

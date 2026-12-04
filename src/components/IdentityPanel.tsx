@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
-import { EyeOff, Shuffle, Trophy, UserCheck } from "lucide-react";
+import { EyeOff, Flame, Shuffle, Trophy, UserCheck } from "lucide-react";
 import { MASK_STYLES, SUIT_COLORS, TRIM_COLORS, heroNameIdeas, heroNameProblem, secrecyLabel } from "../helpers/heroSystem";
 import type { Suit } from "../helpers/heroSystem";
 import type { GameState } from "../helpers/gameEngine";
@@ -8,6 +8,7 @@ import { buildContacts } from "../helpers/relationships";
 import { SuitPortrait } from "./SuitPortrait";
 import { ContactPortrait } from "./NpcViews";
 import { playerStanding } from "../helpers/heroStory";
+import { heatLabel, heatOf } from "../helpers/villainPath";
 import styles from "./IdentityPanel.module.css";
 
 const swatch = (color: string): CSSProperties => ({ background: color });
@@ -107,10 +108,17 @@ export function IdentityPanel({ state, act }: { state: GameState; act: (id: stri
         </div>
       </div>
       <div className={styles.meters}>
-        <div><span className={styles.label}>FAME <b>{Math.round(h.fame)}</b></span><div className={styles.meter}><span style={{ width: `${h.fame}%` }} /></div></div>
+        <div><span className={styles.label}>{p.alignment === "Villain" ? "NOTORIETY" : "FAME"} <b>{Math.round(h.fame)}</b></span><div className={styles.meter}><span style={{ width: `${h.fame}%` }} /></div></div>
         <div><span className={styles.label}>PRESS ON YOUR TRAIL <b>{h.exposed ? "EXPOSED" : `${Math.round(h.exposure)}%`}</b></span><div className={`${styles.meter} ${styles.danger}`}><span style={{ width: `${h.exposure}%` }} /></div></div>
+        {p.alignment === "Villain" && (
+          <div>
+            <span className={styles.label}><span className={styles.heatTag}><Flame size={11} /> HEAT</span> <b>{heatOf(state)} · {heatLabel(heatOf(state)).label}</b></span>
+            <div className={`${styles.meter} ${styles.danger}`}><span style={{ width: `${heatOf(state)}%` }} /></div>
+            <button type="button" className={styles.layLow} disabled={state.location !== "home" || heatOf(state) <= 0} onClick={() => act("villain:laylow")}>Lie low at home · 3h · heat −12</button>
+          </div>
+        )}
       </div>
-      <p className={styles.hint}><Trophy size={12} /> Power Watch: {standing.published ? <b>#{standing.published} this week</b> : "unranked"}{standing.projected && standing.projected !== standing.published ? ` · on track for #${standing.projected} at the next weekly update` : !standing.projected ? " · answer more calls to make the top 10" : ""}{story?.teamUp ? ` · Leadtool is tagging along (${story.teamUp} call${story.teamUp === 1 ? "" : "s"} left)` : ""}{story?.wraithCall ? " · The Wraith is waiting on the night scanner" : ""}</p>
+      <p className={styles.hint}><Trophy size={12} /> Power Watch: {standing.published ? <b>#{standing.published} this week</b> : "unranked"}{standing.projected && standing.projected !== standing.published ? ` · on track for #${standing.projected} at the next weekly update` : !standing.projected ? " · answer more calls to make the top 10" : ""}{story?.teamUp ? ` · Leadtool is tagging along (${story.teamUp} call${story.teamUp === 1 ? "" : "s"} left)` : ""}{story?.wraithCall ? " · The Wraith is waiting on the night scanner" : ""}{story?.pact ? ` · under the Wraith's protection (${story.pact} job${story.pact === 1 ? "" : "s"} left)` : ""}</p>
       <p className={styles.hint}>{h.exposed ? "Everyone knows who you are now. There's no going back, only forward." : "Using your power where people can see raises suspicion. Training at home or the lab, the right techniques and a costume keep it down."}</p>
       {suspects.length > 0 && (
         <div className={styles.list}>
