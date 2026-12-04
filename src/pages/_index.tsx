@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ACTIVE_SLOT_KEY, SAVE_KEY, floats } from "../helpers/floats";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "../components/Helmet";
 import { History, Play } from "lucide-react";
@@ -9,7 +10,40 @@ import styles from "./_index.module.css";
 /** Hyperton title screen: only the two ways to start or resume a life. */
 export default function TitlePage() {
   const navigate = useNavigate();
-  const [saved] = useState(hasSave);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  /**
+   * Before a life starts or resumes, ask: sign in with Floats ID (cloud save) or play as a guest.
+   * Already signed in (here, in the launcher or in another Floats game) skips the question.
+   */
+  const start = async (intent: "new" | "continue") => {
+    if (busy) return;
+    setNote("");
+    setBusy(true);
+    const sdk = floats();
+    const choice = sdk
+      ? await sdk.ask(intent === "new"
+        ? { title: "Before your new life begins", message: "Sign in with your Floats ID to keep this life saved in the cloud and earn achievements, or play as a guest and keep it on this device only.", guestLabel: "Start as a guest" }
+        : { title: "Continue your life", message: "Sign in to open the lives saved to your Floats ID on any device, or continue as a guest with the life saved on this device.", guestLabel: "Continue as a guest" })
+      : "guest";
+    setBusy(false);
+    if (choice === "cancel") return;
+    if (choice === "signed-in") {
+      if (intent === "new") {
+        localStorage.setItem(ACTIVE_SLOT_KEY, crypto.randomUUID());
+        navigate("/looks?new=1");
+      } else navigate("/floats-id");
+      return;
+    }
+    // Guest
+    if (intent === "new") {
+      localStorage.removeItem(ACTIVE_SLOT_KEY);
+      navigate("/looks?new=1");
+    } else if (hasLocalLife()) {
+      navigate("/game");
+    } else setNote("There is no life saved on this device yet. Begin a new life, or sign in to open one from the cloud.");
+  };
   const [light] = useState(() => {
     try { return localStorage.getItem("hyperton-theme") === "light"; } catch { return false; }
   });
@@ -31,21 +65,23 @@ export default function TitlePage() {
         <p className={styles.sub}>The city of heroes and villains. Your life starts on the morning train.</p>
       </div>
       <div className={styles.actions}>
-        <Button size="lg" className={styles.wide} onClick={() => navigate("/floats-id?intent=new")}>
+        <Button size="lg" className={styles.wide} onClick={() => void start("new")} disabled={busy}>
           <Play size={18} /> Begin a new life
         </Button>
-        <Button size="lg" variant="outline" className={styles.wide} onClick={() => navigate("/floats-id?intent=continue")}>
+        <Button size="lg" variant="outline" className={styles.wide} onClick={() => void start("continue")} disabled={busy}>
           <History size={16} /> Continue saved life
         </Button>
+        {note && <p className={styles.note} role="status">{note}</p>}
       </div>
     </div>
   );
 }
 
-/** True when this browser holds a saved life (the local autosave or a Floats cloud slot marker). */
-function hasSave(): boolean {
+/** True when this browser holds a playable life. */
+function hasLocalLife(): boolean {
   try {
-    return Boolean(localStorage.getItem("super-city-save") || localStorage.getItem("floats-active-save-slot"));
+    const v = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    return Boolean(v?.state?.lore);
   } catch {
     return false;
   }

@@ -47,6 +47,7 @@ import {
 import styles from "./game.module.css";
 import { toast } from "../helpers/toast";
 import { getFloatsClient } from "../helpers/floatsClient";
+import { ACTIVE_SLOT_KEY, achievementProgress, floats, saveMeta } from "../helpers/floats";
 import { Glyph, IconText } from "../components/Glyph";
 
 const SAVE_KEY = "super-city-save";
@@ -138,38 +139,46 @@ function GameScreen() {
     }
   }, [snap]);
 
-  // When a life was opened from Floats ID, mirror each autosave into that specific cloud slot.
+  // Floats ID: while signed in, mirror the autosave into this life's cloud slot (a moment after
+  // the last change, so a burst of actions is one upload) and report achievement progress.
+  const [floatsUser, setFloatsUser] = useState(() => floats()?.user ?? null);
+  useEffect(() => {
+    const sdk = floats();
+    if (!sdk) return;
+    return sdk.onAuth((user) => {
+      // Signing in mid-life saves this life to the account from now on.
+      if (user && !localStorage.getItem(ACTIVE_SLOT_KEY) && snapRef.current) {
+        localStorage.setItem(ACTIVE_SLOT_KEY, crypto.randomUUID());
+        toast.success("This life now saves to your Floats ID.");
+      }
+      setFloatsUser(user);
+    });
+  }, []);
+
   useEffect(() => {
     if (!snap) return;
-    let cancelled = false;
-    const sync = async () => {
+    const timer = window.setTimeout(async () => {
+      // The first time achievements run on a device, credit earlier progress quietly instead of a toast burst.
+      floats()?.achievements.update(achievementProgress(snap.state), { silent: !localStorage.getItem("floats.achievements.hyperton") });
+      const slotId = localStorage.getItem(ACTIVE_SLOT_KEY);
+      const user = floats()?.user;
+      if (!slotId || !user) return;
       try {
-        const slotId = localStorage.getItem("floats-active-save-slot");
-        if (!slotId) return;
         const sb = await getFloatsClient();
-        const { data } = await sb.auth.getSession();
-        const user = data.session?.user;
-        if (!user || cancelled) return;
         const { error } = await sb.from("hyperton_saves").upsert({
           id: slotId,
           user_id: user.id,
           save_data: snap,
-          meta: {
-            characterName: snap.state.name,
-            money: snap.state.money,
-            level: snap.state.level,
-            appearance: snap.state.appearance,
-          },
+          meta: saveMeta(snap),
           updated_at: new Date().toISOString(),
         }, { onConflict: "id" });
         if (error) console.error("Floats cloud save failed:", error.message);
       } catch (error) {
         console.error("Floats cloud sync unavailable:", error);
       }
-    };
-    void sync();
-    return () => { cancelled = true; };
-  }, [snap]);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [snap, floatsUser]);
 
   if (!snap) return null;
   const s: GameState = snap.state;
@@ -350,7 +359,7 @@ function GameScreen() {
       setTimeout(() => setConfirmNew(false), 4000);
       return;
     }
-    localStorage.removeItem("floats-active-save-slot");
+    localStorage.removeItem(ACTIVE_SLOT_KEY);
     navigate("/");
   };
 
@@ -580,7 +589,7 @@ function GameScreen() {
                 {confirmQuit ? <div className={styles.careerConfirm}><strong>Resign from {s.employment.title}?</strong><p>This ends your current employment. Your work record and workplace relationships will be kept, but you will no longer earn this salary or attend shifts.</p><div className={styles.careerActions}><Button size="sm" variant="outline" onClick={() => setConfirmQuit(false)}>Keep job</Button><Button size="sm" onClick={() => { const cur=snapRef.current; if(!cur)return; const state=resignFromJob(cur.state); const next={...cur,state,entries:[...cur.entries,`You resign from ${s.employment!.title} at ${s.employment!.employer}. Your employment record has been archived.`].slice(-100)}; snapRef.current=next; setSnap(next); setConfirmQuit(false); setCareerPerson(null); }}>Confirm resignation</Button></div></div> : <Button variant="outline" onClick={() => setConfirmQuit(true)}>Quit Job</Button>}
               </>}
             </div>}
-            {menuPage === "Settings" && <div className={styles.menuSection}><p className={styles.menuHint}>Choose the game palette.</p><Button variant="outline" onClick={() => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("hyperton-theme", next); } catch {} }}>{theme === "dark" ? <><Glyph e="☀️" /> Switch to light mode</> : <><Glyph e="🌙" /> Switch to dark mode</>}</Button><Button onClick={() => setView("scene")}>Return to game</Button></div>}
+            {menuPage === "Settings" && <div className={styles.menuSection}><p className={styles.menuHint}>Choose the game palette.</p><Button variant="outline" onClick={() => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("hyperton-theme", next); } catch {} }}>{theme === "dark" ? <><Glyph e="☀️" /> Switch to light mode</> : <><Glyph e="🌙" /> Switch to dark mode</>}</Button><p className={styles.menuHint}>{floatsUser ? `Floats ID: signed in as ${floats()?.displayName()}. This life saves to the cloud as you play, and your achievements show in the Floats launcher.` : "Floats ID: you're playing as a guest, so this life is saved on this device only. Sign in to save it to the cloud and earn achievements."}</p><Button variant="outline" onClick={() => void floats()?.openAccount()} disabled={!floats()}>{floatsUser ? "Floats account & achievements" : "Sign in with Floats ID"}</Button><Button onClick={() => setView("scene")}>Return to game</Button></div>}
             {menuPage === "Character stats" && <><section className={styles.stats}>{stats.filter((st) => st.label !== "Fitness").map((st) => <div key={st.label} className={styles.statCard}><div className={styles.statLabel}><Glyph e={st.icon} /> {st.label}</div><div className={styles.statValue}>{st.value}</div><div className={styles.meter}><div style={{ width: `${clampPct(st.meter)}%`, background: st.color }} /></div></div>)}</section><div className={styles.menuSection}><h3>LOOKS</h3><div className={styles.meter}><div style={{ width: `${clampPct(s.looks)}%` }} /></div><p>{Math.round(s.looks)}/100 · Slow-changing. Salon & Spa visits maintain and improve appearance.</p><h3>SKILLS · MAX LEVEL 6</h3>{SKILL_KEYS.map((key) => { const skill = s.skills[key]; const goal = skillXpToNext(skill.level); return <div className={styles.inventoryItem} key={key}><span><Glyph e={SKILL_INFO[key].emoji} /></span><div><strong>{SKILL_INFO[key].name} · Level {skill.level}/6</strong><small>{skill.level >= 6 ? "Maximum level reached" : `${skill.xp}/${goal} XP to next level`}</small><div className={styles.meter}><div style={{ width: `${skill.level >= 6 ? 100 : clampPct(skill.xp / goal * 100)}%` }} /></div></div></div>; })}</div></>}
             {menuPage === "Save & game" && <div className={styles.menuSection}><Button onClick={save}>Save game</Button><Button variant="outline" onClick={load}>Load game</Button><Button variant="outline" onClick={newLife}>{confirmNew ? "Tap again to confirm new life" : "Start a new life"}</Button></div>}
           </> : <>
@@ -596,7 +605,7 @@ function GameScreen() {
                 { name: "Entrepreneur", emoji: "🏢", hint: `${s.businesses?.length || 0} owned compan${s.businesses?.length === 1 ? "y" : "ies"}` },
                 { name: "Qualifications & training", emoji: "🎓", hint: "Courses, skills and formal credentials" },
                 { name: "Character stats", emoji: "📊", hint: "Health, energy, happiness and more" },
-                { name: "Settings", emoji: "⚙️", hint: `${theme === "dark" ? "Dark" : "Light"} mode` },
+                { name: "Settings", emoji: "⚙️", hint: `${theme === "dark" ? "Dark" : "Light"} mode · ${floatsUser ? "Cloud save on" : "Guest"}` },
                 { name: "Save & game", emoji: "💾", hint: "Save, load or start a new life" },
               ].map((item) => <button key={item.name} className={styles.menuListItem} onClick={() => setMenuPage(item.name)}><span className={styles.menuListEmoji}><Glyph e={item.emoji} /></span><span className={styles.menuListText}><strong>{item.name}</strong><small>{item.hint}</small></span><span className={styles.menuArrow}>›</span></button>)}
             </div>

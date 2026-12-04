@@ -1052,6 +1052,26 @@ function scam(s: GameState, id: string): string {
   }
 }
 
+/**
+ * Energy an action takes on top of the natural drain while time passes. Only real physical or mental effort
+ * costs energy. Eating, resting, waiting, talking, shopping, paperwork and decisions are free: they must
+ * never leave a tired player unable to eat or answer a job offer.
+ */
+const ACTION_ENERGY: Record<string, number> = {
+  // effort
+  gig: 10, exercise: 10, investigate: 8, freelance: 3, chat: 3, tour: 3, learncoding: 3, course: 1, lesson: 1,
+  perform: 1, project: 1, cook: 1,
+  // free
+  rest: 0, sleep: 0, relax: 0, youtube: 0, wait: 0, clock: 0, news: 0, item: 0, delivery: 0, restaurant: 0, buy: 0,
+  bank: 0, mobilebank: 0, hospital: 0, career: 0, work: 0, workevent: 0, talk: 0, call: 0, social: 0,
+  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0,
+};
+export function actionEnergyCost(type: string, detail = ""): number {
+  if (type === "practice") return detail === "fighting" ? 8 : 3;
+  if (type === "social") return detail === "help" || detail === "practice" ? 2 : 0;
+  return ACTION_ENERGY[type] ?? 1;
+}
+
 export function performAction(prev: GameState, newsIndexPrev: number, actionId: string): StepResult {
   if (prev.dead) return { state: prev, newsIndex: newsIndexPrev, logs: ["This life has ended. Start a new life to continue playing."] };
   const s: GameState = { ...prev, dailyActivities: [...prev.dailyActivities], inventory: [...prev.inventory], friends: [...prev.friends], conditions: prev.conditions.map((c) => ({ ...c, remediesTried: [...c.remediesTried] })), medicalHistory: [...prev.medicalHistory], exposure: { ...prev.exposure }, passOuts: [...prev.passOuts], notices: [...prev.notices] };
@@ -1082,8 +1102,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (dailyOnly.includes(dailyKey) && s.dailyActivities.includes(dailyKey)) {
     return { state: s, newsIndex, logs: [`You've already done this activity today. Come back tomorrow.`] };
   }
-  const energyCosts: Record<string, number> = { rest: 0, relax: 2, cook: 1, news: 0, gig: 10, freelance: 3, work: 0, workevent: 0, chat: 3, exercise: 10, tour: 3, investigate: 8, buy: 1, bank: 1, mobilebank: 0, hospital: 0, career: 0, learncoding: 3, youtube: 1, talk: 1, call: 0, practice: a === "fighting" ? 8 : 3 };
-  const baseEnergyCost = energyCosts[type] ?? 1;
+  const baseEnergyCost = actionEnergyCost(type, a);
   const energyCost = Math.round(Math.ceil(baseEnergyCost * energyMultiplier(s)) * ageEnergyMultiplier(s.age));
   if (type !== "sleep" && s.energy < energyCost) {
     return { state: s, newsIndex, logs: [`This activity needs ${energyCost} energy, but you only have ${Math.floor(s.energy)}. Rest, sleep, or eat something to recover.`] };
