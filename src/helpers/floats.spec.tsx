@@ -32,9 +32,9 @@ describe("Floats achievements for Hyperton", () => {
   it("adds cash and savings, counts shifts across jobs and reads powers and days", () => {
     const base = life().state;
     const job = { shiftsCompleted: 3, promotions: 1 } as any;
-    const s = { ...base, money: 4000, savings: 1500, employment: job, employmentHistory: [{ shiftsCompleted: 2, promotions: 0 } as any], powers: true, day: 31 };
+    const s = { ...base, lore: { ...base.lore, money: 500 }, money: 4000, savings: 1500, employment: job, employmentHistory: [{ shiftsCompleted: 2, promotions: 0 } as any], powers: true, day: 31 };
     const p = achievementProgress(s);
-    expect(p.stacked).toBe(5500);
+    expect(p.stacked).toBe(5000);
     expect(p.clock_in).toBe(5);
     expect(p.moving_up).toBe(1);
     expect(p.awakened).toBe(1);
