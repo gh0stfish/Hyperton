@@ -1,5 +1,5 @@
 import { ChevronLeft, Flame, Radio, ShieldAlert, Skull, Star } from "lucide-react";
-import { MAX_MISSIONS_PER_DAY, isNight, missionDef, scannerCalls } from "../helpers/missions";
+import { MAX_MISSIONS_PER_DAY, canPatrol, heroLevel, isNight, missionDef, scannerCalls } from "../helpers/missions";
 import type { GameState } from "../helpers/gameEngine";
 import { placeName } from "../helpers/gameEngine";
 import { heatLabel, heatOf, isVillain } from "../helpers/villainPath";
@@ -17,7 +17,8 @@ interface Props {
 export function ScannerApp({ state, respond, onHome }: Props) {
   const calls = scannerCalls(state);
   const h = state.hero;
-  const powered = !!(state.powers && h?.power);
+  const powered = canPatrol(state);
+  const level = heroLevel(state);
   const patrol = h?.patrol;
   const today = patrol?.today.day === state.day ? patrol.today.count : 0;
   const onCall = !!patrol?.mission && !patrol.mission.done;
@@ -40,7 +41,7 @@ export function ScannerApp({ state, respond, onHome }: Props) {
             <span>{today}/{MAX_MISSIONS_PER_DAY} {villain ? "jobs" : "calls"} today · {patrol?.done ?? 0} {villain ? "pulled" : "answered"}{villain ? "" : ` · ${patrol?.saves ?? 0} saves`}</span>
           </>
         ) : (
-          <span>Listening in. Leave it to Sentinel and the police, unless you've got something they don't.</span>
+          <span>Listening in. Leave it to Sentinel and the police, unless you've got something they don't: a power, combat gear, or serious training.</span>
         )}
       </div>
       <div className={styles.body}>
@@ -48,13 +49,13 @@ export function ScannerApp({ state, respond, onHome }: Props) {
         {calls.length === 0 && <p className={styles.empty}>{villain ? "No tips right now. Even crime takes a break." : "Static. Nothing on the scanner right now. Check back in a bit."}</p>}
         {calls.map((c) => {
           const def = missionDef(c.missionId)!;
-          const locked = powered && h && def.minLevel > h.level + 1 ? `Power level ${def.minLevel - 1}+` : null;
+          const locked = powered && def.minLevel > level + 1 && !c.id.includes("-pw-") ? `${state.powers ? "Power" : "Street"} level ${def.minLevel - 1}+` : null;
           return (
             <article key={c.id} className={styles.call}>
               <span className={styles.icon}><Glyph e={def.icon} size={20} /></span>
               <div className={styles.text}>
                 <span className={styles.code}>{placeName(c.place).toUpperCase()} · {"★".repeat(def.danger)}{"☆".repeat(5 - def.danger)}</span>
-                <strong>{def.title}</strong>
+                <strong>{c.id.includes("-pw-") ? "POWER WATCH ASSIGNMENT · " : ""}{def.title}</strong>
                 <small>{def.dispatch}</small>
               </div>
               {powered && (

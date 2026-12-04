@@ -52,7 +52,8 @@ describe("villain path", () => {
     s.hero = { ...s.hero!, heat: 90 };
     const res = finishJob(s, VILLAIN_JOBS[0], 0, () => 0.5, false);
     expect(res.summary).toContain("BUSTED");
-    expect(s.money).toBeLessThan(1000);
+    // No instant fine any more: the arrest goes through the law system instead (see brief.spec).
+    expect(s.money).toBe(1000);
     expect(heatOf(s)).toBe(35);
   });
 

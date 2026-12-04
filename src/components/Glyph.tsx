@@ -1,7 +1,7 @@
 import { Fragment, memo } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  NotebookPen, Volume2, ZoomIn, Film, CreditCard,
+  NotebookPen, Volume2, ZoomIn, Film, CreditCard, Anchor, Bot, Pickaxe, Radar,
   CloudSun, Cloud, CloudLightning, Sunrise, Lamp, Vote,
   Gem, Skull, Tv,
   TramFront, Activity, Angry, ArrowLeft, ArrowRight, ArrowUpRight, Power, Timer, Play, Watch, Hourglass, AlarmClock, Annoyed, Armchair, Backpack, Ban, Banknote, Bath, Bed, Beef, BicepsFlexed, Bike, Bone, Book, BookOpen,
@@ -38,6 +38,7 @@ const C = {
 } as const;
 
 const MAP: Record<string, [LucideIcon, string]> = {
+  "🚁": [Radar, C.tech], "🪝": [Anchor, C.tech], "🦺": [ShieldHalf, C.tech], "🫥": [EyeOff, C.tech], "🦾": [Bot, C.tech], "👊": [Swords, C.bad], "⛏": [Pickaxe, C.neutral], "👕": [Shirt, C.neutral],
   "🫂": [HandHeart, C.love], "🚋": [TramFront, C.bad],
   "🩸": [Droplet, C.bad], "📢": [Megaphone, C.mood], "🚲": [Bike, C.tech], "🐶": [Dog, C.food], "🤐": [MessageCircleOff, C.neutral], "📣": [Megaphone, C.bad], "😨": [Frown, C.sad], "🔍": [Search, C.tech], "🕺": [PartyPopper, C.culture], "🙅": [Ban, C.bad], "🍲": [Soup, C.food], "👛": [Wallet, C.money], "👂": [Ear, C.culture], "🏀": [Volleyball, C.food], "👉": [Pointer, C.neutral], "✊": [Grab, C.bad], "📦": [Package, C.food], "🏧": [Landmark, C.money], "🚶": [Footprints, C.neutral], "💰": [Banknote, C.money], "🍪": [Cookie, C.food], "🧒": [Baby, C.love], "📇": [Contact, C.tech], "😈": [Angry, C.bad], "♟": [Crown, C.culture], "🧯": [FireExtinguisher, C.bad], "😮": [Wind, C.sad], "🔦": [Flashlight, C.mood], "🐛": [Bug, C.nature],
   "←": [ArrowLeft, C.neutral], "→": [ArrowRight, C.neutral], "↗": [ArrowUpRight, C.neutral], "⏻": [Power, C.neutral], "⏱": [Timer, C.neutral], "▶": [Play, C.bad], "⌚": [Watch, C.tech], "⏳": [Hourglass, C.mood], "⏰": [AlarmClock, C.bad],

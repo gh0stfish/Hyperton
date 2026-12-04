@@ -22,9 +22,18 @@ const IDEAS = [
   "Fancy a bigger place? Move house from your apartment, or Menu, Properties & housing.",
   "Skills level faster when you're young and rested. Don't grind on an empty stomach.",
   "Save files live in Menu, Save & game. Back your life up before you do something brave.",
+  "No powers? Neither has half the hero business. The Iron Lotus Dojo and a good gadget go a long way.",
+  "Power Watch HQ registers heroes. Licence, paid assignments, a nice badge. Fail the test and they make you wait five days.",
+  "Gear breaks. Bring it to the Maker Workshop. And the scrapyard is where lost things go to be found.",
 ];
 
 export function leadtoolHint(s: GameState): Hint {
+  const custody = s.law?.custody;
+  if (custody?.stage === "held") return { tone: "urgent", text: `You're in a cell, charged with ${custody.charge.name}. Get a lawyer if you can afford one. Pleading guilty gets you less time; fighting it gets you a chance.${custody.charge.framed ? " And you didn't do it, so prove it." : ""}` };
+  if (custody?.stage === "prison") return { tone: "nudge", text: `Keep your head down: eat in the mess hall, work the laundry, sleep. Release is day ${custody.releaseDay}. Or... no. I didn't say anything about tunnels.` };
+  if (custody?.stage === "fugitive") return { tone: "urgent", text: "You're on the run. Every day out here is a day they might catch you. The Police Station takes walk-ins, if you're tired of looking over your shoulder." };
+  if (s.law?.summons) return { tone: "urgent", text: `The police want a word about ${s.law.summons.charge.name}. Go to the station within two days or they come to you.${s.law.summons.charge.framed ? " Bring someone who'll vouch for you." : ""}` };
+  if (s.powerOrigin?.offer && !s.powerOrigin.offer.accepted) return { tone: "nudge", text: "The grey suit lady. Look, I'm not your dad. But 'a few don't come out' is a lot of people not coming out." };
   if (s.hospitalUntil > 0) return { tone: "urgent", text: "Stay put and let the doctors work. The city will still be broken when you get out." };
   if (s.health < 30) return { tone: "urgent", text: "You look awful, kid. Hospital, now, or at least painkillers from the Corner Shop." };
   if (s.hunger < 25) return { tone: "urgent", text: s.groceries > 0 ? "Eat something. You've got groceries at home: cook." : "Eat something. The Community Restaurant is cheap and the Corner Shop sells groceries." };

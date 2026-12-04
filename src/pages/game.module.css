@@ -1131,3 +1131,17 @@ button.pill:active {
     padding: 14px;
   }
 }
+
+/* City map districts */
+.district + .district {
+  margin-top: 16px;
+}
+
+.districtName {
+  margin: 0 0 8px;
+  font-family: var(--font-family-display);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}

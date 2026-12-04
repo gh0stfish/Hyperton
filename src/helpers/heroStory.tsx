@@ -16,6 +16,8 @@ import { publishNewsArticle } from "./newsSystem";
 import { PLAYER_HERO_ID, projectedPosition, recordPowerWatchActivity } from "./powerWatchSystem";
 import { POWERS, addFame, perksOf } from "./heroSystem";
 import { heatOf, tickHeat } from "./villainPath";
+import { gearItems } from "./gear";
+import { BALANCE } from "./balance";
 
 export type StoryBeatId = "leadtool" | "wraith" | "sentinel" | "wraith_offer" | "leadtool_hunt" | "sentinel_redeem";
 
@@ -63,15 +65,28 @@ function setStory(s: GameState, patch: Partial<HeroStory>): void {
   if (!s.hero) return;
   s.hero = { ...s.hero, story: { ...storyOf(s), ...patch } };
 }
-const isHero = (s: GameState) => !!(s.powers && s.hero?.power && s.hero.persona && s.hero.persona.alignment === "Hero");
+const isHero = (s: GameState) => s.hero?.persona?.alignment === "Hero";
 
 /** Keep the persona's Power Watch record in step with the hero state. Removes it when there's no persona. */
 export function syncPlayerRecord(s: GameState): void {
   const h = s.hero;
-  const persona = s.powers && h?.power ? h.persona : null;
+  const persona = h?.persona ?? null;
   const idx = s.heroes.findIndex((x) => x.id === PLAYER_HERO_ID);
-  if (!persona || !h?.power) {
-    if (idx >= 0) s.heroes = s.heroes.filter((x) => x.id !== PLAYER_HERO_ID);
+  const crimeRep = s.crime?.rep ?? 0;
+  const infamous = crimeRep >= BALANCE.crime.tiers[3].min;
+  if (!persona || !h) {
+    // No mask, but notorious enough that Power Watch tracks you under your own name.
+    if (infamous) {
+      const old = idx >= 0 ? s.heroes[idx] : undefined;
+      const record: HeroRecord = {
+        id: PLAYER_HERO_ID, name: s.name, powers: s.powers && h?.power ? [POWERS[h.power].name] : ["Criminal network"], secretIdentity: s.name, identityPublic: true,
+        status: "Wanted", reputation: crimeRep, affiliation: s.crime?.org ? s.crime.org.name : "Independent", avatarSeed: s.name,
+        history: old?.history?.length ? old.history : [{ day: s.day, text: "Flagged by Power Watch as a person of interest in organised crime." }],
+        alignment: "Villain", recognition: Math.round(crimeRep * 0.6), historicalScore: Math.round(Math.max(old?.historicalScore ?? 0, crimeRep * 0.8)), recentScore: old?.recentScore ?? 0,
+        threatLevel: crimeRep, successfulRescues: 0, crimeRecord: s.crime?.committed ?? 0, activity: s.law?.custody?.stage === "prison" ? "Serving a sentence at Blackwater" : "Operating in Hyperton",
+      };
+      s.heroes = idx >= 0 ? s.heroes.map((x, i) => (i === idx ? record : x)) : [...s.heroes, record];
+    } else if (idx >= 0) s.heroes = s.heroes.filter((x) => x.id !== PLAYER_HERO_ID);
     return;
   }
   const villain = persona.alignment === "Villain";
@@ -80,19 +95,19 @@ export function syncPlayerRecord(s: GameState): void {
   const record: HeroRecord = {
     id: PLAYER_HERO_ID,
     name: persona.name,
-    powers: [POWERS[h.power].name],
+    powers: h.power && s.powers ? [POWERS[h.power].name] : gearItems(s).length ? [...new Set(gearItems(s).map((g) => g.name))].slice(0, 2) : ["Peak human training"],
     secretIdentity: s.name,
     identityPublic: h.exposed,
-    status: villain ? (heatOf(s) >= 70 ? "Wanted" : "Villain") : h.exposed ? "Exposed" : "Active",
+    status: villain ? (heatOf(s) >= 70 || infamous ? "Wanted" : "Villain") : s.registry?.status === "registered" ? "Registered" : h.exposed ? "Exposed" : "Active",
     reputation: Math.round(fame),
-    affiliation: "Independent · Hyperton",
+    affiliation: villain ? (s.crime?.org?.name ?? "Independent · Hyperton") : s.registry?.status === "registered" ? `Power Watch · Licence ${s.registry.licenseNo}` : s.registry?.status === "revoked" ? "Unlicensed · licence revoked" : "Vigilante · unregistered",
     avatarSeed: persona.name,
     history: old?.history?.length ? old.history : [{ day: persona.createdDay, text: villain ? "A new masked figure starts making trouble." : "A new masked figure starts answering police calls." }],
     alignment: villain ? "Villain" : "Hero",
-    recognition: Math.round(Math.max(old?.recognition ?? 0, villain ? fame * 0.5 : fame)),
+    recognition: Math.round(Math.max(old?.recognition ?? 0, villain ? fame * 0.5 : fame + (s.registry?.status === "registered" ? 10 : 0))),
     historicalScore: Math.round(Math.max(old?.historicalScore ?? 0, fame * 0.8)),
     recentScore: old?.recentScore ?? 0,
-    threatLevel: villain ? Math.round(Math.max(old?.threatLevel ?? 0, fame, heatOf(s) * 0.6)) : 5,
+    threatLevel: villain ? Math.round(Math.max(old?.threatLevel ?? 0, fame, heatOf(s) * 0.6, crimeRep)) : 5,
     successfulRescues: old?.successfulRescues ?? 0,
     crimeRecord: old?.crimeRecord ?? 0,
     activity: old?.activity ?? "New on the scene",

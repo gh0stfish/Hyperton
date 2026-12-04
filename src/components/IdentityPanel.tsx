@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { EyeOff, Flame, Shuffle, Trophy, UserCheck } from "lucide-react";
-import { MASK_STYLES, SUIT_COLORS, TRIM_COLORS, heroNameIdeas, heroNameProblem, secrecyLabel } from "../helpers/heroSystem";
+import { MASK_STYLES, SUIT_COLORS, TRIM_COLORS, edgeOf, heroNameIdeas, heroNameProblem, secrecyLabel } from "../helpers/heroSystem";
 import type { Suit } from "../helpers/heroSystem";
 import type { GameState } from "../helpers/gameEngine";
 import { buildContacts } from "../helpers/relationships";
@@ -89,8 +89,8 @@ export function IdentityPanel({ state, act }: { state: GameState; act: (id: stri
   const people = useMemo(() => {
     try { const c = buildContacts(state); return new Map([...c.family, ...c.friends, ...c.work, ...c.locals].map((x) => [x.key, x])); } catch { return new Map(); }
   }, [state]);
-  if (!state.powers || !h?.power) return null;
-  if (!h.persona) return <IdentityCreator state={state} act={act} />;
+  if (!(state.powers && h?.power) && !edgeOf(state) && !h?.persona) return null;
+  if (!h?.persona) return <IdentityCreator state={state} act={act} />;
   const p = h.persona;
   const secrecy = secrecyLabel(h);
   const suspects = Object.entries(h.suspicion).filter(([k, v]) => v >= 15 && !h.knows.includes(k)).sort((a, b) => b[1] - a[1]).slice(0, 4);

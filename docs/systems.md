@@ -122,13 +122,43 @@ notebook-paper backdrop. Each NPC's expression follows their current P.U.L.S.E m
   first. If they get close, they confront you, and you can lie, deflect or tell them.
 - **Exposure:** the press. At 100 you are unmasked.
 
-## Becoming a hero or villain (`heroPath.tsx`)
+## Life paths (`heroPath.tsx`)
 
-A five-step guide: get powers, choose a power, pick a side, make your name, then climb Power Watch.
-It shows as a one-line strip at the top of the main screen (which can be hidden) and in full under
-Menu, Hero or villain. Each step has a button that takes you there. Powers are guaranteed by the Aether
-trial at the Research Lab: three sessions on three days, between 8 AM and 3 PM, each paying $40. The
-old long shots (a lucky lab tour, a dodgy serum) still work.
+Hyperton supports six life paths, and none of them is forced: powered hero, unpowered hero, tech hero,
+vigilante, villain or criminal, or an ordinary civilian. Getting a power never makes you a hero by itself.
+The guide (strip at the top of the main screen, full view under Menu, Hero or villain) shows the next step
+for the path you are on: find an edge (a power, gear or training), choose the power if you have one, pick a
+side, make your name, then optionally register with Power Watch (hero) or build an underworld name
+(villain), and climb the rankings. Each step has buttons that take you to the right place.
+
+## Getting a power (`origins.tsx`)
+
+Powers are rare, one per character, and never mutate. Development means better control through practice
+(the existing XP and skill tree).
+
+- **Science experiment:** paid Aether studies at the Research Lab (8 AM to 3 PM, once a day). A course
+  is several sessions; the last one rolls for a power. Most volunteers feel nothing. Courses have a cooldown
+  and a lifetime limit. Side effects are possible.
+- **Government experiment:** a rare, contextual offer that only comes when you are desperate (deep debt,
+  serious illness or very low health). You can accept, decline or ask questions. Accepting opens the
+  restricted government facility for one appointment. The outcome can be a stable power, an unstable one
+  (higher strain), harm, or death.
+- **Long shots:** the lab tour, investigating the anomaly, the pawn shop serum and the lab spill event.
+- **Training** (dojo) never grants a power. It makes you a "trained" hero once fighting and fitness are high.
+- **Technology** (`gear.tsx`) is equipment, not biology: scanner, drone, grapple, armour, stunner, cloak,
+  lock-pick kit and a rare exo-frame. Buy it at the Tech Hub, from the pawn shop back room, or build it
+  at the Workshop from salvage found at the Scrapyard. Gear wears down on failed missions and can be lost,
+  stolen in a burglary, or confiscated on arrest (illicit gear only), and lost gear can be recovered.
+
+## Power Watch registration (`registration.tsx`)
+
+Apply in person at Power Watch HQ (Downtown). You need to be 18, have a Hero persona, no convictions, and
+not be under investigation. The test is an assessment (strength, intelligence, fighting, endurance, speed,
+discipline, experience, power or tech) plus three practical challenges. A power adds options but never
+guarantees a pass; unpowered applicants face a higher pass mark but can pass. A fail means a **5-day**
+retake wait. Registered heroes get a licence, a "Registered" status in the Power Watch rankings, and a
+paid official assignment each day. The licence is revoked after **5** critical mission failures, or if
+you are identified committing a crime or arrested. There is no appeal; you can keep working as a vigilante.
 
 ## Patrols, missions and the story (`missions.tsx`, `heroStory.tsx`, `villainPath.tsx`)
 
@@ -137,7 +167,38 @@ old long shots (a lucky lab tour, a dodgy serum) still work.
 - **Power Watch:** the player is ranked alongside the city's capes. Rising through the ranks triggers story
   beats with Leadtool, the Wraith and Sentinel.
 - **Villain path:** jobs instead of rescues. Loot comes with **heat**: at 70 you are Wanted, and a botched
-  job at high heat gets you busted. Laying low at home cools it.
+  job at high heat gets you arrested (see Law). Laying low at home cools it.
+- **Unpowered heroes** can patrol with combat gear or serious training; the "power" option uses gear.
+
+## Crime (`crime.tsx`)
+
+The Crime menu lists every crime, but each one happens at a real place, at a time, costs energy and uses
+skills. Categories: financial, violent, organised, cyber and supervillain (needs a power or gear).
+
+- **Criminal reputation** is separate from public reputation, fame and villain heat. Tiers: Nobody, Street
+  Criminal, Notorious, Infamous, Most Wanted. It fades after a few quiet days.
+- **Wanted** is police attention on your real name. High enough and detectives start an investigation.
+- **Organisations:** with enough reputation, found one at the Underworld Hideout. It gets a physical HQ,
+  members with roles (muscle, hacker, lookout, driver) and loyalty, territory, influence and a rival
+  crew that hits back.
+
+## Law (`law.tsx`)
+
+The police station, the courthouse and the prison are real places.
+
+- **Arrest:** caught red-handed, busted on a villain job, or ignoring a summons. You are held at the
+  station, illicit gear is confiscated, and a registered hero loses the licence.
+- **Investigations and framing:** a summons asks you to answer questions (cooperate, get a lawyer, stay
+  silent). Anyone can be framed now and then; an alibi, a lawyer and clearing your name help.
+- **Court:** the next morning at 9. Plead guilty for a lighter sentence or fight it. Minor charges end in a
+  fine; others in prison days. A long sentence costs you your job.
+- **Prison:** eat, work and use the yard. You can try to escape (tunnel, bribe, or a power); a failed
+  attempt adds days, and a successful one makes you a fugitive until you surrender or get caught.
+
+## Balancing
+
+Every rate that the design brief left open lives in `src/helpers/balance.tsx` and is marked as a
+placeholder. Only the 5-day retake and the 5 critical failures are confirmed values.
 
 ## The city (`cityLife.tsx`, `hypertonCalendar.tsx`)
 

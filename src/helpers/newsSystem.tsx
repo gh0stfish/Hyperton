@@ -2,7 +2,7 @@ import { randomName } from "./generateLore";
 import { formatDateHud } from "./hypertonCalendar";
 
 export type NewsCategory = "Top Stories" | "Politics" | "Business" | "Crime" | "Sports" | "Entertainment" | "Superheroes" | "Other";
-export type HeroStatus = "Active" | "Retired" | "Missing" | "Deceased" | "Wanted" | "Exposed" | "Villain" | "Arrested";
+export type HeroStatus = "Active" | "Retired" | "Missing" | "Deceased" | "Wanted" | "Exposed" | "Villain" | "Arrested" | "Registered";
 export interface NewsOutlet { id: string; name: string; focus: NewsCategory[]; reliability: number; voice: string; }
 export interface NewsArticle {
   id: string; headline: string; outletId: string; category: NewsCategory; day: number; hour: number;
