@@ -10,6 +10,8 @@ import { Entrepreneur } from "../components/Entrepreneur";
 import { PeopleScreen } from "../components/PeopleScreen";
 import { IncomingCall } from "../components/IncomingCall";
 import { CityEventCard } from "../components/CityEventCard";
+import { PowerAwakening, PowersPanel } from "../components/PowersPanel";
+import { powerLabel } from "../helpers/heroSystem";
 import { cityEvent } from "../helpers/cityEvents";
 import { PlayerPortrait } from "../components/PlayerPortrait";
 import { TutorialGuide } from "../components/TutorialGuide";
@@ -204,6 +206,12 @@ function GameScreen() {
       if (res.event) setEvent(res.event);
       return;
     }
+    // Choosing a power or learning a technique takes no time: a toast is enough.
+    if (/^power:(choose|unlock)/.test(actionId)) {
+      if (res.state === before || /locked|isn't|doesn't|already|choose/i.test(feedback) && res.state.hero === before.hero) toast.error(feedback, { duration: 4000 });
+      else toast.success(feedback, { duration: 5000 });
+      return;
+    }
     if (feedback) {
       const failed = /closed|too exhausted|too tired|needs? \d+ energy|needs? \$|need \$|can't|cannot|only .* at|already done|already a |not available|aren't qualified|no groceries|don't have|won't let|must finish|not open|not enough|travel to .* first|you are still being treated|doesn't offer|reach .* level/i.test(feedback);
       if (failed) toast.error(feedback, { duration: 5000 });
@@ -362,7 +370,7 @@ function GameScreen() {
     { icon: "😊", label: "Happiness", value: `${s.happiness}%`, meter: s.happiness, color: "var(--success)" },
     { icon: "⭐", label: "Reputation", value: String(s.reputation), meter: s.reputation, color: "var(--violet)" },
     { icon: "💪", label: "Fitness", value: String(s.fitness), meter: Math.min(100, Math.max(0, s.fitness * 10)), color: "var(--info)" },
-    { icon: "✨", label: "Powers", value: s.powers ? "Awakened" : "None", meter: s.powers ? 100 : 0, color: "var(--violet)" },
+    { icon: "✨", label: "Powers", value: powerLabel(s), meter: s.hero?.power ? Math.round((s.hero.level / 10) * 100) : s.powers ? 10 : 0, color: "var(--violet)" },
   ];
 
   const attackChoices = [
@@ -421,6 +429,8 @@ function GameScreen() {
           </section>
         </div>
       )}
+
+      {!s.dead && !traveling && !event && <PowerAwakening state={s} act={act} />}
 
       {event && event.type === "city" && !traveling && (
         <CityEventCard state={s} event={event} onChoose={answerCityEvent} />
@@ -483,7 +493,7 @@ function GameScreen() {
               <strong>{s.name}</strong><span className={styles.profileChevron}><Glyph e="↗" /></span>
             </button>
             <div className={styles.topIdentity}>
-              <span>{s.powers ? "AWAKENED" : "CIVILIAN"} · LVL {s.level}</span>
+              <span>{s.hero?.power ? powerLabel(s).split(" · ")[0].toUpperCase() : s.powers ? "AWAKENED" : "CIVILIAN"} · LVL {s.level}</span>
               <span className={styles.topClass} style={{ color: tier.color }}>{tier.name}</span>
             </div>
           </div>
@@ -504,7 +514,7 @@ function GameScreen() {
         <section className={styles.profileModal} role="dialog" aria-modal="true" aria-label={`${s.name}'s profile`} onClick={(e) => e.stopPropagation()}>
           <div className={styles.profileModalHead}>
             {s.appearance ? <PlayerPortrait name={s.name} appearance={s.appearance} size={64} /> : <div className={styles.profileAvatar}>{s.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</div>}
-            <div className={styles.profileModalName}><span className={styles.profileKicker}>CIVILIAN DOSSIER</span><h2>{s.name}</h2><p>{s.powers ? "AWAKENED" : "CIVILIAN"} · LEVEL {s.level}</p></div>
+            <div className={styles.profileModalName}><span className={styles.profileKicker}>CIVILIAN DOSSIER</span><h2>{s.name}</h2><p>{s.hero?.power ? powerLabel(s).toUpperCase() : s.powers ? "AWAKENED" : "CIVILIAN"} · LEVEL {s.level}</p></div>
             <button className={styles.profileClose} onClick={() => setProfileOpen(false)} aria-label="Close profile">×</button>
           </div>
           <div className={styles.profileStatsStrip}>
@@ -532,7 +542,8 @@ function GameScreen() {
         <section className={`${styles.card} ${styles.statsPage}`}>
           {menuPage ? <>
             <div className={styles.row}><Button size="sm" variant="ghost" onClick={() => setMenuPage(null)}><Glyph e="←" /> All menu items</Button><h2 className={styles.h2}>{menuPage}</h2></div>
-            {menuPage === "Profile" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span><Glyph e="🪪" /></span><div><strong>{s.name} · Level {s.level}</strong><small>{s.powers ? "Awakened" : "Civilian"} · {tier.name} · {job.name}</small></div><Button size="sm" variant="outline" onClick={() => setProfileOpen(true)}>View profile</Button></div></div>}
+            {menuPage === "Profile" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span><Glyph e="🪪" /></span><div><strong>{s.name} · Level {s.level}</strong><small>{powerLabel(s)} · {tier.name} · {job.name}</small></div><Button size="sm" variant="outline" onClick={() => setProfileOpen(true)}>View profile</Button></div></div>}
+            {menuPage === "Powers" && <div className={styles.menuSection}><PowersPanel state={s} act={act} /></div>}
             {menuPage === "Inventory" && <div className={styles.menuSection}>{s.inventory.length ? s.inventory.map((item, i) => <div className={styles.inventoryItem} key={`${item.id}-${i}`}><span><Glyph e={item.emoji} /></span><div><strong>{item.name}</strong><small>{item.desc}{item.faulty ? " · Faulty / unreliable" : ""} · {item.reusable ? "Reusable" : item.consumable ? "Consumable" : "Keepsake"}</small><div className={styles.contactActions}><Button size="sm" variant="outline" onClick={() => act(`item:inspect:${item.id}`)}>Inspect</Button>{(item.category === "Food" || item.id.startsWith("scratch-") || item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") || item.id.startsWith("pawn_laptop-") || item.reusable) && <Button size="sm" onClick={() => act(`item:use:${item.id}`)}>{item.category === "Food" ? "Eat" : item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") ? "Play / practise" : "Use"}</Button>}<Button size="sm" variant="ghost" onClick={() => act(`item:sell:${item.id}`)}>Sell · ${Math.max(1, Math.round(item.resaleValue ?? item.price * 0.35))}</Button></div></div></div>) : <p className={styles.menuHint}>Your inventory is empty. Instruments and other reusable items stay here until you sell or discard them.</p>}</div>}
             {menuPage === "Your diary" && <div className={styles.menuSection}>
               <p className={styles.menuHint}>A record of what you've done so far in this life. New entries appear as you take actions.</p>
@@ -588,6 +599,7 @@ function GameScreen() {
             <div className={styles.menuList}>
               {[
                 { name: "Profile", emoji: "👤", hint: "Character dossier and backstory" },
+                { name: "Powers", emoji: "✨", hint: s.powers ? `${powerLabel(s)}${s.hero?.points ? ` · ${s.hero.points} point${s.hero.points === 1 ? "" : "s"} to spend` : ""}` : "None yet" },
                 { name: "Inventory", emoji: "🎒", hint: `${s.inventory.length} items and keepsakes` },
                 { name: "Your diary", emoji: "📖", hint: `${snap.entries.length} past activities` },
                 { name: "Medical records", emoji: "🩺", hint: `${s.conditions.length} active condition(s)` },

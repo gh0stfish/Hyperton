@@ -29,6 +29,8 @@ import type { CityEventState } from "./cityEvents";
 import { sanitizeDating } from "./pulseDating";
 import type { DatingState } from "./pulseDating";
 import { sanitizePulseSocial } from "./pulseSocial";
+import { gainPowerXp, perksOf, runPower, sanitizeHero, syncHero, tickPower, travelHours, usePower } from "./heroSystem";
+import type { HeroState } from "./heroSystem";
 
 export interface Friend {
   name: string;
@@ -229,6 +231,8 @@ export interface GameState {
   pulseDating?: DatingState;
   /** Per-contact neglect tracking (helpers/relationshipDecay). Absent on older saves; created on the first daily tick. */
   relationshipDecay?: RelationshipDecayState;
+  /** Superpower, skill tree and strain (helpers/heroSystem). Present once `powers` is true. */
+  hero?: HeroState;
 }
 
 export interface GameSnapshot {
@@ -571,10 +575,12 @@ export function hydrate(raw: any): GameState {
     hype: sanitizeHype(source.hype),
     talk: sanitizeTalk(source.talk),
     cityEvents: sanitizeCityEvents(source.cityEvents),
+    hero: sanitizeHero(source.hero),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
   // Starting traits were removed; drop them from older saves (skill levels already include their bonuses).
   delete (hydrated as unknown as { talents?: unknown }).talents;
+  syncHero(hydrated);
   return hydrated;
 }
 
@@ -834,6 +840,9 @@ export function advanceTime(s: GameState, durationHours: number, logs: string[] 
       calculateWeeklyPowerWatch(s);
     }
   }
+  if (!s.dead) {
+    try { logs.push(...tickPower(s, steps / 2)); } catch { /* A power glitch must never break the clock. */ }
+  }
   tickNewsWorld(s);
   // Hype: deliver delayed replies, news texts and check-ins now that the clock has moved. Costs the player nothing.
   try { tickHype(s); } catch { /* Hype is a side feature: a messaging problem must never break the game clock. */ }
@@ -953,14 +962,16 @@ export function travelTo(prev: GameState, id: string): StepResult {
   // Away from home you can always try to stagger back; only the apartment's own doorstep needs a rest first.
   if (s.energy < 2 && s.location === "home") return { state: s, newsIndex: -1, logs: ["You're too exhausted to head out. Rest or sleep first."] };
   s.location = place.id;
-  s.energy = clamp(s.energy - 3);
-  advanceTime(s, 1, logs);
+  const trip = travelHours(s);
+  s.energy = clamp(s.energy - (trip.powered ? 1 : 3));
+  if (trip.powered) usePower(s, 5, true);
+  advanceTime(s, trip.hours, logs);
   if (s.location === "home" && s.pendingDelivery && totalHours(s) >= s.pendingDelivery.dueAt) {
     s.inventory = [...s.inventory, { ...s.pendingDelivery.item, id: `${s.pendingDelivery.item.id}-${totalHours(s)}-${s.inventory.length}` }];
     logs.push(`Your food delivery arrives at the apartment: ${s.pendingDelivery.item.name}. It's now in your inventory.`);
     s.pendingDelivery = null;
   }
-  logs.unshift(`You travel to ${place.name}. ${place.desc}`);
+  logs.unshift(trip.powered ? `You ${s.hero?.power === "flight" ? "fly" : s.hero?.power === "speed" ? "blur" : s.hero?.power === "volt" ? "ride the power lines" : "leap"} across the city to ${place.name}${trip.hours === 0 ? " in no time at all" : ""}. ${place.desc}` : `You travel to ${place.name}. ${place.desc}`);
   let event = cityEventFor(s, "arrive");
   if (faintCheck(s, logs)) event = undefined;
   return { state: s, newsIndex: -1, logs, event };
@@ -1082,17 +1093,18 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (dailyOnly.includes(dailyKey) && s.dailyActivities.includes(dailyKey)) {
     return { state: s, newsIndex, logs: [`You've already done this activity today. Come back tomorrow.`] };
   }
-  const energyCosts: Record<string, number> = { rest: 0, relax: 2, cook: 1, news: 0, gig: 10, freelance: 3, work: 0, workevent: 0, chat: 3, exercise: 10, tour: 3, investigate: 8, buy: 1, bank: 1, mobilebank: 0, hospital: 0, career: 0, learncoding: 3, youtube: 1, talk: 1, call: 0, practice: a === "fighting" ? 8 : 3 };
+  const energyCosts: Record<string, number> = { rest: 0, relax: 2, cook: 1, news: 0, gig: 10, freelance: 3, work: 0, workevent: 0, chat: 3, exercise: 10, tour: 3, investigate: 8, buy: 1, bank: 1, mobilebank: 0, hospital: 0, career: 0, learncoding: 3, youtube: 1, talk: 1, call: 0, power: 0, practice: a === "fighting" ? 8 : 3 };
   const baseEnergyCost = energyCosts[type] ?? 1;
   const energyCost = Math.round(Math.ceil(baseEnergyCost * energyMultiplier(s)) * ageEnergyMultiplier(s.age));
   if (type !== "sleep" && s.energy < energyCost) {
     return { state: s, newsIndex, logs: [`This activity needs ${energyCost} energy, but you only have ${Math.floor(s.energy)}. Rest, sleep, or eat something to recover.`] };
   }
 
-  if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !answeringWorkplace) {
+  const powerMenu = type === "power" && a !== "train";
+  if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
-  if (type !== "mobilebank" && type !== "call" && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
+  if (type !== "mobilebank" && type !== "call" && !powerMenu && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
 
@@ -1463,7 +1475,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
           const chance = freelanceSuccessChance(s, request);
           const roll = Math.random();
           const outcome: FreelanceResult["outcome"] = roll < chance ? "successful" : roll < Math.min(0.99, chance + 0.22) ? "average" : "failed";
-          const payment = outcome === "successful" ? request.payment : outcome === "average" ? Math.round(request.payment * 0.65) : 0;
+          const payment = Math.round((outcome === "successful" ? request.payment : outcome === "average" ? Math.round(request.payment * 0.65) : 0) * (1 + perksOf(s).tech));
           s.money += payment;
           const profile = { ...s.freelanceProfile };
           profile.experience += outcome === "successful" ? 10 : outcome === "average" ? 5 : 1;
@@ -1498,6 +1510,9 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         let pay = s.employment?.jobId === s.job ? (s.employment.salary ?? job.pay) : job.pay;
         if (s.hunger < 25 || s.energy < 25 || s.health < 30 || s.happiness < 20) pay = Math.floor(pay * 0.7);
         pay = Math.floor(pay * motivationMultiplier(s));
+        const powerPay = Math.floor(pay * perksOf(s).work);
+        if (powerPay > 0) usePower(s, 4, false);
+        pay += powerPay;
         s.money += pay;
         s.energy = clamp(s.energy - Math.ceil(job.energy * energyMultiplier(s)));
         s.happiness = clamp(s.happiness - 3);
@@ -1526,7 +1541,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         }
         hours = 3;
         s.dailyActivities.push("work");
-        message = `You complete a shift as ${job.name}${job.id === "family" && job.workplace ? ` at ${job.workplace}` : ""} and earn $${pay}.${pay < job.pay ? " Your needs are taking a toll on your performance." : ""}`;
+        message = `You complete a shift as ${job.name}${job.id === "family" && job.workplace ? ` at ${job.workplace}` : ""} and earn $${pay}.${powerPay > 0 ? ` (Your power quietly helped: +$${powerPay}.)` : ""}${pay < job.pay ? " Your needs are taking a toll on your performance." : ""}`;
       }
       break;
     }
@@ -1585,7 +1600,9 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       else if (skill !== "music" && skill !== "dancing") fail("Only music and dance performances are available here.");
       else if (s.skills[skill].level < 1) fail(`Reach ${SKILL_INFO[skill].name} level 1 before performing for an audience.`);
       else {
-        const pay = 35 + s.skills[skill].level * 15;
+        const base = 35 + s.skills[skill].level * 15;
+        const pay = Math.round(base * (1 + perksOf(s).perform));
+        if (pay > base) usePower(s, 6, true);
         s.money += pay;
         s.reputation = clamp(s.reputation + 1);
         hours = 2;
@@ -1595,7 +1612,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
     }
     case "project":
       if (s.location !== "techhub") fail("Build projects at the Technology Hub.");
-      else { hours = 2; s.xp += 8; s.money += 20 + s.skills.coding.level * 5; message = `You contribute to a small tech project and receive $${20 + s.skills.coding.level * 5}.` + gainSkill(s, "coding", 10); }
+      else { const pay = Math.round((20 + s.skills.coding.level * 5) * (1 + perksOf(s).tech)); hours = 2; s.xp += 8; s.money += pay; message = `You contribute to a small tech project and receive $${pay}.` + gainSkill(s, "coding", 10); }
       break;
     case "social": {
       const family = b === "family";
@@ -1911,12 +1928,23 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "power": {
+      const res = runPower(s, a, b);
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
     case "talk":
     case "call": {
       const res = runTalk(s, [type, a, b, c], {
         placeName,
         jobPlace: s.employment && s.job ? getJob(s.job, s.lore).place : null,
         gainSkill: (skill, amount) => gainSkill(s, skill, amount),
+        talkBonus: perksOf(s).talk,
       });
       if (res.failed) fail(res.message);
       else { message = res.message; hours = res.hours; quiet = !!res.quiet; }
@@ -1946,6 +1974,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (message) logs.unshift(message);
   if (faintCheck(s, logs)) event = undefined;
   collapseCheck(s, logs);
+  syncHero(s);
   return { state: s, newsIndex, logs, event, quiet: quiet && isQuietTalk(actionId) && !event };
 }
 
@@ -1972,6 +2001,7 @@ export function resolveCityEvent(prev: GameState, eventId: string, choiceId: str
   advanceTime(s, hours, logs);
   faintCheck(s, logs);
   collapseCheck(s, logs);
+  syncHero(s);
   return { state: s, newsIndex: -1, logs };
 }
 
@@ -2009,12 +2039,20 @@ export function resolveAttack(prev: GameState, choice: string): StepResult {
       logs.push("Flying debris clips you mid-recording.");
     }
   } else if (choice === "fight") {
+    const perks = perksOf(s);
     s.reputation = clamp(s.reputation + 10);
     s.xp += 15;
-    if (r < 0.2) {
-      injured = 20;
-      logs.push("You hold the Wraith off long enough for Sentinel, but not without a cost.");
-    } else logs.push("You use your power to hold off The Wraith until Sentinel arrives. The crowd cheers.");
+    usePower(s, 22, true);
+    const power = s.hero?.power ?? null;
+    const how = power === "speed" ? "You run rings around the Wraith" : power === "force" ? "You throw a shimmering wall between the Wraith and the crowd" : power === "volt" ? "You hit the Wraith with a crackling bolt" : power === "illusion" ? "You fill the street with copies of yourself" : power === "strength" ? "You catch the Wraith's blast on a car door and throw it back" : power === "kinesis" ? "You fling a bus shelter at the Wraith" : power === "flight" ? "You dive out of the sky at the Wraith" : power === "empath" ? "You flood the Wraith with dread" : "You use your power";
+    if (r < Math.max(0.05, 0.3 - perks.combat * 0.5)) {
+      injured = Math.round(25 * (1 - perks.guard));
+      logs.push(`${how}, holding them off long enough for Sentinel, but not without a cost.`);
+    } else if (r > 0.92 - perks.combat * 0.3) {
+      s.reputation = clamp(s.reputation + 5);
+      logs.push(`${how}. The Wraith actually retreats before Sentinel even lands. The crowd goes wild.`);
+    } else logs.push(`${how} and keep them busy until Sentinel arrives. The crowd cheers.`);
+    logs.push(gainPowerXp(s, 18).trim());
   }
 
   if (injured > 0) {
@@ -2029,5 +2067,6 @@ export function resolveAttack(prev: GameState, choice: string): StepResult {
   advanceTime(s, 1, logs);
   faintCheck(s, logs);
   collapseCheck(s, logs);
-  return { state: s, newsIndex: -1, logs };
+  syncHero(s);
+  return { state: s, newsIndex: -1, logs: logs.filter(Boolean) };
 }

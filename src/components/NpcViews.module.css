@@ -378,3 +378,56 @@
   font-weight: 800;
   cursor: pointer;
 }
+
+/* Empathy power: the full personality, as a row of slider tracks. */
+.sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--hx-panel-inset);
+  border: 2px dashed #ff8bb0;
+  border-radius: 4px;
+}
+
+.sliderKicker {
+  margin-bottom: 2px;
+  color: #ff8bb0;
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.slider small:last-child {
+  text-align: right;
+}
+
+.sliderTrack {
+  position: relative;
+  height: 6px;
+  background: var(--hx-meter);
+  border: 1px solid var(--hx-ink);
+}
+
+.sliderTrack span {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  background: #ff8bb0;
+  border: 2px solid var(--hx-ink);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}

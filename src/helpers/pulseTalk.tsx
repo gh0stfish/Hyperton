@@ -22,6 +22,8 @@ import { createEmotionState, describe as describeEmotion, dominant, moodOf, stim
 import type { EmotionState } from "./pulseEmotions";
 import { hypeContacts, nowOf, profileOf as hypeProfileOf } from "./hypeMessaging";
 import { npcFromId } from "./pulseDating";
+import { perksOf } from "./heroSystem";
+import { SLIDERS, SLIDER_IDS } from "./pulseData";
 
 // ---------------------------------------------------------------- types
 export type TalkMode = "person" | "call";
@@ -642,6 +644,8 @@ export interface PersonInsight {
   /** A one-line hint about what they enjoy talking about. */
   likes: string;
   hiddenTraits: number;
+  /** Only with the Empathy power: every personality slider, as felt directly. */
+  sliders?: { low: string; high: string; value: number }[];
 }
 
 const TRAIT_LABEL = (t: string) => t.replace(/_/g, " ");
@@ -651,7 +655,8 @@ export function personInsight(s: GameState, t: TalkTarget): PersonInsight {
   const now = nowOf(s);
   const e = s.hype?.emotions?.[t.key];
   const tone = voiceOf(profile, rel, e ?? null, now, makeRng(`voice|${t.key}|${s.day}`));
-  const known = rel >= 70 ? profile.traits.length : rel >= 50 ? Math.min(2, profile.traits.length) : rel >= 30 ? 1 : 0;
+  const empath = perksOf(s).insight >= 1;
+  const known = empath || rel >= 70 ? profile.traits.length : rel >= 50 ? Math.min(2, profile.traits.length) : rel >= 30 ? 1 : 0;
   const p = profile.personality;
   const likes = [
     p.humour > 62 ? "laughs easily: jokes land" : null,
@@ -668,8 +673,9 @@ export function personInsight(s: GameState, t: TalkTarget): PersonInsight {
     expr: moodExpression(s, t.key),
     stance: t.register === "coworker" || t.register === "boss" ? workStance(profile, rel, t.register === "boss") : null,
     traits: profile.traits.slice(0, known).map((x) => TRAITS[x] ? TRAIT_LABEL(x) : x),
-    likes: rel < 30 ? "Get to know them better to learn what they like." : likes.slice(0, 2).join("; ") || "easy-going about most topics",
+    likes: rel < 30 && !empath ? "Get to know them better to learn what they like." : likes.slice(0, 2).join("; ") || "easy-going about most topics",
     hiddenTraits: profile.traits.length - known,
+    sliders: empath ? SLIDER_IDS.map((id) => ({ ...SLIDERS[id], value: Math.round(p[id]) })) : undefined,
   };
 }
 
@@ -730,6 +736,8 @@ interface TalkDeps {
   /** Where the player's job happens (location id), or null when unemployed. */
   jobPlace: string | null;
   gainSkill: (skill: "charisma" | "creativity" | "intelligence", amount: number) => string;
+  /** Extra points from a power (illusion glamour, empathy). */
+  talkBonus?: number;
 }
 export interface TalkResult { message: string; hours: number; failed: boolean; quiet?: boolean }
 
@@ -765,7 +773,7 @@ function converse(s: GameState, t: TalkTarget, topicId: string, mode: TalkMode, 
   const late = s.hour >= 23 || s.hour < 7;
   const afterHours = s.hour < 8 || s.hour >= 19;
 
-  let score = 50 + (rel - 50) * 0.5 + mood * 0.9 + s.skills.charisma.level * 3 + (s.looks - 50) * 0.05 + topicFit(topicId, profile, s, stance) + gauss(rng) * 13;
+  let score = 50 + (rel - 50) * 0.5 + mood * 0.9 + s.skills.charisma.level * 3 + (s.looks - 50) * 0.05 + topicFit(topicId, profile, s, stance) + (deps.talkBonus ?? 0) + gauss(rng) * 13;
   if (repeat) score -= 26;
   if (mode === "call" && late) score -= t.family ? 6 : 16;
   if (mode === "call" && afterHours && stance === "professional") score -= 12;

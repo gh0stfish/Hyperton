@@ -126,6 +126,18 @@ export function ContactProfile({ state, contact, act, onBack, backLabel, onCall 
             </div>
           </div>
           {insight.stance && <p className={styles.hint}>{STANCE_INFO[insight.stance].blurb}</p>}
+          {insight.sliders && (
+            <div className={styles.sliders} aria-label="Personality, felt through your Empathy power">
+              <span className={styles.sliderKicker}>FELT THROUGH YOUR EMPATHY</span>
+              {insight.sliders.map((sl) => (
+                <div key={sl.low} className={styles.slider}>
+                  <small>{sl.low}</small>
+                  <span className={styles.sliderTrack}><span style={{ left: `${sl.value}%` }} /></span>
+                  <small>{sl.high}</small>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
