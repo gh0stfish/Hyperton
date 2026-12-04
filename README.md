@@ -9,7 +9,16 @@ around.
 
 Everything runs in the browser. There is no server and no AI: every NPC is driven by **P.U.L.S.E**, a
 rule-based personality and emotion system (see [`docs/systems.md`](docs/systems.md)). Saves live in
-`localStorage`.
+`localStorage`, and with a **Floats ID** each life is also saved to the cloud.
+
+## Floats ID
+
+Begin a new life or Continue and the game asks first: sign in with your Floats ID, or play as a guest (saved on
+this device only). Signed in, every life syncs to the cloud and can be picked up on any device from **Your lives**;
+a guest life can be moved to your account later, and signing in mid-life (Menu → Settings) saves that life too.
+The Floats account button sits in the bottom corner of the title screen. Achievements (`src/helpers/floats.ts`)
+pop up in game and show, with what to do next, in the [Floats launcher](https://gh0stfish.github.io/FLOATS-ID/).
+The sign-in UI comes from the shared Floats SDK in `public/floats-sdk.js` (canonical copy in the FLOATS-ID repo).
 
 ## Run it
 

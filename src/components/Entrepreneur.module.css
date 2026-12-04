@@ -70,3 +70,13 @@
 .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 @media(max-width:380px) { .grid2,.actions { grid-template-columns:1fr; } .stepLabel { display:none; } .meterRow { grid-template-columns:66px minmax(0,1fr) 26px; } .hero { padding:12px; gap:8px; } .cash { padding:7px; } }
 @media(prefers-reduced-motion:reduce) { .catCard,.choice,.companyCard,.supplier { transition:none; } }
+.cancelBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  color: var(--muted-foreground, #aab);
+}

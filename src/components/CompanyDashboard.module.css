@@ -28,6 +28,7 @@
 .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .sub { display: block; margin-top: 1px; font-size: 10px; font-weight: 500; opacity: 0.75; }
+.row2 > button, .row3 > button { flex-direction: column; gap: 0; height: auto; min-height: 44px; padding-top: 6px; padding-bottom: 6px; white-space: normal; line-height: 1.15; }
 
 .stepper { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .priceBox { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -54,4 +55,23 @@
 @media (max-width: 380px) {
   .row3 { grid-template-columns: 1fr; }
   .danger { flex-direction: column; align-items: stretch; }
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted-foreground, #aab);
+  cursor: pointer;
+}
+.toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary, #f1c36d);
+  flex: none;
+}
+.toggle b {
+  color: var(--foreground, #fff);
 }

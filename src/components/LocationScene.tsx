@@ -287,7 +287,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
             <Tile emoji="👨‍💻" title="Learn coding" hint="2 hours · build experience · 3 action energy + hourly drain" disabled={state.energy < 3} onClick={() => act("learncoding")} />
             <Tile emoji="🎵" title="Practise music" hint="2 hours · Music +12 XP · 3 energy" disabled={state.energy < 3} onClick={() => act("practice:music")} />
             <Tile emoji="💃" title="Practise dancing" hint="2 hours · Dancing +12 XP · 3 energy" disabled={state.energy < 3} onClick={() => act("practice:dancing")} />
-            <Tile emoji="▶️" title="Watch YouTube" hint="1 hour · happiness +6 · 1 action energy + hourly drain" disabled={state.energy < 1} onClick={() => act("youtube")} />
+            <Tile emoji="▶️" title="Watch YouTube" hint="1 hour · happiness +6 · no energy cost" onClick={() => act("youtube")} />
             <Tile emoji="📰" title="Read city news" hint="1 hour · check what's happening around Hyperton" onClick={() => act("news")} />
             {job.place === "home" && <Tile emoji="💼" title={state.dailyActivities.includes("work") ? "Shift complete today" : `Remote shift · $${job.pay}`} hint={`${job.name} · 3 hours · ${job.energy} energy`} disabled={state.dailyActivities.includes("work") || state.energy < job.energy} onClick={() => act("work")} />}
           </div>
@@ -298,7 +298,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
             <Tile emoji="⏱️" title="Wait 30 minutes" hint="Advance the clock by half an hour" onClick={() => act("wait")} />
             <Tile emoji="🛋️" title="Rest" hint="2 hours · energy +15, health +2 (hourly drain applies)" onClick={() => act("rest")} />
             <Tile emoji="🛏️" title={state.hour >= 20 || state.hour < 6 ? `Sleep ${state.hour >= 20 ? 32 - state.hour : 8 - state.hour} hours` : "Sleep"} hint={state.hour >= 20 || state.hour < 6 ? "Wake at 08:00 · energy +15 and health +2 for every hour slept" : "Unavailable during daytime · sleep opens at 8 PM"} disabled={!(state.hour >= 20 || state.hour < 6)} onClick={() => act("sleep")} />
-            <Tile emoji="🎧" title="Unwind" hint="2 hours · costs 2 energy + hourly drain · happiness +8" onClick={() => act("relax")} />
+            <Tile emoji="🎧" title="Unwind" hint="2 hours · happiness +8 · no energy cost" onClick={() => act("relax")} />
             <Tile emoji="🍳" title="Cook a meal" hint={`${state.groceries} meals · 1 hour · fullness +35`} disabled={state.groceries < 1} onClick={() => act("cook")} />
             {openMenu && <Tile emoji="🔑" title="Move house" hint={`Rent or buy a new place · credit ${livingOf(state).credit}`} onClick={() => openMenu("Properties & housing")} />}
             {openMenu && <Tile emoji="🧥" title="Wardrobe" hint={`Wearing ${outfitOf(state).name.toLowerCase()} · change outfit`} onClick={() => openMenu("Properties & housing")} />}
@@ -312,7 +312,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
         <>
           <div className={styles.grid}>
             <Tile emoji="🧑‍🤝‍🧑" title="Meet people" hint="1 hour · 3 energy" onClick={() => act("chat")} />
-            <Tile emoji="🍦" title="Buy ice cream" hint={state.money < 5 ? `Need $5 · you have $${state.money}` : "$5 · fullness +8 · happiness +12"} disabled={state.money < 5 || state.energy < 1} onClick={() => act("buy:icecream")} />
+            <Tile emoji="🍦" title="Buy ice cream" hint={state.money < 5 ? `Need $5 · you have $${state.money}` : "$5 · fullness +8 · happiness +12"} disabled={state.money < 5} onClick={() => act("buy:icecream")} />
           </div>
           <p className={styles.note}>Joggers, dog walkers, and the occasional supervillain. The Wraith has been spotted nearby.</p>
         </>

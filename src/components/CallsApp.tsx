@@ -77,7 +77,7 @@ export function CallsApp({ state, act, onHome, dialKey }: CallsAppProps) {
           <span className={styles.callTimer}>{active.dir === "in" ? "Incoming call" : "On call"} · {minutes ? `${minutes} min` : "just now"}</span>
         </div>
         <TalkTranscript lines={active.lines} them={active.display} compact />
-        {target && <div className={styles.callTopics}><TopicPicker state={state} target={target} onPick={(id) => act(`call:say:${id}`)} disabled={state.energy < 1} /></div>}
+        {target && <div className={styles.callTopics}><TopicPicker state={state} target={target} onPick={(id) => act(`call:say:${id}`)} /></div>}
         <button type="button" className={styles.hangup} onClick={() => act("call:hangup")} aria-label="Hang up">
           <PhoneOff size={22} />
         </button>

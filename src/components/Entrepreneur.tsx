@@ -5,7 +5,7 @@ import { Input } from "./Input";
 import { Progress } from "./Progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./Select";
 import type { GameState } from "../helpers/gameEngine";
-import { BUSINESS_CATEGORIES, CATEGORY_META, MAX_BUSINESSES, PREMISES_META, activateBusiness, applyBusinessAction, calculateBusinessSetupCost, generateBusinessSuppliers, normalizeBusiness, suggestedPrice, validateCompanyName } from "../helpers/businessSystem";
+import { BUSINESS_CATEGORIES, CATEGORY_META, MAX_BUSINESSES, PREMISES_META, activateBusiness, applyBusinessAction, calculateBusinessSetupCost, generateBusinessSuppliers, isGoodFit, normalizeBusiness, sellValue, suggestedPrice, validateCompanyName } from "../helpers/businessSystem";
 import type { BusinessAction, BusinessCategory, BusinessSupplier, OwnedBusiness, PremisesClass, PremisesDeal } from "../helpers/businessSystem";
 import { toast } from "../helpers/toast";
 import { CompanyDashboard } from "./CompanyDashboard";
@@ -68,8 +68,10 @@ export function Entrepreneur({ state, onChange }: Props) {
   const shortfall = Math.max(0, costs.total - state.money);
 
   const activeProducts = BUSINESS_CATEGORIES.find((c) => c.name === active?.category)?.products || [];
-  const selectedProduct = pickedProduct || active?.product || activeProducts[0] || "";
-  const suppliers = active ? generateBusinessSuppliers(active.product, active.id) : [];
+  const firstFit = active ? activeProducts.find((p) => isGoodFit(active.businessType, p)) : undefined;
+  const selectedProduct = pickedProduct || active?.product || firstFit || activeProducts[0] || "";
+  const suppliers = active ? generateBusinessSuppliers(active.product, active.id, active.businessType, active.locationClass) : [];
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const patchBusiness = (id: string, patch: Partial<OwnedBusiness>, message: string) => {
     onChange({ ...state, businesses: businesses.map((b) => (b.id === id ? { ...b, ...patch } : b)) }, message);
@@ -84,7 +86,7 @@ export function Entrepreneur({ state, onChange }: Props) {
       : businesses.filter((b) => b.id !== active.id);
     onChange({ ...state, money: result.money, businesses: nextBusinesses }, result.message);
     if (result.message) toast.success(result.message);
-    if (!result.business) { setActiveId(null); setStep("list"); }
+    if (!result.business) { setActiveId(null); setConfirmCancel(false); setStep(nextBusinesses.length ? "list" : "category"); }
   };
 
   const beginNew = () => {
@@ -103,21 +105,31 @@ export function Entrepreneur({ state, onChange }: Props) {
     onChange({ ...state, money: state.money - costs.total, businesses: [...businesses, company] }, `${company.name} has been registered. Setup costs: ${fmt(costs.total)}. Choose what the company will sell or produce next.`);
     toast.success(`${company.name} registered`);
     setActiveId(id);
-    setPickedProduct(categoryData.products[0] || "");
+    setPickedProduct(categoryData.products.find((p) => isGoodFit(businessType, p)) || categoryData.products[0] || "");
+    setConfirmCancel(false);
     setStep("product");
   };
 
   const confirmProduct = () => {
     if (!active || !selectedProduct) return;
     const changed = active.status === "operating" && active.product !== selectedProduct;
-    patchBusiness(active.id, changed ? { product: selectedProduct, supplier: null, status: "setup", stock: 0 } : { product: selectedProduct }, changed ? `${active.name} is switching its main product to ${selectedProduct}. Old stock was cleared. Choose a new distributor to reopen.` : "");
+    if (changed) {
+      const b = normalizeBusiness(active);
+      const clearance = Math.round(b.stock * (b.supplier?.unitPrice ?? 0) * 0.5);
+      patchBusiness(active.id, { product: selectedProduct, supplier: null, status: "setup", stock: 0, cash: b.cash + clearance },
+        `${active.name} is switching its main product to ${selectedProduct}.${clearance > 0 ? ` Old stock was cleared out for ${fmt(clearance)}.` : ""} Choose a new distributor to reopen.`);
+    } else if (active.product !== selectedProduct) {
+      patchBusiness(active.id, { product: selectedProduct }, "");
+    }
     setStep("suppliers");
   };
 
   const selectSupplier = (supplier: BusinessSupplier) => {
     if (!active) return;
     const switching = active.status === "operating";
-    const updated: OwnedBusiness = active.stock === undefined
+    // A brand-new company (never traded, never had a supplier) gets its starter stock, even if the game was reloaded mid-setup.
+    const brandNew = active.status === "setup" && !active.supplier && !(active.ledger?.length) && !active.totalRevenue && !active.cash;
+    const updated: OwnedBusiness = brandNew
       ? activateBusiness(active, supplier, state.day)
       : { ...normalizeBusiness({ ...active, supplier }), supplier, status: "operating", price: suggestedPrice({ supplier }) };
     patchBusiness(active.id, updated, switching
@@ -130,6 +142,7 @@ export function Entrepreneur({ state, onChange }: Props) {
   const openCompany = (b: OwnedBusiness) => {
     setActiveId(b.id);
     setPickedProduct(b.product);
+    setConfirmCancel(false);
     setStep(b.status === "setup" ? (b.product ? "suppliers" : "product") : "detail");
   };
 
@@ -234,10 +247,10 @@ export function Entrepreneur({ state, onChange }: Props) {
           <label className={styles.label}>Premises</label>
           <div className={styles.grid2}>
             <button aria-pressed={deal === "rent"} className={`${styles.choice} ${styles.choiceCol} ${deal === "rent" ? styles.choiceOn : ""}`} onClick={() => setDeal("rent")}>
-              <strong><Glyph e="🔑" /> Rent space</strong><small>Two months paid upfront</small><b>{fmt(rentCost)}</b>
+              <strong><Glyph e="🔑" /> Rent space</strong><small>Two months upfront, then daily rent</small><b>{fmt(rentCost)}</b>
             </button>
             <button aria-pressed={deal === "buy"} className={`${styles.choice} ${styles.choiceCol} ${deal === "buy" ? styles.choiceOn : ""}`} onClick={() => setDeal("buy")}>
-              <strong><Glyph e="🏷️" /> Buy space</strong><small>Own the premises outright</small><b>{fmt(buyCost)}</b>
+              <strong><Glyph e="🏷️" /> Buy space</strong><small>Tiny upkeep · sells back for 85%</small><b>{fmt(buyCost)}</b>
             </button>
           </div>
           <Button onClick={() => setStep("confirm")}>Review setup cost</Button>
@@ -274,15 +287,23 @@ export function Entrepreneur({ state, onChange }: Props) {
         <section className={styles.panel}>
           <Stepper labels={SETUP_FLOW} current={0} />
           <h4 className={styles.title}>What will {active.name} sell?</h4>
-          <p className={styles.hint}>Choose the main product your company will source.</p>
+          <p className={styles.hint}>Choose the main product your company will source. Products that suit a {active.businessType.toLowerCase()} draw more customers.</p>
           <div className={styles.grid2}>
             {activeProducts.map((p) => (
               <button key={p} aria-pressed={selectedProduct === p} className={`${styles.choice} ${styles.choiceCol} ${selectedProduct === p ? styles.choiceOn : ""}`} onClick={() => setPickedProduct(p)}>
                 <strong>{p}</strong>
+                <small>{isGoodFit(active.businessType, p) ? `★ Best fit for a ${active.businessType.toLowerCase()}` : "Off-brief · fewer customers"}</small>
               </button>
             ))}
           </div>
           <Button disabled={!selectedProduct} onClick={confirmProduct}>Find distributors</Button>
+          {active.status === "setup" && (
+            <div className={styles.cancelBox}>
+              {confirmCancel
+                ? <><span>Close {active.name} and recover {fmt(sellValue(normalizeBusiness(active)))}?</span><div className={styles.rowBetween}><Button size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>Keep it</Button><Button size="sm" variant="destructive" disabled={blocked} onClick={() => handleBusinessAction({ type: "sell" })}>Close company</Button></div></>
+                : <Button size="sm" variant="ghost" onClick={() => setConfirmCancel(true)}>Changed your mind? Close this company</Button>}
+            </div>
+          )}
         </section>
       )}
 
@@ -306,6 +327,13 @@ export function Entrepreneur({ state, onChange }: Props) {
               </button>
             ))}
           </div>
+          {active.status === "setup" && (
+            <div className={styles.cancelBox}>
+              {confirmCancel
+                ? <><span>Close {active.name} and recover {fmt(sellValue(normalizeBusiness(active)))}?</span><div className={styles.rowBetween}><Button size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>Keep it</Button><Button size="sm" variant="destructive" disabled={blocked} onClick={() => handleBusinessAction({ type: "sell" })}>Close company</Button></div></>
+                : <Button size="sm" variant="ghost" onClick={() => setConfirmCancel(true)}>Changed your mind? Close this company</Button>}
+            </div>
+          )}
         </section>
       )}
 
@@ -313,6 +341,7 @@ export function Entrepreneur({ state, onChange }: Props) {
         <CompanyDashboard
           business={active}
           emoji={emojiFor(active.category)}
+          skillLevel={state.skills?.business?.level || 0}
           money={state.money}
           blocked={blocked}
           onAction={handleBusinessAction}

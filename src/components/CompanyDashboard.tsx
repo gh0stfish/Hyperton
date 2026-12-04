@@ -5,7 +5,7 @@ import { Progress } from "./Progress";
 import type { BusinessAction, OwnedBusiness } from "../helpers/businessSystem";
 import {
   CAMPAIGN_COST, CAMPAIGN_DAYS, HIRE_COST, MAX_LEVEL, WAGE, dailyCapacity, dailyFixedCosts, expectedDemand, maxStaff,
-  normalizeBusiness, priceLabel, priceRatio, sellValue, stockCapacity, suggestedPrice, upgradeCost,
+  isGoodFit, normalizeBusiness, priceLabel, priceRatio, sellBreakdown, stockCapacity, suggestedPrice, upgradeCost,
 } from "../helpers/businessSystem";
 import styles from "./CompanyDashboard.module.css";
 import { Glyph } from "./Glyph";
@@ -13,6 +13,7 @@ import { Glyph } from "./Glyph";
 interface Props {
   business: OwnedBusiness;
   emoji: string;
+  skillLevel?: number;
   money: number;
   blocked: boolean;
   onAction: (action: BusinessAction) => void;
@@ -23,7 +24,7 @@ interface Props {
 
 const fmt = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n)).toLocaleString()}`;
 
-export function CompanyDashboard({ business, emoji, money, blocked, onAction, onChangeSupplier, onChangeProduct, onBack }: Props) {
+export function CompanyDashboard({ business, emoji, skillLevel = 0, money, blocked, onAction, onChangeSupplier, onChangeProduct, onBack }: Props) {
   const [confirmSell, setConfirmSell] = useState(false);
   const b = normalizeBusiness(business);
   const closed = b.status === "closed";
@@ -37,7 +38,9 @@ export function CompanyDashboard({ business, emoji, money, blocked, onAction, on
   const capacity = dailyCapacity(b.staff, b.level);
   const cap = stockCapacity(b.level);
   const room = cap - b.stock;
-  const estDemand = expectedDemand(b, 0);
+  const estDemand = expectedDemand(b, skillLevel);
+  const sale = sellBreakdown(b);
+  const fit = isGoodFit(b.businessType, b.product);
   const estSold = Math.min(estDemand, capacity, b.stock);
   const estProfit = estSold * (b.price - unit) - fixed.total;
   const last = b.ledger[b.ledger.length - 1];
@@ -92,7 +95,7 @@ export function CompanyDashboard({ business, emoji, money, blocked, onAction, on
       </div>
 
       <div className={styles.block}>
-        <div className={styles.blockHead}><h4>STOCK</h4><small>{b.stock} / {cap} units · {b.product || "no product"}</small></div>
+        <div className={styles.blockHead}><h4>STOCK</h4><small>{b.stock} / {cap} units · {b.product || "no product"}{b.product && !fit ? " · off-brief" : ""}</small></div>
         <Progress value={Math.round((b.stock / cap) * 100)} />
         <div className={styles.row3}>
           {restockButtons.map((r) => (
@@ -101,7 +104,11 @@ export function CompanyDashboard({ business, emoji, money, blocked, onAction, on
             </Button>
           ))}
         </div>
-        <p className={styles.note}>Orders are paid from company cash first, then your wallet.</p>
+        <label className={styles.toggle}>
+          <input type="checkbox" checked={b.autoRestock} disabled={off} onChange={(e) => onAction({ type: "autorestock", on: e.target.checked })} />
+          <span><b>Auto-restock</b> · reorder every night from company cash (never your wallet)</span>
+        </label>
+        <p className={styles.note}>Manual orders are paid from company cash first, then your wallet.</p>
       </div>
 
       <div className={styles.block}>
@@ -163,7 +170,7 @@ export function CompanyDashboard({ business, emoji, money, blocked, onAction, on
       )}
 
       <div className={styles.danger}>
-        <div><strong>Sell company</strong><small>Offer {fmt(sellValue(b))} (half the setup cost, stock and cash)</small></div>
+        <div><strong>Sell company</strong><small>Offer {fmt(sale.total)}{sale.property ? ` · premises ${fmt(sale.property)}` : ""} · fit-out {fmt(sale.fitOut)}{sale.stock ? ` · stock ${fmt(sale.stock)}` : ""}{sale.cash ? ` · cash ${fmt(sale.cash)}` : ""}</small></div>
         {confirmSell
           ? <div className={styles.row2}><Button size="sm" variant="ghost" onClick={() => setConfirmSell(false)}>Keep it</Button><Button size="sm" variant="destructive" disabled={blocked} onClick={() => onAction({ type: "sell" })}>Confirm sale</Button></div>
           : <Button size="sm" variant="outline" disabled={blocked} onClick={() => setConfirmSell(true)}>Sell</Button>}
