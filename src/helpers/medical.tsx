@@ -537,8 +537,8 @@ export function tickMedical(s: GameState, logs: string[]): void {
     }
   }
 
-  // Onset: at most one new condition per hour, never a duplicate.
-  if (cfg.onsetEnabled) {
+  // Onset: at most one new condition per hour, never a duplicate. Admitted patients are in a clean ward.
+  if (cfg.onsetEnabled && !(s.hospitalUntil > nowOf(s))) {
     for (const rule of ONSET) {
       if (hasCondition(s, rule.id)) continue;
       const p = rule.chance(s);

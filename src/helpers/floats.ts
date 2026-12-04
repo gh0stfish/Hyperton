@@ -47,8 +47,8 @@ export const HYPERTON_ACHIEVEMENTS: FloatsAchievement[] = [
   { id: "hard_worker", title: "Hard Worker", description: "Complete 20 work shifts.", hint: "Show up for your shifts. Missed shifts don't count.", target: 20 },
   { id: "moving_up", title: "Moving Up", description: "Earn a promotion at work.", hint: "Keep your work score high and accept the promotion when your boss offers it.", target: 1 },
   { id: "back_to_school", title: "Back to School", description: "Finish a career course and earn a qualification.", hint: "Courses unlock better jobs. Check the careers screen.", target: 1 },
-  { id: "stacked", title: "Stacked", description: "Have $5,000 between cash and savings.", hint: "Work, freelance and spend carefully.", target: 5000 },
-  { id: "hyperton_rich", title: "Hyperton Rich", description: "Have $50,000 between cash and savings.", hint: "A business or a senior job gets you there faster.", target: 50000 },
+  { id: "stacked", title: "Stacked", description: "Build up $5,000 more than you started with, between cash and savings.", hint: "Work, freelance and spend carefully.", target: 5000 },
+  { id: "hyperton_rich", title: "Hyperton Rich", description: "Build up $50,000 more than you started with, between cash and savings.", hint: "A business or a senior job gets you there faster.", target: 50000 },
   { id: "social_circle", title: "Social Circle", description: "Make 3 new friends in the city.", hint: "Talk to people you meet around Hyperton.", target: 3 },
   { id: "its_a_match", title: "It's a Match", description: "Join P.U.L.S.E and match with someone.", hint: "Set up your P.U.L.S.E profile on the phone and start swiping.", target: 1 },
   { id: "going_steady", title: "Going Steady", description: "Make it official with someone you met on P.U.L.S.E.", hint: "Chat, go on dates and keep the spark alive.", target: 1 },
@@ -64,7 +64,8 @@ export function achievementProgress(s: GameState): Record<string, number> {
   const jobs = [s.employment, ...(s.employmentHistory || [])].filter(Boolean) as NonNullable<GameState["employment"]>[];
   const shifts = jobs.reduce((n, j) => n + (j.shiftsCompleted || 0), 0);
   const promotions = jobs.reduce((n, j) => n + (j.promotions || 0), 0);
-  const wealth = Math.max(0, (s.money || 0) + (s.savings || 0));
+  // Money the family started you with doesn't count: a wealthy start shouldn't unlock "Stacked" on day one.
+  const wealth = Math.max(0, (s.money || 0) + (s.savings || 0) - (s.lore?.money || 0));
   const newFriends = Math.max(0, (s.friends || []).length - (s.lore?.startingFriends || []).length);
   const social = s.pulseDating?.social;
   const bestSkill = Math.max(0, ...Object.values(s.skills || {}).map((k) => k?.level || 0));
