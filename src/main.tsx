@@ -1,6 +1,7 @@
-import { StrictMode, lazy, Suspense } from "react";
+import { StrictMode, lazy, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from "react-router-dom";
+import { floats, HYPERTON_ACHIEVEMENTS } from "./helpers/floats";
 import { GlobalContextProviders } from "./components/_globalContextProviders";
 import { LoadingScreen } from "./components/LoadingScreen";
 import TitlePage from "./pages/_index";
@@ -21,6 +22,17 @@ const LooksPage = lazy(() => import("./pages/looks"));
 const ProloguePage = lazy(() => import("./pages/prologue"));
 const GamePage = lazy(() => import("./pages/game"));
 
+// Floats ID: sign-in, cloud saves and achievements. Without the SDK the game plays as a guest.
+floats()?.init({ game: "hyperton", title: "Hyperton", catalog: HYPERTON_ACHIEVEMENTS, corner: "bottom-right", prompt: 1400 });
+
+/** The Floats account button sits in the corner of the title and save screens, never over gameplay. */
+function FloatsCorner() {
+  const { pathname } = useLocation();
+  const show = pathname === "/" || pathname === "/floats-id";
+  useEffect(() => { floats()?.showCorner(show); }, [show]);
+  return null;
+}
+
 // Vite's BASE_URL ends with "/"; the router wants it without.
 const basename = import.meta.env.BASE_URL.replace(/\/$/, "") || undefined;
 
@@ -28,6 +40,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter basename={basename}>
       <GlobalContextProviders>
+        <FloatsCorner />
         <Suspense fallback={<LoadingScreen />}>
           <Routes>
             <Route path="/" element={<TitlePage />} />

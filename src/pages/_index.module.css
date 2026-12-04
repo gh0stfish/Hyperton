@@ -142,3 +142,11 @@
 @media (prefers-reduced-motion: reduce) {
   .burst { animation: none; }
 }
+
+.note {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--muted-foreground, #c9c4ba);
+}
