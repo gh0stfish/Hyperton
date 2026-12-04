@@ -5,6 +5,7 @@ import { Helmet } from "../components/Helmet";
 import { History, Play } from "lucide-react";
 import { Button } from "../components/Button";
 import { HypertonLogo } from "../components/HypertonLogo";
+import { pendingInheritance } from "../helpers/legacy";
 import styles from "./_index.module.css";
 
 /** Hyperton title screen: only the two ways to start or resume a life. */
@@ -12,6 +13,7 @@ export default function TitlePage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [heir] = useState(() => pendingInheritance());
 
   /**
    * Before a life starts or resumes, ask: sign in with Floats ID (cloud save) or play as a guest.
@@ -66,8 +68,9 @@ export default function TitlePage() {
       </div>
       <div className={styles.actions}>
         <Button size="lg" className={styles.wide} onClick={() => void start("new")} disabled={busy}>
-          <Play size={18} /> Begin a new life
+          <Play size={18} /> {heir ? "Begin your heir's life" : "Begin a new life"}
         </Button>
+        {heir && <p className={styles.note} role="status">{heir.from} left you ${heir.money.toLocaleString()} and a keepsake: {heir.heirloom.name}. Your next new life inherits both.</p>}
         <Button size="lg" variant="outline" className={styles.wide} onClick={() => void start("continue")} disabled={busy}>
           <History size={16} /> Continue saved life
         </Button>

@@ -643,6 +643,11 @@ export function hydrate(raw: any): GameState {
   // Starting traits were removed; drop them from older saves (skill levels already include their bonuses).
   delete (hydrated as unknown as { talents?: unknown }).talents;
   syncHero(hydrated);
+  // Repair: a prisoner who was sent to the City Hospital could never be discharged. Put them back in their cell.
+  if (inCustody(hydrated) && (hydrated.location === "hospital" || hydrated.hospitalUntil > 0)) {
+    hydrated.hospitalUntil = 0;
+    hydrated.location = hydrated.law!.custody!.stage === "prison" ? "prison" : "police";
+  }
   return hydrated;
 }
 
@@ -935,6 +940,17 @@ export function advanceTime(s: GameState, durationHours: number, logs: string[] 
 }
 
 function admit(s: GameState, logs: string[], reason: string) {
+  if (inCustody(s)) {
+    // Held or serving time: the infirmary treats you where you are, so custody (court dates, release) keeps working.
+    const bill = 40;
+    const paid = Math.min(s.money, bill);
+    s.money -= paid;
+    s.medicalDebt += bill - paid;
+    s.health = Math.max(s.health, 35);
+    s.energy = Math.max(s.energy, 30);
+    logs.push(`${reason} Guards carry you to the infirmary. A medic patches you up and sends you back to your cell. Treatment: $${bill}${bill - paid ? `; $${bill - paid} added to your medical balance` : ""}.`);
+    return;
+  }
   const stay = rand(12, 30);
   const bill = 60 + s.lore.tierIndex * 30;
   const paid = Math.min(s.money, bill);
@@ -955,7 +971,7 @@ function collapseCheck(s: GameState, logs: string[]) {
  * means you black out and wake up at home hours later. Returns true when that happened.
  */
 function faintCheck(s: GameState, logs: string[]): boolean {
-  if (s.energy > 0 || s.hospitalUntil > 0) return false;
+  if (s.energy >= 0.5 || s.hospitalUntil > 0) return false; // below 0.5 the meter reads 0%
   const now = totalHours(s);
   s.passOuts = (s.passOuts || []).filter((t) => now - t <= MEDICAL_CONFIG.passOut.repeatWindowHours);
   if (s.passOuts.length >= MEDICAL_CONFIG.passOut.repeatLimit) {
@@ -1026,7 +1042,7 @@ export function travelTo(prev: GameState, id: string): StepResult {
   const s: GameState = { ...prev, conditions: prev.conditions.map((c) => ({ ...c, remediesTried: [...c.remediesTried] })), medicalHistory: [...prev.medicalHistory], exposure: { ...prev.exposure }, passOuts: [...prev.passOuts], notices: [...prev.notices] };
   const logs: string[] = [];
   const place = LOCATIONS.find((p) => p.id === id) || LOCATIONS[0];
-  if (s.energy <= 0 && prev.hospitalUntil === 0) {
+  if (s.energy < 0.5 && prev.hospitalUntil === 0) {
     faintCheck(s, logs);
     return { state: s, newsIndex: -1, logs };
   }
@@ -1190,7 +1206,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   // A pending workplace decision is a full-screen prompt that costs no time, so it must always be answerable: closed
   // buildings, hospital stays and blackouts can never be allowed to leave it stuck on screen.
   const answeringWorkplace = type === "workevent";
-  if (s.energy <= 0 && s.hospitalUntil === 0 && !answeringWorkplace) {
+  if (s.energy < 0.5 && s.hospitalUntil === 0 && !answeringWorkplace) {
     faintCheck(s, logs);
     return { state: s, newsIndex, logs };
   }

@@ -317,3 +317,27 @@ describe("brief: identity, world and saves", () => {
     expect(registryOf(loaded).status).toBe("none");
   });
 });
+
+describe("release check: custody and the hospital", () => {
+  const prisoner = () => {
+    const s = base({ location: "prison", hour: 14 });
+    s.law = { ...lawOf(s), custody: { stage: "prison", charge: { name: "robbery", severity: 3, framed: false }, since: s.day, courtDay: s.day, releaseDay: s.day + 6, lawyer: false, evidence: 60, ateDay: 0, workedDay: 0 } };
+    return s;
+  };
+
+  it("a prisoner who collapses is treated in the infirmary and stays in their cell", () => {
+    const s = prisoner();
+    s.health = 5;
+    const after = performAction(s, 0, "wait").state;
+    expect(after.location).toBe("prison");
+    expect(after.hospitalUntil).toBe(0);
+    expect(after.health).toBeGreaterThanOrEqual(30);
+  });
+
+  it("an older save with a prisoner stuck in the hospital is put back in the cell", () => {
+    const s = prisoner();
+    const stuck = hydrate(JSON.parse(JSON.stringify({ ...s, location: "hospital", hospitalUntil: 999 })));
+    expect(stuck.location).toBe("prison");
+    expect(stuck.hospitalUntil).toBe(0);
+  });
+});

@@ -492,7 +492,7 @@ function GameScreen() {
             <div className={styles.role}>LIFE ENDED · {formatDate(s.deathDay || s.day).toUpperCase()}</div>
             <div style={{ fontSize: 54, margin: "8px 0" }}><Glyph e="🕯️" /></div>
             <h2 className={styles.h2}>The story ends here, {s.name}.</h2>
-            <p className={styles.eventText}>You died from {s.deathCause || "a life-threatening condition"}. Ignoring severe health warnings for too long can end a life in Hyperton. This character's story is now permanently over.</p>
+            <p className={styles.eventText}>You died from {s.deathCause || "a life-threatening condition"}. {/procedure/.test(s.deathCause || "") ? "The paperwork you signed made sure nobody will ever confirm you were there." : "Ignoring severe health warnings for too long can end a life in Hyperton."} This character's story is now permanently over.</p>
             <p className={styles.eventText}><b>{epithet(s)}</b> · {s.day} days · {Object.keys(legacyOf(s).unlocked).length} achievements · estate ${Math.max(0, netWorth(s)).toLocaleString()}</p>
             <div className={styles.eventChoices}>
               <Button onClick={passOn}>Pass it on to an heir</Button>

@@ -484,7 +484,7 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked, openMen
 
   const world = worldPlaceBody(state, act);
   if (world) body = world;
-  else if (!computerOpen && !admitted) body = <>{body}<CrimeHere state={state} act={act} /></>;
+  else if (!computerOpen && !admitted && state.tutorialStage === "complete") body = <>{body}<CrimeHere state={state} act={act} /></>;
   const locked = travelLock(state);
 
   return (
