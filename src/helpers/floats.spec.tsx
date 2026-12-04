@@ -13,7 +13,9 @@ describe("Floats achievements for Hyperton", () => {
   });
 
   it("starts a new life with nothing unlocked", () => {
-    const p = achievementProgress(life().state);
+    // Family wealth is random: a Wealthy or Elite start (about 8% of lives) can already hold $5,000,
+    // which rightly counts for "Stacked". Pin an ordinary starting purse so the check is deterministic.
+    const p = achievementProgress({ ...life().state, money: 600, savings: 0 });
     const unlocked = HYPERTON_ACHIEVEMENTS.filter((a) => p[a.id] >= a.target).map((a) => a.id);
     expect(unlocked).toEqual([]);
   });
