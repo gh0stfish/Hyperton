@@ -11,6 +11,7 @@ import { PeopleScreen } from "../components/PeopleScreen";
 import { IncomingCall } from "../components/IncomingCall";
 import { CityEventCard } from "../components/CityEventCard";
 import { PowerAwakening, PowersPanel } from "../components/PowersPanel";
+import { IdentityConfront } from "../components/IdentityPanel";
 import { powerLabel } from "../helpers/heroSystem";
 import { cityEvent } from "../helpers/cityEvents";
 import { PlayerPortrait } from "../components/PlayerPortrait";
@@ -431,6 +432,7 @@ function GameScreen() {
       )}
 
       {!s.dead && !traveling && !event && <PowerAwakening state={s} act={act} />}
+      {!s.dead && !traveling && !event && !s.pendingWorkplaceEvent && s.hero?.power && <IdentityConfront state={s} act={act} />}
 
       {event && event.type === "city" && !traveling && (
         <CityEventCard state={s} event={event} onChoose={answerCityEvent} />

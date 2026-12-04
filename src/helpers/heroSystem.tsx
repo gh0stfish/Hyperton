@@ -1,6 +1,9 @@
 // Superpowers: what you can do once your power awakens, how it grows, and what it costs you.
 // Only TYPES come from gameEngine (no import cycle); the engine calls in here.
 import type { GameState } from "./gameEngine";
+import { buildContacts } from "./relationships";
+import { relationshipOf, talkProfile, targetFromKey } from "./pulseTalk";
+import { publishNewsArticle } from "./newsSystem";
 
 export type PowerId = "speed" | "force" | "volt" | "illusion" | "strength" | "kinesis" | "flight" | "empath";
 
@@ -197,7 +200,50 @@ export interface HeroState {
   flares: number;
   /** Public sightings of your power: people talk. Feeds into suspicion. */
   sightings: number;
+  /** Your masked identity, once you've made one. */
+  persona: Persona | null;
+  /** How well-known your masked identity is, 0–100. */
+  fame: number;
+  /** How close the press is to unmasking you, 0–100. At 100 you are exposed. */
+  exposure: number;
+  /** True once the whole city knows who is under the mask. */
+  exposed: boolean;
+  /** How suspicious each contact is that you're the masked one, 0–100. Keyed by contact key. */
+  suspicion: Record<string, number>;
+  /** Contact keys of people you've told (or who figured it out and you admitted it). */
+  knows: string[];
+  /** Someone is confronting you about it right now. */
+  confront: { key: string; display: string } | null;
+  /** Contacts who have already texted you a suspicious question. */
+  asked: string[];
+  /** Sightings already counted by the daily suspicion tick. */
+  seenTally: number;
 }
+
+export type MaskStyle = "domino" | "visor" | "cat" | "half" | "bandana" | "full";
+export interface Suit {
+  style: MaskStyle;
+  color: string;
+  trim: string;
+  cape: boolean;
+}
+export interface Persona {
+  name: string;
+  alignment: "Hero" | "Villain";
+  suit: Suit;
+  createdDay: number;
+}
+
+export const MASK_STYLES: { id: MaskStyle; label: string }[] = [
+  { id: "domino", label: "Domino" },
+  { id: "visor", label: "Visor" },
+  { id: "cat", label: "Cat ears" },
+  { id: "half", label: "Half mask" },
+  { id: "bandana", label: "Bandana" },
+  { id: "full", label: "Full cowl" },
+];
+export const SUIT_COLORS = ["#e24b4a", "#2f6fe0", "#1d9e75", "#e6a817", "#7f77dd", "#ef6aa0", "#17171f", "#8f1d2c", "#3b1f5e", "#f2f2f2"];
+export const TRIM_COLORS = ["#fff3c4", "#ffe04a", "#42dcff", "#ff4d6d", "#3ddc97", "#17171f"];
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
 
@@ -221,7 +267,7 @@ export function createHero(s: Pick<GameState, "name" | "day">): HeroState {
   const pool = [...POWER_IDS];
   const choices: PowerId[] = [];
   while (choices.length < 3) choices.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
-  return { v: 1, power: null, choices, level: 1, xp: 0, points: 0, nodes: [], strain: 0, awakenedDay: s.day, flares: 0, sightings: 0 };
+  return { v: 1, power: null, choices, level: 1, xp: 0, points: 0, nodes: [], strain: 0, awakenedDay: s.day, flares: 0, sightings: 0, persona: null, fame: 0, exposure: 0, exposed: false, suspicion: {}, knows: [], confront: null, asked: [], seenTally: 0 };
 }
 
 export function sanitizeHero(raw: unknown): HeroState | undefined {
@@ -242,7 +288,68 @@ export function sanitizeHero(raw: unknown): HeroState | undefined {
     awakenedDay: Math.max(1, Math.round(Number(h.awakenedDay) || 1)),
     flares: Math.max(0, Math.round(Number(h.flares) || 0)),
     sightings: Math.max(0, Math.round(Number(h.sightings) || 0)),
+    persona: sanitizePersona(h.persona),
+    fame: clamp(Number(h.fame) || 0),
+    exposure: clamp(Number(h.exposure) || 0),
+    exposed: h.exposed === true,
+    suspicion: h.suspicion && typeof h.suspicion === "object" ? Object.fromEntries(Object.entries(h.suspicion).filter(([k, v]) => typeof k === "string" && Number.isFinite(v)).map(([k, v]) => [k, clamp(Number(v))])) : {},
+    knows: Array.isArray(h.knows) ? [...new Set(h.knows.filter((k): k is string => typeof k === "string"))] : [],
+    confront: h.confront && typeof h.confront.key === "string" && typeof h.confront.display === "string" ? { key: h.confront.key, display: h.confront.display } : null,
+    asked: Array.isArray(h.asked) ? h.asked.filter((k): k is string => typeof k === "string") : [],
+    seenTally: Math.max(0, Math.round(Number(h.seenTally) || Number(h.sightings) || 0)),
   };
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+function sanitizePersona(raw: unknown): Persona | null {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as Partial<Persona>;
+  const name = cleanHeroName(String(p.name ?? ""));
+  if (!name) return null;
+  const suit = (p.suit ?? {}) as Partial<Suit>;
+  return {
+    name,
+    alignment: p.alignment === "Villain" ? "Villain" : "Hero",
+    suit: {
+      style: MASK_STYLES.some((m) => m.id === suit.style) ? (suit.style as MaskStyle) : "domino",
+      color: typeof suit.color === "string" && HEX.test(suit.color) ? suit.color : SUIT_COLORS[0],
+      trim: typeof suit.trim === "string" && HEX.test(suit.trim) ? suit.trim : TRIM_COLORS[0],
+      cape: suit.cape !== false,
+    },
+    createdDay: Math.max(1, Math.round(Number(p.createdDay) || 1)),
+  };
+}
+
+/** Letters, numbers, spaces, hyphens and apostrophes; 2–22 characters; no clashing with the city's legends. */
+export function cleanHeroName(raw: string): string {
+  const name = raw.replace(/[^\p{L}\p{N} '\-.]/gu, "").replace(/\s+/g, " ").trim().slice(0, 22);
+  return name.length >= 2 ? name : "";
+}
+
+const RESERVED = ["sentinel", "the wraith", "wraith", "leadtool", "jobber", "the elbow", "elbow"];
+export function heroNameProblem(raw: string, s?: GameState): string | null {
+  const name = cleanHeroName(raw);
+  if (!name) return "Pick a name with at least two letters.";
+  const low = name.toLocaleLowerCase();
+  if (RESERVED.includes(low)) return `${name} is already taken. Very taken.`;
+  if (s && low === s.name.toLocaleLowerCase()) return "That's your real name. That's the one thing a secret identity can't be.";
+  if (s && s.name.toLocaleLowerCase().split(" ").some((part) => part.length > 2 && low.includes(part))) return "Too close to your real name. People will put it together.";
+  return null;
+}
+
+/** Name ideas that suit your power. */
+export function heroNameIdeas(power: PowerId | null, villain: boolean): string[] {
+  const byPower: Record<PowerId, [string[], string[]]> = {
+    speed: [["Quickstep", "Afterburn", "Slipstream", "Dash"], ["Rush", "Whiplash", "Blur", "Skid"]],
+    force: [["Bulwark", "Aegis", "Prism", "Haven"], ["Crush", "Vise", "Lockdown", "Pressure"]],
+    volt: [["Spark", "Livewire", "Static", "Arclight"], ["Overload", "Brownout", "Shock Jock", "Surge"]],
+    illusion: [["Mirage", "Glimmer", "Facet", "Daydream"], ["Smoke", "Mirrorman", "Lie", "Phantasm"]],
+    strength: [["Bedrock", "Girder", "Anvil", "Mountain"], ["Wrecker", "Sledge", "Crusher", "Rubble"]],
+    kinesis: [["Lift", "Gravity", "Mindful", "Tether"], ["Puppet", "Grip", "Snatch", "Hex"]],
+    flight: [["Skyline", "Updraft", "Kite", "Swift"], ["Vulture", "Downdraft", "Plummet", "Squall"]],
+    empath: [["Kindred", "Heartbeat", "Echo", "Solace"], ["Dread", "Heartbreak", "Nerve", "Pang"]],
+  };
+  return power ? byPower[power][villain ? 1 : 0] : ["Nightlight", "Bolt", "Halcyon", "Vector"];
 }
 
 /** Called after anything that may have awakened a power: makes sure an awakened character has hero state. */
@@ -440,4 +547,190 @@ export function powerLabel(s: GameState): string {
   if (!s.powers) return "Civilian";
   const def = powerOf(s);
   return def ? `${def.name} · Lv ${s.hero!.level}` : "Awakened";
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Secret identity: your masked persona, fame, suspicion from people close to you, and public exposure.
+// ---------------------------------------------------------------------------------------------------------------------
+
+type Res = { message: string; failed?: boolean; hours: number; energy: number };
+const no = (message: string): Res => ({ message, failed: true, hours: 0, energy: 0 });
+
+/**
+ * `identity:create:<Hero|Villain>:<style>:<color>:<trim>:<cape 0|1>:<name>` makes your persona;
+ * `identity:suit:<style>:<color>:<trim>:<cape>` restyles it; `identity:answer:<truth|lie|deflect>` answers a confrontation;
+ * `identity:tell:<contact key>` lets someone in on the secret.
+ */
+export function runIdentity(s: GameState, parts: string[]): Res {
+  const h = s.hero;
+  if (!s.powers || !h || !h.power) return no("You need a power before you need a secret identity.");
+  const [, a, ...rest] = parts;
+  if (a === "create" || a === "suit") {
+    const [alignment, style, color, trim, cape, ...nameParts] = a === "create" ? rest : ["", ...rest];
+    if (!MASK_STYLES.some((m) => m.id === style)) return no("Pick a mask.");
+    if (!HEX.test(color ?? "") || !HEX.test(trim ?? "")) return no("Pick your colours.");
+    const suit: Suit = { style: style as MaskStyle, color, trim, cape: cape === "1" };
+    if (a === "suit") {
+      if (!h.persona) return no("Create your identity first.");
+      if (s.location !== "home") return no("Do your sewing at home, away from prying eyes.");
+      if (s.money < 60) return no("A new suit costs $60 in fabric and late-night sewing.");
+      s.money -= 60;
+      s.hero = { ...h, persona: { ...h.persona, suit } };
+      return { message: `You spend the evening at the sewing machine. ${h.persona.name}'s new look is ready.`, hours: 2, energy: 4 };
+    }
+    if (h.persona) return no(`You're already ${h.persona.name}.`);
+    const name = nameParts.join(":");
+    const problem = heroNameProblem(name, s);
+    if (problem) return no(problem);
+    if (alignment !== "Hero" && alignment !== "Villain") return no("Hero or villain?");
+    const persona: Persona = { name: cleanHeroName(name), alignment, suit, createdDay: s.day };
+    s.hero = { ...h, persona };
+    return {
+      message: alignment === "Hero"
+        ? `You stitch the mask yourself, try it on in the mirror, and say the name out loud for the first time: ${persona.name}. It sounds ridiculous. It sounds right.`
+        : `In the mirror, a stranger in a mask grins back at you. ${persona.name}. Hyperton doesn't know it yet, but it's going to learn that name.`,
+      hours: 1,
+      energy: 2,
+    };
+  }
+  if (a === "answer") {
+    const c = h.confront;
+    if (!c) return no("Nobody is asking you anything right now.");
+    const choice = rest[0];
+    const t = targetFromKey(s, c.key);
+    const rel = t ? relationshipOf(s, t) : 50;
+    const profile = talkProfile(s, c.key);
+    const trust = profile.personality.trust;
+    const bump = (n: number) => { s.relationshipScores = { ...s.relationshipScores, [c.key]: clamp((s.relationshipScores[c.key] ?? rel) + n) }; };
+    const suspicion = { ...h.suspicion };
+    let text: string;
+    if (choice === "truth") {
+      const warm = rel + (trust - 50) * 0.4 + Math.random() * 30 > 60;
+      bump(warm ? 8 : -4);
+      delete suspicion[c.key];
+      s.hero = { ...h, confront: null, suspicion, knows: [...new Set([...h.knows, c.key])] };
+      text = warm
+        ? `You tell ${c.display} everything. There's a long silence. Then: "I knew it. I KNEW it." They hug you. Your secret is safe with them.`
+        : `You tell ${c.display} everything. They go quiet. "I need a minute with this." They'll keep the secret, but things are a little strange between you.`;
+    } else if (choice === "lie") {
+      const believed = Math.random() < 0.35 + s.skills.charisma.level * 0.08 - (100 - trust) / 250;
+      if (believed) {
+        suspicion[c.key] = 20;
+        s.hero = { ...h, confront: null, suspicion };
+        text = `"Me? With powers? I can barely work the microwave." ${c.display} laughs. They believe you. For now.`;
+      } else {
+        suspicion[c.key] = 85;
+        bump(-10);
+        s.hero = { ...h, confront: null, suspicion };
+        text = `${c.display} doesn't buy it. "Fine. Don't tell me." The hurt in their voice stings more than any punch.`;
+      }
+    } else if (choice === "deflect") {
+      suspicion[c.key] = 60;
+      bump(-2);
+      s.hero = { ...h, confront: null, suspicion };
+      text = `You change the subject. ${c.display} lets it go, but you can tell they haven't stopped wondering.`;
+    } else return no("Tell the truth, lie, or change the subject.");
+    s.happiness = clamp(s.happiness + (choice === "truth" ? 4 : -3));
+    return { message: text, hours: 0.5, energy: 0 };
+  }
+  if (a === "tell") {
+    const key = rest.join(":");
+    const t = targetFromKey(s, key);
+    if (!t) return no("Who?");
+    if (h.knows.includes(key)) return no(`${t.display} already knows.`);
+    const suspicion = { ...h.suspicion };
+    delete suspicion[key];
+    s.hero = { ...h, knows: [...h.knows, key], suspicion };
+    s.relationshipScores = { ...s.relationshipScores, [key]: clamp((s.relationshipScores[key] ?? relationshipOf(s, t)) + 5) };
+    return { message: `You tell ${t.display} about your power. They take it better than you feared, and promise to keep it between you.`, hours: 0.5, energy: 0 };
+  }
+  return no("Nothing happens.");
+}
+
+/** Raise your persona's fame (from heroics) and nudge exposure. */
+export function addFame(s: GameState, amount: number): void {
+  if (!s.hero?.persona) return;
+  s.hero = { ...s.hero, fame: clamp(s.hero.fame + amount) };
+}
+
+/** Public sightings since the last daily tick. */
+function freshSightings(h: HeroState): number {
+  return Math.max(0, h.sightings - h.seenTally);
+}
+
+/**
+ * Once a day: people close to you notice things. New sightings push the press closer to unmasking you and make
+ * perceptive, close contacts suspicious; suspicious ones text you, and the most suspicious one confronts you.
+ */
+export function tickIdentity(s: GameState, logs: string[]): void {
+  const h = s.hero;
+  if (!s.powers || !h || !h.power) return;
+  const fresh = freshSightings(h);
+  const p = perksOf(s);
+  let exposure = h.exposed ? 100 : clamp(h.exposure + fresh * (h.persona ? 4 : 7) * (1 - p.stealth) + (h.persona ? h.fame / 60 : 0) - 1.5);
+  const suspicion = { ...h.suspicion };
+  let confront = h.confront;
+  const asked = [...h.asked];
+  const contacts = (() => { try { const c = buildContacts(s); return [...c.family, ...c.friends, ...c.work]; } catch { return []; } })();
+  for (const c of contacts) {
+    if (h.knows.includes(c.key) || h.exposed) continue;
+    const t = targetFromKey(s, c.key);
+    const rel = t ? relationshipOf(s, t) : 40;
+    if (rel < 30) continue;
+    const prof = talkProfile(s, c.key).personality;
+    const perceptive = (prof.empathy + (100 - prof.trust)) / 200;
+    const near = c.distant ? 0.35 : 1;
+    const gain = fresh * (2 + 7 * perceptive) * (rel / 100) * near * (1 - p.stealth);
+    const before = suspicion[c.key] ?? 0;
+    const next = clamp(gain > 0 ? before + gain + Math.random() * 3 : before - 1);
+    if (next > 0) suspicion[c.key] = Math.round(next); else delete suspicion[c.key];
+    if (next >= 45 && before < 45 && !asked.includes(c.key) && s.hype) {
+      asked.push(c.key);
+      const now = (s.day - 1) * 24 + s.hour;
+      const line = c.family
+        ? "Random question. Have you been feeling ok? You seem... different lately. Call me."
+        : c.group === "work" ? "Weird one, but was that you on the news last night? The person in the video looked SO like you." : "ok this is gonna sound insane but... was that you in that video??";
+      s.hype = { ...s.hype, seq: s.hype.seq + 1, pending: [...s.hype.pending, { id: `sus${s.hype.seq}`, key: c.key, dueAt: now + 3, text: line, kind: "text" }] };
+    }
+  }
+  if (!confront) {
+    const top = Object.entries(suspicion).filter(([k]) => !h.knows.includes(k)).sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] >= 75) {
+      const who = contacts.find((c) => c.key === top[0]);
+      if (who) {
+        confront = { key: who.key, display: who.display };
+        logs.push(`${who.display} wants to talk. Privately. They've put it together, or think they have.`);
+      }
+    }
+  }
+  let exposed = h.exposed;
+  if (!exposed && exposure >= 100) {
+    exposed = true;
+    const masked = h.persona ? `${h.persona.name} is ${s.name}` : `${s.name} has superpowers`;
+    logs.push(`Exposed! A HeroWatch reporter has pieced it together from the sightings: ${masked}. The whole city knows.`);
+    s.headline = `Unmasked: ${masked}, says HeroWatch.`;
+    s.reputation = clamp(s.reputation + (h.persona?.alignment === "Villain" ? -15 : 10));
+    try {
+      publishNewsArticle(s as never, {
+        headline: `Unmasked: ${masked}`,
+        outletId: "herowatch",
+        category: "Superheroes" as never,
+        summary: "A string of sightings has led HeroWatch to a name.",
+        body: `After weeks of blurry videos and eyewitness accounts, HeroWatch can reveal that ${masked}. Neighbours describe ${s.name} as "normal, honestly". Friends and family declined to comment.`,
+        relatedNpc: s.name,
+        eventKey: `player-unmasked-${s.name}`,
+        verified: true,
+      });
+    } catch { /* The news feed is a side effect. */ }
+  }
+  s.hero = { ...h, exposure, exposed, suspicion, confront, asked, seenTally: h.sightings };
+}
+
+/** A one-word read on how safe your secret is. */
+export function secrecyLabel(h: HeroState): { label: string; tone: "good" | "warn" | "bad" } {
+  if (h.exposed) return { label: "Exposed", tone: "bad" };
+  const top = Math.max(0, ...Object.values(h.suspicion));
+  const risk = Math.max(h.exposure, top);
+  return risk >= 70 ? { label: "On thin ice", tone: "bad" } : risk >= 35 ? { label: "People are talking", tone: "warn" } : { label: "Safe", tone: "good" };
 }

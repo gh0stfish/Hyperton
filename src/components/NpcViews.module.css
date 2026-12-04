@@ -431,3 +431,16 @@
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
+
+.secretBtn {
+  margin-top: 8px;
+  padding: 7px 12px;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--primary);
+  border: 2px solid var(--hx-ink);
+  box-shadow: 3px 3px 0 var(--hx-ink);
+  cursor: pointer;
+}

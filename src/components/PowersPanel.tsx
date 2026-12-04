@@ -5,6 +5,7 @@ import { MAX_POWER_LEVEL, POWERS, TRAIN_SPOTS, nodeLock, perksOf, xpToNext } fro
 import type { Perks, PowerDef, PowerId, PowerNode } from "../helpers/heroSystem";
 import type { GameState } from "../helpers/gameEngine";
 import { isLocationOpen, placeName } from "../helpers/gameEngine";
+import { IdentityPanel } from "./IdentityPanel";
 import styles from "./PowersPanel.module.css";
 
 const ICONS: Record<string, LucideIcon> = { speed: FastForward, shield: Shield, zap: Zap, eye: Eye, dumbbell: Dumbbell, move: Move, wind: Wind, heart: HeartHandshake };
@@ -150,6 +151,11 @@ export function PowersPanel({ state, act }: { state: GameState; act: (id: string
           </div>
         ))}
         <p className={styles.small}>Every power level gives one point. Mastery needs either tier-3 technique and costs 2.</p>
+      </section>
+
+      <section>
+        <h4>SECRET IDENTITY</h4>
+        <IdentityPanel state={state} act={act} />
       </section>
 
       {perkRows.length > 0 && (

@@ -149,6 +149,15 @@ export function ContactProfile({ state, contact, act, onBack, backLabel, onCall 
       <section className={styles.interactions}>
         <h3>DO SOMETHING</h3>
         {group(positive.filter((o) => o.id !== "talk"))}
+        {state.hero?.power && contact.group !== "local" && (
+          state.hero.knows.includes(contact.key)
+            ? <p className={styles.hint}>{contact.display} knows about your power{state.hero.persona ? ` and that you're ${state.hero.persona.name}` : ""}.</p>
+            : <details className={styles.drama}>
+                <summary>Your secret</summary>
+                <p className={styles.hint}>Tell {contact.display} about your power{state.hero.persona ? ` and ${state.hero.persona.name}` : ""}? Once they know, they can't un-know it, but they'll stop wondering.</p>
+                <button type="button" className={styles.secretBtn} onClick={() => act(`identity:tell:${contact.key}`)}>Tell {contact.display} the truth</button>
+              </details>
+        )}
         <details className={styles.drama}>
           <summary>Cause drama</summary>
           {group(negative)}

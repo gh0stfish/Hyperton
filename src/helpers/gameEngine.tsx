@@ -29,7 +29,7 @@ import type { CityEventState } from "./cityEvents";
 import { sanitizeDating } from "./pulseDating";
 import type { DatingState } from "./pulseDating";
 import { sanitizePulseSocial } from "./pulseSocial";
-import { gainPowerXp, perksOf, runPower, sanitizeHero, syncHero, tickPower, travelHours, usePower } from "./heroSystem";
+import { addFame, gainPowerXp, perksOf, runIdentity, runPower, sanitizeHero, syncHero, tickIdentity, tickPower, travelHours, usePower } from "./heroSystem";
 import type { HeroState } from "./heroSystem";
 
 export interface Friend {
@@ -764,6 +764,7 @@ function dayRollover(s: GameState, logs: string[]) {
     logs.push("The Pawn Shop has refreshed its stock. New oddities and changing prices are on display.");
   }
   refreshFreelanceRequests(s, logs);
+  try { tickIdentity(s, logs); } catch { /* Suspicion is flavour: never break the day rollover. */ }
   if (s.businesses?.length) {
     const trading = tickBusinesses(s.businesses, s.day - 1, s.skills.business?.level || 0);
     s.businesses = trading.businesses;
@@ -1100,7 +1101,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
     return { state: s, newsIndex, logs: [`This activity needs ${energyCost} energy, but you only have ${Math.floor(s.energy)}. Rest, sleep, or eat something to recover.`] };
   }
 
-  const powerMenu = type === "power" && a !== "train";
+  const powerMenu = (type === "power" && a !== "train") || (type === "identity" && a !== "suit");
   if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
@@ -1938,6 +1939,16 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "identity": {
+      const res = runIdentity(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
     case "talk":
     case "call": {
       const res = runTalk(s, [type, a, b, c], {
@@ -1967,7 +1978,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career"].includes(type)) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);
@@ -2053,6 +2064,10 @@ export function resolveAttack(prev: GameState, choice: string): StepResult {
       logs.push(`${how}. The Wraith actually retreats before Sentinel even lands. The crowd goes wild.`);
     } else logs.push(`${how} and keep them busy until Sentinel arrives. The crowd cheers.`);
     logs.push(gainPowerXp(s, 18).trim());
+    if (s.hero?.persona) {
+      addFame(s, 5);
+      logs.push(`Witnesses are already posting about ${s.hero.persona.name}.`);
+    }
   }
 
   if (injured > 0) {
