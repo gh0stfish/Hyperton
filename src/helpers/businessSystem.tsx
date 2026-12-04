@@ -14,6 +14,10 @@ export interface OwnedBusiness {
   stock?: number; price?: number; staff?: number; cash?: number; level?: number; reputation?: number;
   campaignDays?: number; distressDays?: number; totalRevenue?: number; totalProfit?: number;
   lastTickDay?: number; ledger?: BusinessDayReport[];
+  /** Reorders stock each night from company cash. */
+  autoRestock?: boolean;
+  /** Economy version the supplier prices were generated with. */
+  econ?: number;
 }
 export type ManagedBusiness = Required<OwnedBusiness>;
 
@@ -21,7 +25,7 @@ export const BUSINESS_CATEGORIES: { name: BusinessCategory; examples: string[]; 
   { name: "Food & Hospitality", examples: ["Restaurant", "Cafe", "Bakery", "Food shop", "Hotel"], products: ["Bread", "Pastries", "Coffee", "Meals", "Soft drinks"] },
   { name: "Retail", examples: ["Clothing store", "Supermarket", "Electronics shop", "Furniture store", "Beauty store"], products: ["Clothing", "Groceries", "Electronics", "Furniture", "Beauty products"] },
   { name: "Technology", examples: ["Software company", "Electronics manufacturer", "Computer store", "Game studio"], products: ["Software licences", "Computer accessories", "Electronics", "Games"] },
-  { name: "Services", examples: ["Cleaning company", "Security company", "Logistics company", "Marketing agency", "Repair company"], products: ["Cleaning supplies", "Security equipment", "Packaging materials", "Office supplies"] },
+  { name: "Services", examples: ["Cleaning company", "Security company", "Logistics company", "Marketing agency", "Repair company"], products: ["Cleaning supplies", "Security equipment", "Packaging materials", "Office supplies", "Spare parts"] },
   { name: "Property", examples: ["Real estate agency", "Property management company", "Property development firm"], products: ["Property listings", "Maintenance materials", "Building materials"] },
 ];
 const CATEGORY_NAMES: string[] = BUSINESS_CATEGORIES.map((c) => c.name);
@@ -59,11 +63,40 @@ const TYPE_SETUP: Record<string, number> = {
   "Real estate agency": 900, "Property management company": 1200, "Property development firm": 4500,
 };
 
+/** Products that suit each kind of business. Selling one of these draws more customers. */
+export const PRODUCT_FIT: Record<string, string[]> = {
+  Restaurant: ["Meals", "Soft drinks"], Cafe: ["Coffee", "Pastries"], Bakery: ["Bread", "Pastries"], "Food shop": ["Meals", "Bread", "Soft drinks"], Hotel: ["Meals", "Coffee"],
+  "Clothing store": ["Clothing"], Supermarket: ["Groceries"], "Electronics shop": ["Electronics"], "Furniture store": ["Furniture"], "Beauty store": ["Beauty products"],
+  "Software company": ["Software licences"], "Electronics manufacturer": ["Electronics"], "Computer store": ["Computer accessories", "Electronics"], "Game studio": ["Games"],
+  "Cleaning company": ["Cleaning supplies"], "Security company": ["Security equipment"], "Logistics company": ["Packaging materials"], "Marketing agency": ["Office supplies"], "Repair company": ["Spare parts"],
+  "Real estate agency": ["Property listings"], "Property management company": ["Maintenance materials"], "Property development firm": ["Building materials"],
+};
+export const isGoodFit = (businessType: string, product: string) => (PRODUCT_FIT[businessType] || []).includes(product);
+/** Average cost of one sale (a basket, a booking, a contract) from a mid-range supplier in a Low Class district. */
+const TYPE_TICKET: Record<string, number> = {
+  Restaurant: 14, Cafe: 14, Bakery: 14, "Food shop": 13, Hotel: 23,
+  "Clothing store": 15, Supermarket: 17, "Electronics shop": 16, "Furniture store": 17, "Beauty store": 15,
+  "Software company": 17, "Electronics manufacturer": 26, "Computer store": 18, "Game studio": 18,
+  "Cleaning company": 14, "Security company": 16, "Logistics company": 17, "Marketing agency": 15, "Repair company": 15,
+  "Real estate agency": 23, "Property management company": 24, "Property development firm": 45,
+};
+/** Customers in richer districts spend more on each sale. */
+const CLASS_SPEND: Record<PremisesClass, number> = { "Low Class": 1, "Mid Class": 1.3, Fancy: 1.75 };
+const SUPPLIER_PROFILES = [{ price: 0.8, quality: 58, reputation: 62 }, { price: 1, quality: 76, reputation: 79 }, { price: 1.25, quality: 94, reputation: 91 }];
+export const ECON_VERSION = 2;
+const typeForProduct = (product: string) => Object.keys(PRODUCT_FIT).find((t) => PRODUCT_FIT[t].includes(product)) || "";
+/** Unit cost from the mid-range supplier. Off-brief products cost a little more to source. */
+export function baseUnitCost(businessType: string, product: string, locationClass: PremisesClass = "Low Class") {
+  const type = TYPE_TICKET[businessType] ? businessType : typeForProduct(product);
+  const ticket = TYPE_TICKET[type] || 15;
+  return Math.max(2, Math.round(ticket * CLASS_SPEND[locationClass] * (isGoodFit(type, product) ? 1 : 1.1)));
+}
+
 /* ---------- Tuning constants (shared with the UI so numbers never drift) ---------- */
 export const MAX_BUSINESSES = 5;
 export const MAX_LEVEL = 3;
 export const STARTER_STOCK = 20;
-export const TARGET_MARKUP = 1.5;
+export const TARGET_MARKUP = 1.8;
 export const WAGE = 55;
 export const HIRE_COST = 150;
 export const CAMPAIGN_COST = 120;
@@ -80,11 +113,22 @@ export const maxStaff = (level: number) => 2 + 2 * Math.max(1, level);
 export const dailyCapacity = (staff: number, level: number) => Math.round((1 + staff) * 6 * (1 + 0.25 * (Math.max(1, level) - 1)));
 export const suggestedPrice = (b: { supplier: BusinessSupplier | null }) => Math.max(1, Math.round((b.supplier?.unitPrice ?? 10) * TARGET_MARKUP));
 export const priceRatio = (b: { supplier: BusinessSupplier | null; price: number }) => b.price / suggestedPrice(b);
-export const upgradeCost = (b: { setupCost: number; level: number }) => Math.round(b.setupCost * 0.5 * Math.max(1, b.level));
-export const sellValue = (b: ManagedBusiness) => Math.max(0, Math.round(b.setupCost * 0.5 + b.stock * (b.supplier?.unitPrice ?? 0) * 0.5 + b.cash));
+/** What the premises cost upfront: two months of rent, or the purchase price. */
+export const premisesOutlay = (b: { locationClass: PremisesClass; premisesDeal: PremisesDeal }) => b.premisesDeal === "buy" ? PREMISES[b.locationClass].buy : PREMISES[b.locationClass].rent * 2;
+/** The fit-out part of the setup cost (everything except the premises). */
+export const fitOutCost = (b: { setupCost: number; locationClass: PremisesClass; premisesDeal: PremisesDeal }) => Math.max(300, b.setupCost - premisesOutlay(b));
+export const upgradeCost = (b: { setupCost: number; level: number; locationClass: PremisesClass; premisesDeal: PremisesDeal }) => Math.round(fitOutCost(b) * 0.8 * Math.max(1, b.level));
+/** Owned premises keep most of their value; a rented fit-out sells for scrap. Stock sells at half cost; company cash (or debt) comes with it. */
+export function sellBreakdown(b: ManagedBusiness) {
+  const property = b.premisesDeal === "buy" ? Math.round(PREMISES[b.locationClass].buy * 0.85) : 0;
+  const fitOut = Math.round(fitOutCost(b) * 0.3 * (1 + 0.5 * (b.level - 1)));
+  const stock = Math.round(b.stock * (b.supplier?.unitPrice ?? 0) * 0.5);
+  return { property, fitOut, stock, cash: b.cash, total: Math.max(0, property + fitOut + stock + b.cash) };
+}
+export const sellValue = (b: ManagedBusiness) => sellBreakdown(b).total;
 export function dailyFixedCosts(b: { locationClass: PremisesClass; premisesDeal: PremisesDeal; staff: number }) {
   const p = PREMISES[b.locationClass];
-  const upkeep = b.premisesDeal === "rent" ? Math.round(p.rent / DAYS_PER_MONTH) : Math.round(p.buy / 400);
+  const upkeep = b.premisesDeal === "rent" ? Math.round(p.rent / DAYS_PER_MONTH) : Math.round(p.buy / 1500);
   const wages = b.staff * WAGE;
   return { upkeep, wages, total: upkeep + wages };
 }
@@ -105,12 +149,11 @@ export function calculateBusinessSetupCost(type: string, locationClass: Premises
   const furnishing = locationClass === "Low Class" ? 180 : locationClass === "Mid Class" ? 450 : 1100;
   return { premisesCost, setup, registration, furnishing, total: premisesCost + setup + registration + furnishing, premisesName: premises.label };
 }
-export function generateBusinessSuppliers(product: string, businessId: string): BusinessSupplier[] {
-  const base = Math.max(12, product.length * 7);
+export function generateBusinessSuppliers(product: string, businessId: string, businessType = "", locationClass: PremisesClass = "Low Class"): BusinessSupplier[] {
+  const base = baseUnitCost(businessType, product, locationClass);
   const names = ["Northstar Wholesale", "Meridian Supply Co.", "Pioneer Distributors"];
-  const profiles = [{ price: 0.78, quality: 58, reputation: 62 }, { price: 1, quality: 76, reputation: 79 }, { price: 1.28, quality: 94, reputation: 91 }];
-  return profiles.map((profile, i) => ({
-    id: `${businessId}-supplier-${i + 1}`, name: names[i], unitPrice: Math.max(5, Math.round(base * profile.price)),
+  return SUPPLIER_PROFILES.map((profile, i) => ({
+    id: `${businessId}-supplier-${i + 1}`, name: names[i], unitPrice: Math.max(1, Math.round(base * profile.price)),
     quality: profile.quality, reputation: profile.reputation,
   }));
 }
@@ -134,6 +177,8 @@ export function normalizeBusiness(b: OwnedBusiness): ManagedBusiness {
     totalProfit: num(b.totalProfit, 0),
     lastTickDay: Math.floor(num(b.lastTickDay, b.startedDay)),
     ledger: Array.isArray(b.ledger) ? b.ledger.filter((r) => r && Number.isFinite(r.day) && Number.isFinite(r.profit)).slice(-14) : [],
+    autoRestock: b.autoRestock === true,
+    econ: num(b.econ, ECON_VERSION),
   };
 }
 
@@ -147,8 +192,18 @@ export function sanitizeBusiness(raw: any): OwnedBusiness | null {
     ? { id: String(sup.id || ""), name: sup.name.slice(0, 40), unitPrice: Math.max(1, Math.round(sup.unitPrice)), quality: clampN(num(sup.quality, 60), 0, 100), reputation: clampN(num(sup.reputation, 60), 0, 100) }
     : null;
   const status: BusinessStatus = raw.status === "closed" ? "closed" : raw.status === "operating" && supplier ? "operating" : "setup";
+  let price = raw.price;
+  // Saves from before economy v2 priced goods by the length of the product's name. Re-quote the supplier and keep the player's markup.
+  if (supplier && num(raw.econ, 1) < ECON_VERSION) {
+    const tier = clampN(Number(String(supplier.id).match(/supplier-(\d)$/)?.[1] || 2) - 1, 0, 2);
+    const fresh = generateBusinessSuppliers(typeof raw.product === "string" ? raw.product : "", raw.id, raw.businessType, locationClass)[tier];
+    if (Number.isFinite(price)) price = Math.max(1, Math.round(price * fresh.unitPrice / supplier.unitPrice));
+    supplier.unitPrice = fresh.unitPrice;
+  }
   return normalizeBusiness({
     ...raw,
+    price,
+    econ: ECON_VERSION,
     name: raw.name.slice(0, 40),
     category: raw.category,
     locationClass,
@@ -167,7 +222,7 @@ export const sanitizeBusinesses = (list: unknown): OwnedBusiness[] =>
 /** Turn a setup-stage company into a trading one. Trading begins on the next day rollover. */
 export function activateBusiness(b: OwnedBusiness, supplier: BusinessSupplier, day: number): ManagedBusiness {
   const base = normalizeBusiness({ ...b, supplier });
-  return { ...base, supplier, status: "operating", stock: STARTER_STOCK, price: suggestedPrice({ supplier }), cash: 0, reputation: 35 + Math.round(supplier.reputation * 0.2), lastTickDay: day, ledger: [] };
+  return { ...base, supplier, status: "operating", stock: STARTER_STOCK, price: suggestedPrice({ supplier }), cash: 0, reputation: 35 + Math.round(supplier.reputation * 0.2), lastTickDay: day, ledger: [], econ: ECON_VERSION };
 }
 
 /* ---------- Daily simulation ---------- */
@@ -178,9 +233,10 @@ export function expectedDemand(b: ManagedBusiness, skillLevel = 0, rng: () => nu
   const qualF = 0.85 + ((b.supplier?.quality ?? 60) / 100) * 0.3;
   const campF = b.campaignDays > 0 ? 1.3 : 1;
   const levelF = 1 + 0.25 * (b.level - 1);
+  const fitF = isGoodFit(b.businessType, b.product) ? 1.15 : 0.8;
   const skillF = 1 + Math.max(0, skillLevel) * 0.03;
   const noise = 0.85 + rng() * 0.3;
-  return Math.max(0, Math.round(base * priceF * repF * qualF * campF * levelF * skillF * noise));
+  return Math.max(0, Math.round(base * priceF * repF * qualF * campF * levelF * fitF * skillF * noise));
 }
 
 export interface BusinessTickResult { businesses: OwnedBusiness[]; logs: string[]; profit: number; }
@@ -205,16 +261,24 @@ export function tickBusinesses(list: OwnedBusiness[], reportDay: number, skillLe
     else if (demand > capacity) { reputation -= 0.5; note = "Queues out the door — more staff would help."; }
     else if (sold >= demand && demand > 0) { reputation += 0.4; note = "Every customer was served."; }
     if (priceRatio(b) <= 1.1 && sold > 0) reputation += 0.2;
-    const cash = b.cash + revenue - fixed;
+    let cash = b.cash + revenue - fixed;
     const distressDays = cash < 0 ? b.distressDays + 1 : 0;
     const closed = distressDays >= 5;
+    let stock = b.stock - sold;
+    if (b.autoRestock && !closed && unit > 0) {
+      const target = Math.min(stockCapacity(b.level), Math.max(STARTER_STOCK, 4 * capacity));
+      const want = Math.max(0, target - stock);
+      const qty = Math.min(want, Math.floor(Math.max(0, cash) / unit));
+      if (qty > 0) { stock += qty; cash -= qty * unit; note += ` Reordered ${qty} units.`; }
+      if (qty < want) note += " Not enough company cash to reorder fully.";
+    }
     if (closed) logs.push(`${b.name} has closed after five days of unpaid bills. You can sell off what remains.`);
     else if (cash < 0) logs.push(`${b.name} is overdrawn by $${Math.abs(Math.round(cash)).toLocaleString()}. Deposit money or it will close in ${5 - distressDays} day${5 - distressDays === 1 ? "" : "s"}.`);
     const report: BusinessDayReport = { day: reportDay, demand, sold, revenue, costs: sold * unit + fixed, profit, note };
     logs.push(`${b.name}: sold ${sold}, revenue $${revenue.toLocaleString()}, profit ${profit < 0 ? "−" : ""}$${Math.abs(profit).toLocaleString()}. ${note}`);
     profitTotal += profit;
     return {
-      ...b, stock: b.stock - sold, cash: Math.round(cash), reputation: clampN(reputation, 0, 100),
+      ...b, stock, cash: Math.round(cash), reputation: clampN(reputation, 0, 100),
       campaignDays: Math.max(0, b.campaignDays - 1), distressDays, status: (closed ? "closed" : "operating") as BusinessStatus,
       totalRevenue: b.totalRevenue + revenue, totalProfit: b.totalProfit + profit, lastTickDay: reportDay,
       ledger: [...b.ledger, report].slice(-14),
@@ -227,7 +291,7 @@ export function tickBusinesses(list: OwnedBusiness[], reportDay: number, skillLe
 export type BusinessAction =
   | { type: "restock"; qty: number } | { type: "hire" } | { type: "fire" } | { type: "campaign" } | { type: "upgrade" }
   | { type: "withdraw" } | { type: "deposit"; amount: number } | { type: "price"; price: number }
-  | { type: "supplier"; supplier: BusinessSupplier } | { type: "sell" };
+  | { type: "supplier"; supplier: BusinessSupplier } | { type: "autorestock"; on: boolean } | { type: "sell" };
 export interface BusinessActionResult { ok: boolean; money: number; business: OwnedBusiness | null; message: string; }
 
 /** Spend from the company's cash first, then the owner's wallet. */
@@ -290,6 +354,8 @@ export function applyBusinessAction(money: number, raw: OwnedBusiness, action: B
     }
     case "supplier":
       return done({ ...b, supplier: action.supplier, price: suggestedPrice({ supplier: action.supplier }) }, money, `${b.name} switched to ${action.supplier.name} (${usd(action.supplier.unitPrice)} a unit). Prices were reset to the fair market level.`);
+    case "autorestock":
+      return done({ ...b, autoRestock: action.on }, money, action.on ? `${b.name} will reorder stock every night from company cash.` : `${b.name} stopped automatic reordering.`);
     case "sell": {
       const value = sellValue(b);
       return { ok: true, money: money + value, business: null, message: `You sold ${b.name} for ${usd(value)}.` };
