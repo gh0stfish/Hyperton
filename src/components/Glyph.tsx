@@ -1,7 +1,7 @@
 import { Fragment, memo } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  NotebookPen, Volume2, ZoomIn, Film,
+  NotebookPen, Volume2, ZoomIn, Film, CreditCard,
   CloudSun, Cloud, CloudLightning, Sunrise, Lamp, Vote,
   Gem, Skull, Tv,
   TramFront, Activity, Angry, ArrowLeft, ArrowRight, ArrowUpRight, Power, Timer, Play, Watch, Hourglass, AlarmClock, Annoyed, Armchair, Backpack, Ban, Banknote, Bath, Bed, Beef, BicepsFlexed, Bike, Bone, Book, BookOpen,
@@ -68,7 +68,7 @@ const MAP: Record<string, [LucideIcon, string]> = {
   "👻": [Ghost, C.neutral], "💌": [Mail, C.love], "📅": [Calendar, C.neutral], "🏆": [Trophy, C.mood], "🌫": [CloudFog, C.sad],
   "❄": [Snowflake, C.place], "🗣": [Megaphone, C.mood], "🏦": [Landmark, C.money], "🛒": [ShoppingCart, C.food], "🥪": [Sandwich, C.food],
   "🍫": [Candy, C.food], "🥤": [CupSoda, C.tech], "💧": [Droplet, C.place], "🍔": [Beef, C.food], "🍛": [Soup, C.food],
-  "🌯": [Drumstick, C.food], "🥁": [Drum, C.culture], "📻": [Radio, C.neutral], "💡": [Lightbulb, C.mood], "🔊": [Volume2, C.neutral], "🔎": [ZoomIn, C.neutral], "🎞": [Film, C.neutral], "🧪": [FlaskConical, C.nature],
+  "🌯": [Drumstick, C.food], "🥁": [Drum, C.culture], "📻": [Radio, C.neutral], "💡": [Lightbulb, C.mood], "🔊": [Volume2, C.neutral], "🔎": [ZoomIn, C.neutral], "🎞": [Film, C.neutral], "💳": [CreditCard, C.money], "🧑‍🤝‍🧑": [Users, C.love], "💑": [HeartHandshake, C.love], "🌬": [Wind, C.nature], "🥇": [Trophy, C.mood], "🧪": [FlaskConical, C.nature],
   "🧬": [Dna, C.culture], "🎟": [Ticket, C.mood], "🥰": [Heart, C.love], "😕": [Frown, C.sad], "☺": [Smile, C.mood], "😶": [Meh, C.neutral],
   "😭": [Frown, C.sad], "🙃": [Smile, C.mood], "😐": [Meh, C.neutral], "🔑": [Key, C.mood], "🏷": [Tag, C.money], "📄": [FileText, C.neutral],
   "🪑": [Armchair, C.neutral], "🏗": [Construction, C.mood], "🚚": [Truck, C.neutral], "📓": [NotebookPen, C.culture], "🌤": [CloudSun, C.mood], "☁": [Cloud, C.neutral], "⛈": [CloudLightning, C.bad], "💨": [Wind, C.neutral], "🌅": [Sunrise, C.mood], "🏮": [Lamp, C.love], "🗳": [Vote, C.place], "📺": [Tv, C.tech], "💎": [Gem, C.money], "💀": [Skull, C.bad], "🛡": [Shield, C.place], "☆": [Star, C.neutral],

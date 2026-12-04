@@ -43,6 +43,8 @@ import type { HeroState } from "./heroSystem";
 import { runPatrol } from "./missions";
 import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitWorkBonus, runHousing, sanitizeLiving, sleepQuality, tickHousing } from "./housing";
 import type { LivingState } from "./housing";
+import { checkAchievements, sanitizeLegacy } from "./legacy";
+import type { LegacyState } from "./legacy";
 
 export interface Friend {
   name: string;
@@ -253,6 +255,8 @@ export interface GameState {
   bonds?: BondsState;
   /** Housing ladder, credit score and wardrobe (helpers/housing). */
   living?: LivingState;
+  /** Achievements unlocked in this life, with the day (helpers/legacy). */
+  legacy?: LegacyState;
 }
 
 export interface GameSnapshot {
@@ -600,6 +604,7 @@ export function hydrate(raw: any): GameState {
     npcLife: sanitizeNpcLife(source.npcLife),
     bonds: sanitizeBonds(source.bonds),
     living: sanitizeLiving(source.living, source.lore?.tierIndex),
+    legacy: sanitizeLegacy(source.legacy),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -800,6 +805,7 @@ function dayRollover(s: GameState, logs: string[]) {
   try { tickCityLife(s, logs); } catch { /* Weather and arcs are flavour: never break the day rollover. */ }
   try { tickNpcLives(s, logs); tickMystery(s); } catch { /* NPC lives are flavour: never break the day rollover. */ }
   try { tickBonds(s, logs); } catch { /* Relationship upkeep must never break the day rollover. */ }
+  try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (s.businesses?.length) {
     const trading = tickBusinesses(s.businesses, s.day - 1, s.skills.business?.level || 0);
     s.businesses = trading.businesses;
@@ -2103,6 +2109,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (message) logs.unshift(message);
   try { noticeClues(s, actionId, failed, logs); } catch { /* Clues are flavour. */ }
   try { noteContactFromAction(s, actionId, failed, scoreBefore); } catch { /* Contact tracking is best-effort. */ }
+  if (!failed) try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (faintCheck(s, logs)) event = undefined;
   collapseCheck(s, logs);
   syncHero(s);
