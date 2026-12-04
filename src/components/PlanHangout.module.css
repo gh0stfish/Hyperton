@@ -1,0 +1,85 @@
+/* Plan a hangout: activity, day and time chips. */
+
+.plan {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-left: 5px solid var(--info);
+  box-shadow: 3px 3px 0 var(--hx-ink);
+}
+
+.plan h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-monospace);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.who select {
+  flex: 1;
+  padding: 6px 8px;
+  color: var(--foreground);
+  font: inherit;
+  background: var(--hx-panel);
+  border: 2px solid var(--hx-ink);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips button {
+  padding: 5px 9px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--hx-panel);
+  border: 2px solid var(--hx-ink);
+  cursor: pointer;
+}
+
+.chips .on {
+  color: #17203c;
+  background: var(--gold);
+}
+
+.chips small,
+.why {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.ask {
+  justify-self: start;
+  padding: 7px 14px;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--primary, #ff4057);
+  border: 2px solid var(--hx-ink);
+  box-shadow: 3px 3px 0 var(--hx-ink);
+  cursor: pointer;
+}
+
+.ask:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

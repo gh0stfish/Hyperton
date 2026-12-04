@@ -112,3 +112,86 @@ notebook-paper backdrop. Each NPC's expression follows their current P.U.L.S.E m
 - **Leadtool** is the city's loudest mercenary-for-good. He wears a full gunmetal mask with red eye
   patches, has twin sword hilts over his shoulders and a "Pb" belt emblem, and has six mask moods (normal,
   happy, smug, angry, surprised, wink).
+
+## Powers and secret identity (`heroSystem.tsx`)
+
+- **Powers:** awakened once per life, each with a skill tree, perks and a drawback. Using a power gives
+  power XP and strain.
+- **Persona:** a masked name, a suit and an alignment (Hero or Villain). Fame grows with public deeds.
+- **Suspicion:** people close to you slowly work it out. Perceptive people who see you often get there
+  first. If they get close, they confront you, and you can lie, deflect or tell them.
+- **Exposure:** the press. At 100 you are unmasked.
+
+## Becoming a hero or villain (`heroPath.tsx`)
+
+A five-step guide: get powers, choose a power, pick a side, make your name, then climb Power Watch.
+It shows as a one-line strip at the top of the main screen (which can be hidden) and in full under
+Menu, Hero or villain. Each step has a button that takes you there. Powers are guaranteed by the Aether
+trial at the Research Lab: three sessions on three days, between 8 AM and 3 PM, each paying $40. The
+old long shots (a lucky lab tour, a dodgy serum) still work.
+
+## Patrols, missions and the story (`missions.tsx`, `heroStory.tsx`, `villainPath.tsx`)
+
+- **Patrols and the scanner:** night patrols pick up police-scanner calls. Each mission is a few beats
+  with options whose odds depend on power, skills, team-ups and heat.
+- **Power Watch:** the player is ranked alongside the city's capes. Rising through the ranks triggers story
+  beats with Leadtool, the Wraith and Sentinel.
+- **Villain path:** jobs instead of rescues. Loot comes with **heat**: at 70 you are Wanted, and a botched
+  job at high heat gets you busted. Laying low at home cools it.
+
+## The city (`cityLife.tsx`, `hypertonCalendar.tsx`)
+
+- **Seasons and weather:** storms and snow slow travel and add scanner calls.
+- **Holidays:** five a year, each with its own activity.
+- **Story arcs:** a blackout, an election (your vote changes city policy, such as a rent cap) and a
+  marathon, run for several days each.
+
+## Living NPCs (`npcLife.tsx`)
+
+People have routines. Where someone is depends on the hour and the day, so you can find them in the
+park, at work or at the restaurant. Small life events (a new dog, a promotion) show on their profile.
+The optional Clark Dwayne notebook collects odd clues, and the game never confirms what they mean.
+
+## Relationships over time (`bonds.tsx`, `relationshipDecay.tsx`)
+
+- **Drift:** bonds cool when you stay out of touch. Texts, calls and visits reset the clock.
+- **Invitations:** close contacts invite you to things. Accepted ones go on the calendar. Turning up
+  makes a memory, and not turning up starts a fight.
+- **Fights:** caused by missed plans, neglect or the dishes. Apologise, bring a gift, or give them space.
+- **Moving in:** a committed partner can move in, which splits the household bill.
+- **Planning hangouts:** on the People page, or on anyone's profile, pick an activity (coffee, dinner, a park
+  walk, a workout, a jam session or a night out), a day this week and a time. They answer straight away: how
+  close you are decides it, and someone you're fighting with won't say yes. A yes goes on the calendar and
+  works like an invitation. You can ask each person once a day.
+
+## Housing, credit and clothes (`housing.tsx`)
+
+- **Homes:** six of them, from a shared room to a river penthouse. Rent with a deposit, or buy with 20%
+  down and a mortgage paid from the daily bill. Better homes sleep better and lift your mood. Saves from
+  before this keep their original home and bill.
+- **Credit (300–850):** bills paid on time build it. Arrears, overdue loans and eviction dent it. Nine
+  days of arrears means eviction, or repossession if you own the home. Credit gates homes and scales the
+  bank's lending limit.
+- **Clothes:** bought from the Threadline boutique, Downtown. Smart wear pays 8% more at office jobs. A
+  training kit makes gym sessions count, evening wear helps at invitations, and a hoodie slows suspicion.
+
+## Achievements and legacy (`legacy.tsx`)
+
+- **Achievements:** 27 of them, checked after every action and each morning, each recorded with the day
+  it was earned.
+- **Life story:** the menu page shows the life's epithet, its numbers, its moments and the Hall of Lives.
+  The Hall is stored on the device, outside any one save.
+- **Passing it on:** retire a life, or pass it on from the death screen. The heir inherits 30% of the net
+  worth (debts aren't passed on, cap $20,000), a keepsake that reflects the life, and a credit boost for
+  each achievement. Retiring clears the browser save, so an estate can only be inherited once.
+
+## Quality of life
+
+- **Save files (`saveFile.tsx`):** download a life as JSON and load it on any device.
+- **Offline:** `public/sw.js` precaches every built file listed in `precache.json`, which the Vite build
+  writes. Each build stamps a new cache name.
+- **Sound (`sound.tsx`):** synthesised WebAudio blips, with no audio files. They can be switched off in
+  Settings.
+- **Accessibility (`prefs.tsx`):** text size, reduced motion (the system setting is also respected) and
+  visible keyboard focus.
+- **Hints (`hints.tsx`):** Leadtool gives the most useful next step, starting with the most urgent.

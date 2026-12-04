@@ -15,9 +15,10 @@ import { formatDate } from "../helpers/hypertonCalendar";
 import { hypeUnreadTotal } from "../helpers/hypeMessaging";
 import { FoodApp } from "./FoodApp";
 import { CallsApp } from "./CallsApp";
+import { ScannerApp } from "./ScannerApp";
 import styles from "./PhoneDevice.module.css";
 
-export type AppId = "phone" | "messages" | "news" | "powerwatch" | "settings" | "bank" | "delivery" | "freelance" | "calendar" | "pulse";
+export type AppId = "phone" | "messages" | "news" | "powerwatch" | "settings" | "bank" | "delivery" | "freelance" | "calendar" | "pulse" | "scanner";
 
 interface PhoneProps {
   state: GameState;
@@ -47,6 +48,7 @@ const GRID_APPS: AppDef[] = [
   { id: "delivery", label: "Food" },
   { id: "freelance", label: "Giglance" },
   { id: "pulse", label: "Pulse" },
+  { id: "scanner", label: "Scanner" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -56,7 +58,7 @@ const DOCK_APPS: AppDef[] = [
 ];
 
 /** Apps that draw their own header, so the generic app bar and content area stay out of the way. */
-const SELF_HEADED: AppId[] = ["phone", "freelance", "news", "powerwatch", "bank", "delivery", "calendar", "messages", "pulse"];
+const SELF_HEADED: AppId[] = ["phone", "freelance", "news", "powerwatch", "bank", "delivery", "calendar", "messages", "pulse", "scanner"];
 
 export function PhoneDevice({ state, newsIndex, act, hypeUpdate, theme, setTheme, onClose, initialApp = null, initialDial = null }: PhoneProps) {
   const [app, setApp] = useState<AppId | null>(initialApp);
@@ -132,6 +134,7 @@ export function PhoneDevice({ state, newsIndex, act, hypeUpdate, theme, setTheme
               {app === "messages" && <HypeApp state={state} hypeUpdate={hypeUpdate} act={act} onHome={goHome} />}
               {app === "phone" && <CallsApp state={state} act={act} onHome={goHome} dialKey={initialDial} />}
               {app === "pulse" && <PulseApp state={state} hypeUpdate={hypeUpdate} onHome={goHome} />}
+              {app === "scanner" && <ScannerApp state={state} onHome={goHome} respond={(id) => { act(`patrol:respond:${id}`); onClose(); }} />}
 
               <div className={styles.content} hidden={SELF_HEADED.includes(app)}>
 

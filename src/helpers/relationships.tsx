@@ -27,6 +27,18 @@ export interface ContactRef {
   special?: "leadtool";
   /** Family who live outside Hyperton: phone-only. Absent means they are in the city. */
   distant?: boolean;
+  /** Rough age in years, for relatives, so portraits age with the player. */
+  ageYears?: number;
+}
+
+/** Parents are 24–33 years older than you, grandparents about 50–59. Stable per person. */
+function relativeAge(playerAge: number | undefined, kind: PortraitKind, line: string): number | undefined {
+  let h = 0;
+  for (let i = 0; i < line.length; i++) h = (h * 31 + line.charCodeAt(i)) >>> 0;
+  const age = playerAge ?? 22;
+  if (kind === "mother" || kind === "father") return age + 24 + (h % 10);
+  if (kind === "grandmother" || kind === "grandfather") return Math.max(62, age + 50 + (h % 10));
+  return undefined;
 }
 
 const keyFor = (family: boolean, name: string) => `${family ? "family" : "friend"}:${name.trim().toLocaleLowerCase()}`;
@@ -46,7 +58,7 @@ export function buildContacts(state: GameState): { family: ContactRef[]; friends
     };
     const info = table[role] || { display: line, relation: "Parent", kind: "guardian" as PortraitKind };
     const distant = !!state.lore.livesElsewhere?.includes(line);
-    return { key: keyFor(true, line), name: line, display: info.display, relation: info.relation, group: "family", family: true, kind: info.kind, detail: [m ? m[2] : "", distant ? "Lives outside Hyperton" : ""].filter(Boolean).join(" · "), portraitSeed: line, avatar: resolveNpcAvatar(state.lore.parentAvatars?.[line], keyFor(true, line)), distant };
+    return { key: keyFor(true, line), name: line, display: info.display, relation: info.relation, group: "family", family: true, kind: info.kind, detail: [m ? m[2] : "", distant ? "Lives outside Hyperton" : ""].filter(Boolean).join(" · "), portraitSeed: line, avatar: resolveNpcAvatar(state.lore.parentAvatars?.[line], keyFor(true, line)), distant, ageYears: relativeAge(state.age, info.kind, line) };
   });
   const siblings: ContactRef[] = state.lore.siblings.map((sib) => {
     const distant = !!state.lore.livesElsewhere?.includes(sib.name);
@@ -58,6 +70,7 @@ export function buildContacts(state: GameState): { family: ContactRef[]; friends
     group: "family",
     family: true,
     kind: sib.relation.includes("sister") ? "sister" : "brother",
+    ageYears: typeof sib.age === "number" ? sib.age : undefined,
     detail: [sib.age ? `${sib.age} years old` : "", sib.trait, distant ? "Lives outside Hyperton" : ""].filter(Boolean).join(" · "),
     portraitSeed: sib.name,
     avatar: resolveNpcAvatar(sib.avatar, keyFor(true, sib.name)),

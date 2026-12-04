@@ -864,3 +864,23 @@
     animation: none;
   }
 }
+
+/* The player's own persona on the board. */
+.rowYou {
+  border-color: #ffe04a;
+  box-shadow: inset 3px 0 0 #ffe04a;
+}
+
+.you {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  color: #17203c;
+  font-family: var(--font-family-monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  vertical-align: middle;
+  background: #ffe04a;
+  border-radius: 3px;
+}

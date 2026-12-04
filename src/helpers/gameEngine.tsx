@@ -1,5 +1,6 @@
 import { Lore, Origin, TIERS, randomName } from "./generateLore";
 import type { RelationshipDecayState } from "./relationshipDecay";
+import { sanitizeDecay } from "./relationshipDecay";
 import { DAYS_PER_WEEK, birthdayFromSeed, formatDate, isBirthday, isValidBirthday, isWeekStart, type Birthday, type CalendarEntry } from "./hypertonCalendar";
 import { ageEnergyMultiplier, ageXpMultiplier, clampStartAge, randomStartAge, startingAgeBonuses } from "./ageTraits";
 import { getJob, getJobs, getInterviewQuestions, jobLock } from "./jobsData";
@@ -13,6 +14,14 @@ import type { WorkplaceEvent } from "./workplaceEvents";
 import { INITIAL_HEROES, seedNewsArticles, tickNewsWorld, generateDailyNews, publishPlayerMilestones } from "./newsSystem";
 import type { NewsArticle, HeroRecord } from "./newsSystem";
 import { ensurePowerWatchRoster, initialPowerWatchState, calculateWeeklyPowerWatch } from "./powerWatchSystem";
+import { runStory, syncPlayerRecord, tickHeroStory } from "./heroStory";
+import { runVillain } from "./villainPath";
+import { runCity, sanitizeCity, tickCityLife } from "./cityLife";
+import { noticeClues, runNpcLife, sanitizeNpcLife, tickMystery, tickNpcLives } from "./npcLife";
+import type { NpcLifeState } from "./npcLife";
+import { householdShare, noteContactFromAction, runBonds, sanitizeBonds, tickBonds } from "./bonds";
+import type { BondsState } from "./bonds";
+import type { CityLifeState } from "./cityLife";
 import type { PowerWatchRank } from "./powerWatchSystem";
 import type { OwnedBusiness } from "./businessSystem";
 import { sanitizeBusinesses, tickBusinesses } from "./businessSystem";
@@ -29,6 +38,15 @@ import type { CityEventState } from "./cityEvents";
 import { sanitizeDating } from "./pulseDating";
 import type { DatingState } from "./pulseDating";
 import { sanitizePulseSocial } from "./pulseSocial";
+import { addFame, gainPowerXp, perksOf, runIdentity, runPower, sanitizeHero, syncHero, tickIdentity, tickPower, travelHours, usePower } from "./heroSystem";
+import type { HeroState } from "./heroSystem";
+import { runPatrol } from "./missions";
+import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitWorkBonus, runHousing, sanitizeLiving, sleepQuality, tickHousing } from "./housing";
+import type { LivingState } from "./housing";
+import { checkAchievements, sanitizeLegacy } from "./legacy";
+import type { LegacyState } from "./legacy";
+import { runHeroPath, sanitizeHeroPath } from "./heroPath";
+import type { HeroPathState } from "./heroPath";
 
 export interface Friend {
   name: string;
@@ -229,6 +247,20 @@ export interface GameState {
   pulseDating?: DatingState;
   /** Per-contact neglect tracking (helpers/relationshipDecay). Absent on older saves; created on the first daily tick. */
   relationshipDecay?: RelationshipDecayState;
+  /** Superpower, skill tree and strain (helpers/heroSystem). Present once `powers` is true. */
+  hero?: HeroState;
+  /** Weather, holidays, story arcs and the mayor's policy (helpers/cityLife). */
+  city?: CityLifeState;
+  /** NPC routines and life events, and the Dwayne notebook (helpers/npcLife). */
+  npcLife?: NpcLifeState;
+  /** Invitations, fights, memories and living together (helpers/bonds). */
+  bonds?: BondsState;
+  /** Housing ladder, credit score and wardrobe (helpers/housing). */
+  living?: LivingState;
+  /** Achievements unlocked in this life, with the day (helpers/legacy). */
+  legacy?: LegacyState;
+  /** Progress on the road to becoming a hero or villain (helpers/heroPath). */
+  heroPath?: HeroPathState;
 }
 
 export interface GameSnapshot {
@@ -467,7 +499,7 @@ export const formatGameTime = (hour: number, format: "12h" | "24h" = "24h") => {
   const clock = `${String(format === "12h" ? (h % 12 || 12) : h).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
   return format === "12h" ? `${clock} ${h >= 12 ? "PM" : "AM"}` : clock;
 };
-export const creditLimit = (s: GameState) => 300 + s.lore.tierIndex * 700 + s.reputation * 10;
+export const creditLimit = (s: GameState) => Math.round((300 + s.lore.tierIndex * 700 + s.reputation * 10) * creditFactor(s));
 export const placeName = (id: string) => (LOCATIONS.find((p) => p.id === id) || LOCATIONS[0]).name;
 
 /** Fill in fields that older saves do not have. */
@@ -571,10 +603,19 @@ export function hydrate(raw: any): GameState {
     hype: sanitizeHype(source.hype),
     talk: sanitizeTalk(source.talk),
     cityEvents: sanitizeCityEvents(source.cityEvents),
+    hero: sanitizeHero(source.hero),
+    city: sanitizeCity(source.city),
+    npcLife: sanitizeNpcLife(source.npcLife),
+    bonds: sanitizeBonds(source.bonds),
+    living: sanitizeLiving(source.living, source.lore?.tierIndex),
+    legacy: sanitizeLegacy(source.legacy),
+    heroPath: sanitizeHeroPath(source.heroPath),
+    relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
   // Starting traits were removed; drop them from older saves (skill levels already include their bonuses).
   delete (hydrated as unknown as { talents?: unknown }).talents;
+  syncHero(hydrated);
   return hydrated;
 }
 
@@ -700,12 +741,14 @@ function dayRollover(s: GameState, logs: string[]) {
     s.age += 1;
     logs.push(`It's your birthday. You turn ${s.age} today.`);
   }
-  // Owned homes still have utilities/essentials, but do not accrue rent arrears.
-  const householdBill = tier.livingCost;
+  // Owned homes still have utilities/essentials, but only an unpaid mortgage counts as arrears.
+  const bill = housingBill(s);
+  const householdBill = Math.round(bill.base * (s.city?.policy === "rent" ? 0.85 : 1) * householdShare(s)) + bill.mortgage;
   const paid = Math.min(Math.max(0, s.money), householdBill);
+  const mortgagePaid = Math.min(paid, bill.mortgage);
   s.money -= paid;
   if (paid >= householdBill) {
-    logs.push(`You paid $${householdBill} in daily household costs (${s.housing?.kind === "owned" ? "utilities and essentials" : "rent, utilities and essentials"}).`);
+    logs.push(`You paid $${householdBill} in daily household costs (${s.housing?.kind === "owned" ? (bill.mortgage ? "mortgage, utilities and essentials" : "utilities and essentials") : "rent, utilities and essentials"}).`);
     if (s.housing?.kind !== "owned" && s.rentArrears > 0) s.rentMissedDays++;
     else if (s.rentArrears <= 0) s.rentMissedDays = 0;
   } else {
@@ -714,6 +757,10 @@ function dayRollover(s: GameState, logs: string[]) {
       s.rentArrears += shortfall;
       s.rentMissedDays++;
       logs.push(`Rent and household costs are overdue. You paid $${paid} of $${householdBill}; $${shortfall} added to arrears (total $${s.rentArrears}).`);
+    } else if (bill.mortgage > mortgagePaid) {
+      s.rentArrears += bill.mortgage - mortgagePaid;
+      s.rentMissedDays++;
+      logs.push(`You could only pay $${paid} of $${householdBill} in household costs. $${bill.mortgage - mortgagePaid} of missed mortgage goes into arrears (total $${s.rentArrears}).`);
     } else logs.push(`You could only pay $${paid} of $${householdBill} in household costs; the $${shortfall} shortfall was not treated as rent.`);
     s.happiness = clamp(s.happiness - 5);
   }
@@ -722,6 +769,7 @@ function dayRollover(s: GameState, logs: string[]) {
     s.rentArrears += fee;
     logs.push(`Your landlord adds a modest 2% late fee ($${fee}). Rent arrears: $${s.rentArrears}.`);
   }
+  try { tickHousing(s, logs, paid >= householdBill, mortgagePaid); } catch { /* Housing upkeep must never break the day rollover. */ }
   if (tier.weeklyAllowance > 0 && isWeekStart(s.day) && s.day > 1) {
     s.money += tier.weeklyAllowance;
     logs.push(`Your family sends a weekly allowance of $${tier.weeklyAllowance}.`);
@@ -758,6 +806,11 @@ function dayRollover(s: GameState, logs: string[]) {
     logs.push("The Pawn Shop has refreshed its stock. New oddities and changing prices are on display.");
   }
   refreshFreelanceRequests(s, logs);
+  try { tickIdentity(s, logs); } catch { /* Suspicion is flavour: never break the day rollover. */ }
+  try { tickCityLife(s, logs); } catch { /* Weather and arcs are flavour: never break the day rollover. */ }
+  try { tickNpcLives(s, logs); tickMystery(s); } catch { /* NPC lives are flavour: never break the day rollover. */ }
+  try { tickBonds(s, logs); } catch { /* Relationship upkeep must never break the day rollover. */ }
+  try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (s.businesses?.length) {
     const trading = tickBusinesses(s.businesses, s.day - 1, s.skills.business?.level || 0);
     s.businesses = trading.businesses;
@@ -831,8 +884,13 @@ export function advanceTime(s: GameState, durationHours: number, logs: string[] 
       s.happiness = clamp(s.happiness - 2);
       dayRollover(s, logs);
       generateDailyNews(s);
+      try { syncPlayerRecord(s); } catch { /* The persona record is flavour. */ }
       calculateWeeklyPowerWatch(s);
+      try { tickHeroStory(s, logs); } catch { /* Story beats must never break the day rollover. */ }
     }
+  }
+  if (!s.dead) {
+    try { logs.push(...tickPower(s, steps / 2)); } catch { /* A power glitch must never break the clock. */ }
   }
   tickNewsWorld(s);
   // Hype: deliver delayed replies, news texts and check-ins now that the clock has moved. Costs the player nothing.
@@ -953,14 +1011,16 @@ export function travelTo(prev: GameState, id: string): StepResult {
   // Away from home you can always try to stagger back; only the apartment's own doorstep needs a rest first.
   if (s.energy < 2 && s.location === "home") return { state: s, newsIndex: -1, logs: ["You're too exhausted to head out. Rest or sleep first."] };
   s.location = place.id;
-  s.energy = clamp(s.energy - 3);
-  advanceTime(s, 1, logs);
+  const trip = travelHours(s);
+  s.energy = clamp(s.energy - (trip.powered ? 1 : 3));
+  if (trip.powered) usePower(s, 5, true);
+  advanceTime(s, trip.hours, logs);
   if (s.location === "home" && s.pendingDelivery && totalHours(s) >= s.pendingDelivery.dueAt) {
     s.inventory = [...s.inventory, { ...s.pendingDelivery.item, id: `${s.pendingDelivery.item.id}-${totalHours(s)}-${s.inventory.length}` }];
     logs.push(`Your food delivery arrives at the apartment: ${s.pendingDelivery.item.name}. It's now in your inventory.`);
     s.pendingDelivery = null;
   }
-  logs.unshift(`You travel to ${place.name}. ${place.desc}`);
+  logs.unshift(trip.powered ? `You ${s.hero?.power === "flight" ? "fly" : s.hero?.power === "speed" ? "blur" : s.hero?.power === "volt" ? "ride the power lines" : "leap"} across the city to ${place.name}${trip.hours === 0 ? " in no time at all" : ""}. ${place.desc}` : `You travel to ${place.name}. ${place.desc}`);
   let event = cityEventFor(s, "arrive");
   if (faintCheck(s, logs)) event = undefined;
   return { state: s, newsIndex: -1, logs, event };
@@ -1076,6 +1136,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (prev.dead) return { state: prev, newsIndex: newsIndexPrev, logs: ["This life has ended. Start a new life to continue playing."] };
   const s: GameState = { ...prev, dailyActivities: [...prev.dailyActivities], inventory: [...prev.inventory], friends: [...prev.friends], conditions: prev.conditions.map((c) => ({ ...c, remediesTried: [...c.remediesTried] })), medicalHistory: [...prev.medicalHistory], exposure: { ...prev.exposure }, passOuts: [...prev.passOuts], notices: [...prev.notices] };
   const logs: string[] = [];
+  const scoreBefore = { ...prev.relationshipScores };
   let newsIndex = newsIndexPrev;
   let message = "";
   let failed = false;
@@ -1108,10 +1169,11 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
     return { state: s, newsIndex, logs: [`This activity needs ${energyCost} energy, but you only have ${Math.floor(s.energy)}. Rest, sleep, or eat something to recover.`] };
   }
 
-  if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !answeringWorkplace) {
+  const powerMenu = (type === "power" && a !== "train") || (type === "identity" && a !== "suit") || (type === "patrol" && a === "end") || type === "story";
+  if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
-  if (type !== "mobilebank" && type !== "call" && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
+  if (type !== "mobilebank" && type !== "call" && type !== "patrol" && !(type === "path" && a !== "trial") && !powerMenu && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
 
@@ -1388,9 +1450,10 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       hours = s.hour >= 20 ? 32 - s.hour : 8 - s.hour;
       advanceTime(s, hours, logs);
       // Sleep restores per hour slept, so a short night only partly recovers you.
-      s.energy = clamp(s.energy + 15 * hours);
+      const bed = sleepQuality(s);
+      s.energy = clamp(s.energy + Math.round(15 * hours * bed.energy));
       s.health = clamp(s.health + 2 * hours);
-      if (hours >= 6) s.happiness = clamp(s.happiness + 4);
+      if (hours >= 6) s.happiness = clamp(s.happiness + 4 + bed.mood);
       message = `You sleep for ${hours} hours${s.energy >= 100 ? " and wake up fully rested" : ", but it was a short night, so you wake up only partly rested"}.`;
       hours = 0;
       logs.push(message);
@@ -1482,7 +1545,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
           const chance = freelanceSuccessChance(s, request);
           const roll = Math.random();
           const outcome: FreelanceResult["outcome"] = roll < chance ? "successful" : roll < Math.min(0.99, chance + 0.22) ? "average" : "failed";
-          const payment = outcome === "successful" ? request.payment : outcome === "average" ? Math.round(request.payment * 0.65) : 0;
+          const payment = Math.round((outcome === "successful" ? request.payment : outcome === "average" ? Math.round(request.payment * 0.65) : 0) * (1 + perksOf(s).tech));
           s.money += payment;
           const profile = { ...s.freelanceProfile };
           profile.experience += outcome === "successful" ? 10 : outcome === "average" ? 5 : 1;
@@ -1517,6 +1580,10 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         let pay = s.employment?.jobId === s.job ? (s.employment.salary ?? job.pay) : job.pay;
         if (s.hunger < 25 || s.energy < 25 || s.health < 30 || s.happiness < 20) pay = Math.floor(pay * 0.7);
         pay = Math.floor(pay * motivationMultiplier(s));
+        pay = Math.floor(pay * (1 + outfitWorkBonus(s, job.industry)));
+        const powerPay = Math.floor(pay * perksOf(s).work);
+        if (powerPay > 0) usePower(s, 4, false);
+        pay += powerPay;
         s.money += pay;
         s.energy = clamp(s.energy - Math.ceil(job.energy * energyMultiplier(s)));
         s.happiness = clamp(s.happiness - 3);
@@ -1545,7 +1612,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         }
         hours = 3;
         s.dailyActivities.push("work");
-        message = `You complete a shift as ${job.name}${job.id === "family" && job.workplace ? ` at ${job.workplace}` : ""} and earn $${pay}.${pay < job.pay ? " Your needs are taking a toll on your performance." : ""}`;
+        message = `You complete a shift as ${job.name}${job.id === "family" && job.workplace ? ` at ${job.workplace}` : ""} and earn $${pay}.${powerPay > 0 ? ` (Your power quietly helped: +$${powerPay}.)` : ""}${pay < job.pay ? " Your needs are taking a toll on your performance." : ""}`;
       }
       break;
     }
@@ -1565,7 +1632,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         s.health = clamp(s.health + 4);
         s.fitness = Math.min(12, s.skills.fitness.level * 2);
         s.xp += 5;
-        message = "You finish a workout. Your strength and conditioning improve." + gainSkill(s, "fitness", 3) + gainSkill(s, "discipline", 1);
+        message = "You finish a workout. Your strength and conditioning improve." + gainSkill(s, "fitness", Math.round(3 * (1 + outfitGymBonus(s)))) + gainSkill(s, "discipline", 1);
       }
       break;
     case "practice": {
@@ -1604,7 +1671,9 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       else if (skill !== "music" && skill !== "dancing") fail("Only music and dance performances are available here.");
       else if (s.skills[skill].level < 1) fail(`Reach ${SKILL_INFO[skill].name} level 1 before performing for an audience.`);
       else {
-        const pay = 35 + s.skills[skill].level * 15;
+        const base = 35 + s.skills[skill].level * 15;
+        const pay = Math.round(base * (1 + perksOf(s).perform));
+        if (pay > base) usePower(s, 6, true);
         s.money += pay;
         s.reputation = clamp(s.reputation + 1);
         hours = 2;
@@ -1614,7 +1683,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
     }
     case "project":
       if (s.location !== "techhub") fail("Build projects at the Technology Hub.");
-      else { hours = 2; s.xp += 8; s.money += 20 + s.skills.coding.level * 5; message = `You contribute to a small tech project and receive $${20 + s.skills.coding.level * 5}.` + gainSkill(s, "coding", 10); }
+      else { const pay = Math.round((20 + s.skills.coding.level * 5) * (1 + perksOf(s).tech)); hours = 2; s.xp += 8; s.money += pay; message = `You contribute to a small tech project and receive $${pay}.` + gainSkill(s, "coding", 10); }
       break;
     case "social": {
       const family = b === "family";
@@ -1834,6 +1903,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
           if (s.loan <= 0) s.loanDueDay = s.day + DAYS_PER_WEEK;
           s.loan += want;
           s.money += want;
+          adjustCredit(s, -3);
           message = `The bank approves a $${want.toLocaleString()} loan at 1.5% daily interest, due by the end of Day ${s.loanDueDay}.`;
         }
       } else if (a === "repay") {
@@ -1843,7 +1913,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         else {
           s.loan -= amt;
           s.money -= amt;
-          if (s.loan === 0) s.loanOverdueDays = 0;
+          if (s.loan === 0) { s.loanOverdueDays = 0; adjustCredit(s, 15); }
           message = `You repay $${amt.toLocaleString()} of your loan.${s.loan === 0 ? " You're debt-free!" : ""}`;
         }
       } else if (a === "rent") {
@@ -1930,12 +2000,121 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "power": {
+      const res = runPower(s, a, b);
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
+    case "patrol": {
+      if (s.tutorialStage !== "complete") { fail("Leadtool: whoa, slow down, hero. Finish settling in first."); break; }
+      const res = runPatrol(s, actionId.split(":"), {
+        gainSkill: (skill, amount) => gainSkill(s, skill, amount),
+        admit: (reason) => admit(s, logs, reason),
+        placeName,
+        travelHours: () => travelHours(s).hours,
+      });
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+        quiet = !!res.quiet;
+      }
+      break;
+    }
+    case "identity": {
+      const res = runIdentity(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+        syncPlayerRecord(s);
+      }
+      break;
+    }
+    case "villain": {
+      const res = runVillain(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+        syncPlayerRecord(s);
+      }
+      break;
+    }
+    case "path": {
+      const res = runHeroPath(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+        quiet = a !== "trial";
+      }
+      break;
+    }
+    case "home":
+    case "wardrobe": {
+      const res = runHousing(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
+    case "bonds": {
+      const res = runBonds(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
+    case "npc":
+    case "mystery": {
+      const res = runNpcLife(s, actionId.split(":"), s.employment && s.job ? getJob(s.job, s.lore).place : null);
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
+    case "city": {
+      const res = runCity(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
+    case "story": {
+      const res = runStory(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else { message = res.message; quiet = true; }
+      break;
+    }
     case "talk":
     case "call": {
       const res = runTalk(s, [type, a, b, c], {
         placeName,
         jobPlace: s.employment && s.job ? getJob(s.job, s.lore).place : null,
         gainSkill: (skill, amount) => gainSkill(s, skill, amount),
+        talkBonus: perksOf(s).talk,
       });
       if (res.failed) fail(res.message);
       else { message = res.message; hours = res.hours; quiet = !!res.quiet; }
@@ -1958,14 +2137,18 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career"].includes(type)) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "home", "wardrobe", "path"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);
   if (message) logs.unshift(message);
+  try { noticeClues(s, actionId, failed, logs); } catch { /* Clues are flavour. */ }
+  try { noteContactFromAction(s, actionId, failed, scoreBefore); } catch { /* Contact tracking is best-effort. */ }
+  if (!failed) try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (faintCheck(s, logs)) event = undefined;
   collapseCheck(s, logs);
-  return { state: s, newsIndex, logs, event, quiet: quiet && isQuietTalk(actionId) && !event };
+  syncHero(s);
+  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story" || type === "path") && !event };
 }
 
 /** Roll a location event and remember it. The Wraith is one of them. */
@@ -1991,6 +2174,7 @@ export function resolveCityEvent(prev: GameState, eventId: string, choiceId: str
   advanceTime(s, hours, logs);
   faintCheck(s, logs);
   collapseCheck(s, logs);
+  syncHero(s);
   return { state: s, newsIndex: -1, logs };
 }
 
@@ -2028,12 +2212,24 @@ export function resolveAttack(prev: GameState, choice: string): StepResult {
       logs.push("Flying debris clips you mid-recording.");
     }
   } else if (choice === "fight") {
+    const perks = perksOf(s);
     s.reputation = clamp(s.reputation + 10);
     s.xp += 15;
-    if (r < 0.2) {
-      injured = 20;
-      logs.push("You hold the Wraith off long enough for Sentinel, but not without a cost.");
-    } else logs.push("You use your power to hold off The Wraith until Sentinel arrives. The crowd cheers.");
+    usePower(s, 22, true);
+    const power = s.hero?.power ?? null;
+    const how = power === "speed" ? "You run rings around the Wraith" : power === "force" ? "You throw a shimmering wall between the Wraith and the crowd" : power === "volt" ? "You hit the Wraith with a crackling bolt" : power === "illusion" ? "You fill the street with copies of yourself" : power === "strength" ? "You catch the Wraith's blast on a car door and throw it back" : power === "kinesis" ? "You fling a bus shelter at the Wraith" : power === "flight" ? "You dive out of the sky at the Wraith" : power === "empath" ? "You flood the Wraith with dread" : "You use your power";
+    if (r < Math.max(0.05, 0.3 - perks.combat * 0.5)) {
+      injured = Math.round(25 * (1 - perks.guard));
+      logs.push(`${how}, holding them off long enough for Sentinel, but not without a cost.`);
+    } else if (r > 0.92 - perks.combat * 0.3) {
+      s.reputation = clamp(s.reputation + 5);
+      logs.push(`${how}. The Wraith actually retreats before Sentinel even lands. The crowd goes wild.`);
+    } else logs.push(`${how} and keep them busy until Sentinel arrives. The crowd cheers.`);
+    logs.push(gainPowerXp(s, 18).trim());
+    if (s.hero?.persona) {
+      addFame(s, 5);
+      logs.push(`Witnesses are already posting about ${s.hero.persona.name}.`);
+    }
   }
 
   if (injured > 0) {
@@ -2048,5 +2244,6 @@ export function resolveAttack(prev: GameState, choice: string): StepResult {
   advanceTime(s, 1, logs);
   faintCheck(s, logs);
   collapseCheck(s, logs);
-  return { state: s, newsIndex: -1, logs };
+  syncHero(s);
+  return { state: s, newsIndex: -1, logs: logs.filter(Boolean) };
 }

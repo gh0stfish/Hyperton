@@ -1,0 +1,64 @@
+/* A lined paper notebook with handwritten-feeling notes. */
+
+.book {
+  padding: 16px 16px 16px 44px;
+  color: #26304d;
+  background:
+    linear-gradient(90deg, transparent 32px, #ff9aa8 32px 34px, transparent 34px),
+    repeating-linear-gradient(180deg, #fffdf3 0 25px, #c9d8f2 25px 26px);
+  border: 2px solid var(--hx-ink);
+  box-shadow: 4px 4px 0 var(--hx-ink);
+}
+
+.head {
+  margin: 0 0 10px;
+  font-family: var(--font-family-display);
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  transform: rotate(-1deg);
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.note {
+  margin: 12px 0 0;
+  color: #5a6584;
+  font-size: 13px;
+  font-style: italic;
+}
+
+.connect {
+  margin-top: 14px;
+  padding: 8px 14px;
+  color: #fff;
+  font: inherit;
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  background: #26304d;
+  border: 2px solid var(--hx-ink);
+  box-shadow: 3px 3px 0 #ff9aa8;
+  cursor: pointer;
+}
+
+.theory {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.scrawl {
+  display: inline-block;
+  margin-right: 4px;
+  color: #c2183c;
+  font-family: var(--font-family-display);
+  font-size: 22px;
+  transform: rotate(-3deg);
+}

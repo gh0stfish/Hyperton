@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-export type PhoneAppId = "phone" | "messages" | "news" | "powerwatch" | "settings" | "bank" | "delivery" | "calendar" | "pulse";
+export type PhoneAppId = "phone" | "messages" | "news" | "powerwatch" | "settings" | "bank" | "delivery" | "calendar" | "pulse" | "scanner";
 
 const TILES: Record<PhoneAppId, [string, string]> = {
   news: ["#ff6a6a", "#c4122f"],
@@ -12,6 +12,7 @@ const TILES: Record<PhoneAppId, [string, string]> = {
   messages: ["#9b6bff", "#e0338f"],
   calendar: ["#ff8a5c", "#d6293a"],
   pulse: ["#ff3d81", "#7c4dff"],
+  scanner: ["#3b4a6b", "#0d1428"],
 };
 
 const LABEL: Record<PhoneAppId, string> = {
@@ -24,10 +25,20 @@ const LABEL: Record<PhoneAppId, string> = {
   messages: "Hype",
   calendar: "Calendar",
   pulse: "Pulse",
+  scanner: "Scanner",
 };
 
 function Glyph({ id }: { id: PhoneAppId }) {
   switch (id) {
+    case "scanner":
+      return (
+        <g>
+          <path d="M20 44 C20 30 25 22 32 22 C39 22 44 30 44 44Z" fill="#ff4057" stroke="#fff" strokeWidth="2.5" />
+          <path d="M26 40 C26 33 28 28 32 28" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
+          <rect x="15" y="44" width="34" height="7" rx="2" fill="#fff" />
+          <path d="M32 9 V15 M14 17 L18.5 21 M50 17 L45.5 21 M8 31 H13 M51 31 H56" stroke="#ffe04a" strokeWidth="3.2" strokeLinecap="round" />
+        </g>
+      );
     case "pulse":
       return (
         <g>

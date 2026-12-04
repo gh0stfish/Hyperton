@@ -18,6 +18,8 @@ export interface PowerWatchState {
   rankingHistory: { day:number; heroes:PowerWatchRank[]; villains:PowerWatchRank[] }[];
   activityLog: { id:string; day:number; characterId:string; text:string; kind:"recognized"|"activity"|"status" }[];
 }
+/** The Power Watch record id of the player's own masked persona. */
+export const PLAYER_HERO_ID = "player";
 export const PROTECTED_POWERWATCH_NAMES = new Set(["sentinel","the wraith","leadtool","jobber","the elbow"]);
 const HERO_NAMES=["Voltage","Afterimage","Northstar","Glasswing","Pulse","Ironclad","Daybreak","Mirage","Wildfire","Starlight","Tempest","Atlas","Ember"];
 const VILLAIN_NAMES=["Blackout","Gravemind","Razorwing","Nullpoint","Red Static","The Undertow","Nightfall","Hex","Deadlock","Vandal","Warden","Crowbar","Vesper"];
@@ -71,8 +73,9 @@ export function calculateWeeklyPowerWatch(s:NewsWorldState & PowerWatchState):vo
     if(isVillain)h.threatLevel=clamp((h.threatLevel??h.reputation)*0.96+activity*0.04);
   }
   const week=weekNumber(s.day);
-  const activeHeroes=s.heroes.filter(h=>h.alignment!=="Villain"&&h.status==="Active"&&!protectedCharacter(h));
-  const activeVillains=s.heroes.filter(h=>h.alignment==="Villain"&&h.status==="Villain"&&!protectedCharacter(h));
+  // The player's persona earns its record on patrol: the random weekly activity is for NPCs only.
+  const activeHeroes=s.heroes.filter(h=>h.alignment!=="Villain"&&h.status==="Active"&&!protectedCharacter(h)&&h.id!==PLAYER_HERO_ID);
+  const activeVillains=s.heroes.filter(h=>h.alignment==="Villain"&&h.status==="Villain"&&!protectedCharacter(h)&&h.id!==PLAYER_HERO_ID);
   if(activeHeroes.length&&Math.random()<0.65){const h=activeHeroes[Math.floor(Math.random()*activeHeroes.length)];recordPowerWatchActivity(s,h.id,"rescue",5+Math.floor(Math.random()*8));}
   if(activeVillains.length&&Math.random()<0.55){const h=activeVillains[Math.floor(Math.random()*activeVillains.length)];recordPowerWatchActivity(s,h.id,"villainy",5+Math.floor(Math.random()*9));}
   if(activeHeroes.length&&activeVillains.length&&Math.random()<0.28){const hero=activeHeroes[Math.floor(Math.random()*activeHeroes.length)];const villain=activeVillains[Math.floor(Math.random()*activeVillains.length)];if(Math.random()<0.55){recordPowerWatchActivity(s,hero.id,"defeat",12);villain.threatLevel=clamp((villain.threatLevel??villain.reputation)-4);}else{recordPowerWatchActivity(s,villain.id,"escape",10);hero.recognition=clamp((hero.recognition??hero.reputation)-3);}}
@@ -108,4 +111,12 @@ export function recordPowerWatchActivity(s:NewsWorldState & PowerWatchState,id:s
   if(kind==="villainy"){h.crimeRecord=(h.crimeRecord||0)+1;h.threatLevel=clamp((h.threatLevel??h.reputation)+gain*0.5);}
   h.history=[...(h.history||[]),{day:s.day,text:h.activity}].slice(-60);
   s.activityLog=[...(s.activityLog||[]),{id:`pw-event-${s.day}-${s.activityLog.length+1}`,day:s.day,characterId:id,text:h.activity,kind:"activity" as const}].slice(-100);
+}
+/** Where a character would land if the rankings were recalculated right now (1-based), or null if outside the top 10. */
+export function projectedPosition(heroes:HeroRecord[],id:string):number|null {
+  const h=heroes.find(x=>x.id===id);if(!h)return null;
+  const side:PowerWatchAlignment=h.alignment==="Villain"?"Villain":"Hero";
+  const list=rank(heroes,side,[],0);
+  const hit=list.find(x=>x.characterId===id);
+  return hit?hit.position:null;
 }

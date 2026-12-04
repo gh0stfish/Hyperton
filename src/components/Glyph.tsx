@@ -1,7 +1,10 @@
 import { Fragment, memo } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  Activity, Angry, ArrowLeft, ArrowRight, ArrowUpRight, Power, Timer, Play, Watch, Hourglass, AlarmClock, Annoyed, Armchair, Backpack, Ban, Banknote, Bath, Bed, Beef, BicepsFlexed, Bike, Bone, Book, BookOpen,
+  NotebookPen, Volume2, ZoomIn, Film, CreditCard,
+  CloudSun, Cloud, CloudLightning, Sunrise, Lamp, Vote,
+  Gem, Skull, Tv,
+  TramFront, Activity, Angry, ArrowLeft, ArrowRight, ArrowUpRight, Power, Timer, Play, Watch, Hourglass, AlarmClock, Annoyed, Armchair, Backpack, Ban, Banknote, Bath, Bed, Beef, BicepsFlexed, Bike, Bone, Book, BookOpen,
   Brain, Briefcase, Building, Building2, Cake, CakeSlice, Calendar, Camera, Candy, Car, ChartColumn, Check, Circle,
   CircleCheck, CircleHelp, Clapperboard, ClipboardList, CloudFog, CloudRain, Coffee, Coins, Compass, Construction,
   CookingPot, CupSoda, Dices, Disc3, Dna, Dog, DoorOpen, Drama, Droplet, Drum, Drumstick, Dumbbell, Eye, EyeOff,
@@ -35,6 +38,7 @@ const C = {
 } as const;
 
 const MAP: Record<string, [LucideIcon, string]> = {
+  "🫂": [HandHeart, C.love], "🚋": [TramFront, C.bad],
   "🩸": [Droplet, C.bad], "📢": [Megaphone, C.mood], "🚲": [Bike, C.tech], "🐶": [Dog, C.food], "🤐": [MessageCircleOff, C.neutral], "📣": [Megaphone, C.bad], "😨": [Frown, C.sad], "🔍": [Search, C.tech], "🕺": [PartyPopper, C.culture], "🙅": [Ban, C.bad], "🍲": [Soup, C.food], "👛": [Wallet, C.money], "👂": [Ear, C.culture], "🏀": [Volleyball, C.food], "👉": [Pointer, C.neutral], "✊": [Grab, C.bad], "📦": [Package, C.food], "🏧": [Landmark, C.money], "🚶": [Footprints, C.neutral], "💰": [Banknote, C.money], "🍪": [Cookie, C.food], "🧒": [Baby, C.love], "📇": [Contact, C.tech], "😈": [Angry, C.bad], "♟": [Crown, C.culture], "🧯": [FireExtinguisher, C.bad], "😮": [Wind, C.sad], "🔦": [Flashlight, C.mood], "🐛": [Bug, C.nature],
   "←": [ArrowLeft, C.neutral], "→": [ArrowRight, C.neutral], "↗": [ArrowUpRight, C.neutral], "⏻": [Power, C.neutral], "⏱": [Timer, C.neutral], "▶": [Play, C.bad], "⌚": [Watch, C.tech], "⏳": [Hourglass, C.mood], "⏰": [AlarmClock, C.bad],
   "💼": [Briefcase, C.neutral], "🧑": [User, C.neutral], "🤝": [Handshake, C.nature], "💻": [Laptop, C.tech], "😏": [SmilePlus, C.mood],
@@ -64,10 +68,10 @@ const MAP: Record<string, [LucideIcon, string]> = {
   "👻": [Ghost, C.neutral], "💌": [Mail, C.love], "📅": [Calendar, C.neutral], "🏆": [Trophy, C.mood], "🌫": [CloudFog, C.sad],
   "❄": [Snowflake, C.place], "🗣": [Megaphone, C.mood], "🏦": [Landmark, C.money], "🛒": [ShoppingCart, C.food], "🥪": [Sandwich, C.food],
   "🍫": [Candy, C.food], "🥤": [CupSoda, C.tech], "💧": [Droplet, C.place], "🍔": [Beef, C.food], "🍛": [Soup, C.food],
-  "🌯": [Drumstick, C.food], "🥁": [Drum, C.culture], "📻": [Radio, C.neutral], "💡": [Lightbulb, C.mood], "🧪": [FlaskConical, C.nature],
+  "🌯": [Drumstick, C.food], "🥁": [Drum, C.culture], "📻": [Radio, C.neutral], "💡": [Lightbulb, C.mood], "🔊": [Volume2, C.neutral], "🔎": [ZoomIn, C.neutral], "🎞": [Film, C.neutral], "💳": [CreditCard, C.money], "🧑‍🤝‍🧑": [Users, C.love], "💑": [HeartHandshake, C.love], "🌬": [Wind, C.nature], "🥇": [Trophy, C.mood], "🧪": [FlaskConical, C.nature],
   "🧬": [Dna, C.culture], "🎟": [Ticket, C.mood], "🥰": [Heart, C.love], "😕": [Frown, C.sad], "☺": [Smile, C.mood], "😶": [Meh, C.neutral],
   "😭": [Frown, C.sad], "🙃": [Smile, C.mood], "😐": [Meh, C.neutral], "🔑": [Key, C.mood], "🏷": [Tag, C.money], "📄": [FileText, C.neutral],
-  "🪑": [Armchair, C.neutral], "🏗": [Construction, C.mood], "🚚": [Truck, C.neutral], "🛡": [Shield, C.place], "☆": [Star, C.neutral],
+  "🪑": [Armchair, C.neutral], "🏗": [Construction, C.mood], "🚚": [Truck, C.neutral], "📓": [NotebookPen, C.culture], "🌤": [CloudSun, C.mood], "☁": [Cloud, C.neutral], "⛈": [CloudLightning, C.bad], "💨": [Wind, C.neutral], "🌅": [Sunrise, C.mood], "🏮": [Lamp, C.love], "🗳": [Vote, C.place], "📺": [Tv, C.tech], "💎": [Gem, C.money], "💀": [Skull, C.bad], "🛡": [Shield, C.place], "☆": [Star, C.neutral],
   "🚩": [Flag, C.bad], "🔥": [Flame, C.bad], "✂": [Scissors, C.neutral], "💜": [Heart, C.culture], "♥": [Heart, C.love],
   "🎧": [Headphones, C.culture], "🎫": [Ticket, C.mood], "✅": [CircleCheck, C.nature], "🪩": [Disc3, C.culture], "🌟": [Star, C.mood],
   "🧩": [Puzzle, C.culture], "💈": [Scissors, C.bad], "🧖": [Bath, C.place], "💥": [Zap, C.bad], "😱": [Frown, C.bad], "⚔": [Swords, C.neutral],

@@ -5,15 +5,19 @@ import { contactActionId, describeContact, interactionOptions, relationshipScore
 import type { ContactRef, InteractionOption } from "../helpers/relationships";
 import type { GameState } from "../helpers/gameEngine";
 import { personInsight, STANCE_INFO } from "../helpers/pulseTalk";
+import { lifeEventsFor, whereabouts } from "../helpers/npcLife";
+import { placeName } from "../helpers/gameEngine";
+import { getJob } from "../helpers/jobsData";
 import type { Expression, LeadtoolMood } from "../helpers/comicAvatar";
 import styles from "./NpcViews.module.css";
 import { Glyph } from "./Glyph";
 import { TalkPanel, contactTarget } from "./TalkView";
+import { ContactBonds } from "./BondsPanels";
 
 /** Portrait for any NPC: Leadtool has his own drawn avatar, everyone else gets their saved Adventurer portrait. */
 export function ContactPortrait({ contact, size, expression }: { contact: ContactRef; size: number; expression?: Expression }) {
   if (contact.special === "leadtool") return <LeadtoolAvatar size={size} mood={leadtoolMood(expression)} />;
-  return <AdventurerPortrait name={contact.display} kind={contact.kind} avatar={contact.avatar} size={size} expression={expression} />;
+  return <AdventurerPortrait name={contact.display} kind={contact.kind} avatar={contact.avatar} size={size} expression={expression} age={contact.ageYears} />;
 }
 
 const leadtoolMood = (e?: Expression): LeadtoolMood =>
@@ -70,6 +74,8 @@ const TONE_LABEL: Record<string, string> = { warm: "Warm", shy: "Shy", sarcastic
 export function ContactProfile({ state, contact, act, onBack, backLabel, onCall }: { state: GameState; contact: ContactRef; act: (id: string) => void; onBack: () => void; backLabel: string; onCall?: (c: ContactRef) => void }) {
   const score = relationshipScore(state, contact);
   const status = relationshipStatus(score, contact.family);
+  const where = contact.special ? null : whereabouts(state, contact, state.employment && state.job ? getJob(state.job, state.lore).place : null);
+  const news = lifeEventsFor(state, contact.key);
   const { positive, negative } = interactionOptions(state, contact);
   const target = contactTarget(state, contact);
   const insight = target ? personInsight(state, target) : null;
@@ -110,7 +116,14 @@ export function ContactProfile({ state, contact, act, onBack, backLabel, onCall 
           <div><dt>RELATIONSHIP</dt><dd>{score}%</dd></div>
           <div><dt>STATUS</dt><dd>{status.label}</dd></div>
           <div><dt>{contact.group === "family" ? "DETAILS" : contact.group === "friend" ? "MET" : "WHO"}</dt><dd>{contact.detail || "Family"}</dd></div>
+          {where && <div><dt>RIGHT NOW</dt><dd>{where.label}{where.place ? ` · ${placeName(where.place)}` : ""}</dd></div>}
         </dl>
+        <ContactBonds state={state} contact={contact} act={act} />
+        {news.length > 0 && (
+          <ul className={styles.lifeNews}>
+            {news.map((n, i) => <li key={i}><b>Day {n.day}</b> {contact.display} {n.text}</li>)}
+          </ul>
+        )}
       </section>
 
       {insight && (
@@ -126,6 +139,18 @@ export function ContactProfile({ state, contact, act, onBack, backLabel, onCall 
             </div>
           </div>
           {insight.stance && <p className={styles.hint}>{STANCE_INFO[insight.stance].blurb}</p>}
+          {insight.sliders && (
+            <div className={styles.sliders} aria-label="Personality, felt through your Empathy power">
+              <span className={styles.sliderKicker}>FELT THROUGH YOUR EMPATHY</span>
+              {insight.sliders.map((sl) => (
+                <div key={sl.low} className={styles.slider}>
+                  <small>{sl.low}</small>
+                  <span className={styles.sliderTrack}><span style={{ left: `${sl.value}%` }} /></span>
+                  <small>{sl.high}</small>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
@@ -137,6 +162,15 @@ export function ContactProfile({ state, contact, act, onBack, backLabel, onCall 
       <section className={styles.interactions}>
         <h3>DO SOMETHING</h3>
         {group(positive.filter((o) => o.id !== "talk"))}
+        {state.hero?.power && contact.group !== "local" && (
+          state.hero.knows.includes(contact.key)
+            ? <p className={styles.hint}>{contact.display} knows about your power{state.hero.persona ? ` and that you're ${state.hero.persona.name}` : ""}.</p>
+            : <details className={styles.drama}>
+                <summary>Your secret</summary>
+                <p className={styles.hint}>Tell {contact.display} about your power{state.hero.persona ? ` and ${state.hero.persona.name}` : ""}? Once they know, they can't un-know it, but they'll stop wondering.</p>
+                <button type="button" className={styles.secretBtn} onClick={() => act(`identity:tell:${contact.key}`)}>Tell {contact.display} the truth</button>
+              </details>
+        )}
         <details className={styles.drama}>
           <summary>Cause drama</summary>
           {group(negative)}

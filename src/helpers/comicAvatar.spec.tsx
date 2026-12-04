@@ -21,6 +21,12 @@ describe("Hyperton comic avatar system", () => {
     }
   });
 
+  it("draws relatives their age: no grey-haired parents for a young player, but old parents grow old", () => {
+    for (let i = 0; i < 200; i++) expect(avatarFromSeed(`p${i}`, "mother").age).toBe("adult");
+    expect(avatarFromSeed("p1", "father", 70).age).toBe("elder");
+    expect(avatarFromSeed("s1", "sister", 12).age).toBe("teen");
+  });
+
   it("keeps Sentinel male and Leadtool masked", () => {
     expect(SENTINEL_SPEC.presentation).toBe("masc");
     expect(SENTINEL_SPEC.costume.kind).toBe("sentinel");
