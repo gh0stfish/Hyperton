@@ -84,7 +84,7 @@ export function TalkPanel({ state, contact, act, onCall }: TalkPanelProps) {
       ) : (
         <p className={styles.prompt}>{blocked ?? (contact.group === "work" ? "Pick something to talk about. Coworkers answer according to their P.U.L.S.E: some open up, some keep it strictly professional." : "Pick something to talk about. Each topic takes about an hour, and how it lands depends on their P.U.L.S.E personality and mood.")}</p>
       )}
-      {!blocked && <TopicPicker state={state} target={target} disabled={onCallNow || state.energy < 1} onPick={(id) => act(`talk:${id}:${kind}:${contact.name}`)} />}
+      {!blocked && <TopicPicker state={state} target={target} disabled={onCallNow} onPick={(id) => act(`talk:${id}:${kind}:${contact.name}`)} />}
       <div className={styles.panelActions}>
         {onCall && (
           <button type="button" className={styles.callBtn} onClick={() => onCall(contact)} disabled={onCallNow}>

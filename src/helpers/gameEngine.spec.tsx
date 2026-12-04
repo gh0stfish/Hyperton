@@ -565,7 +565,7 @@ describe("Phase 1 life simulation", () => {
     expect(result.state.money).toBe(45);
     expect(result.state.happiness).toBe(62);
     expect(result.state.hunger).toBe(58); // purchases are instant; only the ice-cream effect applies
-    expect(result.state.energy).toBe(start.energy - 1); // purchase has no elapsed-time drain
+    expect(result.state.energy).toBe(start.energy); // buying and eating cost no energy; purchase has no elapsed-time drain
     expect(result.logs.join(" ")).not.toContain("Course");
   });
 
@@ -773,7 +773,7 @@ describe("Needs balance and recovery", () => {
     const ate = performAction(meal, 0, "buy:ready").state;
     expect(ate.money).toBe(80);
     expect(ate.hunger).toBe(40 + 40); // purchase is instant; food effect applies once
-    expect(ate.energy).toBe(100 - 1);
+    expect(ate.energy).toBe(100); // eating costs no energy
     expect(ate.inventory.length).toBe(0);
     expect(ate.groceries).toBe(0);
 
