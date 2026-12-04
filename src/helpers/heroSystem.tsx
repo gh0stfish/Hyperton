@@ -8,6 +8,7 @@ import { sanitizePatrol } from "./missions";
 import type { PatrolState } from "./missions";
 import { sanitizeStory } from "./heroStory";
 import { weatherTravelDelay } from "./cityLife";
+import { outfitDisguise } from "./housing";
 import type { HeroStory } from "./heroStory";
 
 export type PowerId = "speed" | "force" | "volt" | "illusion" | "strength" | "kinesis" | "flight" | "empath";
@@ -695,7 +696,7 @@ export function tickIdentity(s: GameState, logs: string[]): void {
     const prof = talkProfile(s, c.key).personality;
     const perceptive = (prof.empathy + (100 - prof.trust)) / 200;
     const near = c.distant ? 0.35 : 1;
-    const gain = fresh * (2 + 7 * perceptive) * (rel / 100) * near * (1 - p.stealth);
+    const gain = fresh * (2 + 7 * perceptive) * (rel / 100) * near * (1 - p.stealth) * outfitDisguise(s);
     const before = suspicion[c.key] ?? 0;
     const next = clamp(gain > 0 ? before + gain + Math.random() * 3 : before - 1);
     if (next > 0) suspicion[c.key] = Math.round(next); else delete suspicion[c.key];

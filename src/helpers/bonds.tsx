@@ -17,6 +17,7 @@ import { hypeContacts, profileOf } from "./hypeMessaging";
 import { npcFromId } from "./pulseDating";
 import { ensurePulseSocial } from "./pulseSocial";
 import { formatDateShort } from "./hypertonCalendar";
+import { outfitSocialBonus } from "./housing";
 import type { CalendarEntry } from "./hypertonCalendar";
 
 function hash(text: string): number {
@@ -303,7 +304,7 @@ export function runBonds(s: GameState, parts: string[], rng: () => number = Math
     if (s.money < inv.cost) return no(`You need $${inv.cost}.`);
     s.money -= inv.cost;
     set("attended");
-    nudge(s, inv.key, 8);
+    nudge(s, inv.key, 8 + outfitSocialBonus(s));
     s.relationshipDecay = noteContact(s.relationshipDecay, s.day, inv.key, "hangout", (s.day - 1) * 24 + s.hour);
     s.happiness = clamp(s.happiness + 10);
     addMemory(s, inv.key, `${inv.title[0].toUpperCase()}${inv.title.slice(1)}. You turned up.`);

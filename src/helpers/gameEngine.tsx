@@ -41,6 +41,8 @@ import { sanitizePulseSocial } from "./pulseSocial";
 import { addFame, gainPowerXp, perksOf, runIdentity, runPower, sanitizeHero, syncHero, tickIdentity, tickPower, travelHours, usePower } from "./heroSystem";
 import type { HeroState } from "./heroSystem";
 import { runPatrol } from "./missions";
+import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitWorkBonus, runHousing, sanitizeLiving, sleepQuality, tickHousing } from "./housing";
+import type { LivingState } from "./housing";
 
 export interface Friend {
   name: string;
@@ -249,6 +251,8 @@ export interface GameState {
   npcLife?: NpcLifeState;
   /** Invitations, fights, memories and living together (helpers/bonds). */
   bonds?: BondsState;
+  /** Housing ladder, credit score and wardrobe (helpers/housing). */
+  living?: LivingState;
 }
 
 export interface GameSnapshot {
@@ -487,7 +491,7 @@ export const formatGameTime = (hour: number, format: "12h" | "24h" = "24h") => {
   const clock = `${String(format === "12h" ? (h % 12 || 12) : h).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
   return format === "12h" ? `${clock} ${h >= 12 ? "PM" : "AM"}` : clock;
 };
-export const creditLimit = (s: GameState) => 300 + s.lore.tierIndex * 700 + s.reputation * 10;
+export const creditLimit = (s: GameState) => Math.round((300 + s.lore.tierIndex * 700 + s.reputation * 10) * creditFactor(s));
 export const placeName = (id: string) => (LOCATIONS.find((p) => p.id === id) || LOCATIONS[0]).name;
 
 /** Fill in fields that older saves do not have. */
@@ -595,6 +599,7 @@ export function hydrate(raw: any): GameState {
     city: sanitizeCity(source.city),
     npcLife: sanitizeNpcLife(source.npcLife),
     bonds: sanitizeBonds(source.bonds),
+    living: sanitizeLiving(source.living, source.lore?.tierIndex),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -726,12 +731,14 @@ function dayRollover(s: GameState, logs: string[]) {
     s.age += 1;
     logs.push(`It's your birthday. You turn ${s.age} today.`);
   }
-  // Owned homes still have utilities/essentials, but do not accrue rent arrears.
-  const householdBill = Math.round(tier.livingCost * (s.city?.policy === "rent" ? 0.85 : 1) * householdShare(s));
+  // Owned homes still have utilities/essentials, but only an unpaid mortgage counts as arrears.
+  const bill = housingBill(s);
+  const householdBill = Math.round(bill.base * (s.city?.policy === "rent" ? 0.85 : 1) * householdShare(s)) + bill.mortgage;
   const paid = Math.min(Math.max(0, s.money), householdBill);
+  const mortgagePaid = Math.min(paid, bill.mortgage);
   s.money -= paid;
   if (paid >= householdBill) {
-    logs.push(`You paid $${householdBill} in daily household costs (${s.housing?.kind === "owned" ? "utilities and essentials" : "rent, utilities and essentials"}).`);
+    logs.push(`You paid $${householdBill} in daily household costs (${s.housing?.kind === "owned" ? (bill.mortgage ? "mortgage, utilities and essentials" : "utilities and essentials") : "rent, utilities and essentials"}).`);
     if (s.housing?.kind !== "owned" && s.rentArrears > 0) s.rentMissedDays++;
     else if (s.rentArrears <= 0) s.rentMissedDays = 0;
   } else {
@@ -740,6 +747,10 @@ function dayRollover(s: GameState, logs: string[]) {
       s.rentArrears += shortfall;
       s.rentMissedDays++;
       logs.push(`Rent and household costs are overdue. You paid $${paid} of $${householdBill}; $${shortfall} added to arrears (total $${s.rentArrears}).`);
+    } else if (bill.mortgage > mortgagePaid) {
+      s.rentArrears += bill.mortgage - mortgagePaid;
+      s.rentMissedDays++;
+      logs.push(`You could only pay $${paid} of $${householdBill} in household costs. $${bill.mortgage - mortgagePaid} of missed mortgage goes into arrears (total $${s.rentArrears}).`);
     } else logs.push(`You could only pay $${paid} of $${householdBill} in household costs; the $${shortfall} shortfall was not treated as rent.`);
     s.happiness = clamp(s.happiness - 5);
   }
@@ -748,6 +759,7 @@ function dayRollover(s: GameState, logs: string[]) {
     s.rentArrears += fee;
     logs.push(`Your landlord adds a modest 2% late fee ($${fee}). Rent arrears: $${s.rentArrears}.`);
   }
+  try { tickHousing(s, logs, paid >= householdBill, mortgagePaid); } catch { /* Housing upkeep must never break the day rollover. */ }
   if (tier.weeklyAllowance > 0 && isWeekStart(s.day) && s.day > 1) {
     s.money += tier.weeklyAllowance;
     logs.push(`Your family sends a weekly allowance of $${tier.weeklyAllowance}.`);
@@ -1408,9 +1420,10 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       hours = s.hour >= 20 ? 32 - s.hour : 8 - s.hour;
       advanceTime(s, hours, logs);
       // Sleep restores per hour slept, so a short night only partly recovers you.
-      s.energy = clamp(s.energy + 15 * hours);
+      const bed = sleepQuality(s);
+      s.energy = clamp(s.energy + Math.round(15 * hours * bed.energy));
       s.health = clamp(s.health + 2 * hours);
-      if (hours >= 6) s.happiness = clamp(s.happiness + 4);
+      if (hours >= 6) s.happiness = clamp(s.happiness + 4 + bed.mood);
       message = `You sleep for ${hours} hours${s.energy >= 100 ? " and wake up fully rested" : ", but it was a short night, so you wake up only partly rested"}.`;
       hours = 0;
       logs.push(message);
@@ -1537,6 +1550,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         let pay = s.employment?.jobId === s.job ? (s.employment.salary ?? job.pay) : job.pay;
         if (s.hunger < 25 || s.energy < 25 || s.health < 30 || s.happiness < 20) pay = Math.floor(pay * 0.7);
         pay = Math.floor(pay * motivationMultiplier(s));
+        pay = Math.floor(pay * (1 + outfitWorkBonus(s, job.industry)));
         const powerPay = Math.floor(pay * perksOf(s).work);
         if (powerPay > 0) usePower(s, 4, false);
         pay += powerPay;
@@ -1588,7 +1602,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         s.health = clamp(s.health + 4);
         s.fitness = Math.min(12, s.skills.fitness.level * 2);
         s.xp += 5;
-        message = "You finish a workout. Your strength and conditioning improve." + gainSkill(s, "fitness", 3) + gainSkill(s, "discipline", 1);
+        message = "You finish a workout. Your strength and conditioning improve." + gainSkill(s, "fitness", Math.round(3 * (1 + outfitGymBonus(s)))) + gainSkill(s, "discipline", 1);
       }
       break;
     case "practice": {
@@ -1859,6 +1873,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
           if (s.loan <= 0) s.loanDueDay = s.day + DAYS_PER_WEEK;
           s.loan += want;
           s.money += want;
+          adjustCredit(s, -3);
           message = `The bank approves a $${want.toLocaleString()} loan at 1.5% daily interest, due by the end of Day ${s.loanDueDay}.`;
         }
       } else if (a === "repay") {
@@ -1868,7 +1883,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         else {
           s.loan -= amt;
           s.money -= amt;
-          if (s.loan === 0) s.loanOverdueDays = 0;
+          if (s.loan === 0) { s.loanOverdueDays = 0; adjustCredit(s, 15); }
           message = `You repay $${amt.toLocaleString()} of your loan.${s.loan === 0 ? " You're debt-free!" : ""}`;
         }
       } else if (a === "rent") {
@@ -2004,6 +2019,17 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "home":
+    case "wardrobe": {
+      const res = runHousing(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
     case "bonds": {
       const res = runBonds(s, actionId.split(":"));
       if (res.failed) fail(res.message);
@@ -2070,7 +2096,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "home", "wardrobe"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);

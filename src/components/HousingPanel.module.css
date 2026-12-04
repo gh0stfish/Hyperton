@@ -1,0 +1,218 @@
+/* Properties & housing: current home, credit score, listings and wardrobe. */
+
+.wrap {
+  display: grid;
+  gap: 12px;
+}
+
+.wrap h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--hx-gold-text);
+  font-family: var(--font-family-monospace);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.current {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  box-shadow: 3px 3px 0 var(--hx-ink);
+}
+
+.current > div:last-child {
+  display: grid;
+  gap: 3px;
+}
+
+.current small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: #17203c;
+  background: var(--gold);
+  border: 2px solid var(--hx-ink);
+}
+
+.current .warn,
+.why {
+  color: var(--error);
+}
+
+.sell,
+.row button,
+.wardrobe button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--hx-panel);
+  border: 2px solid var(--hx-ink);
+  box-shadow: 2px 2px 0 var(--hx-ink);
+  cursor: pointer;
+}
+
+.sell {
+  justify-self: start;
+}
+
+.row button:disabled,
+.wardrobe button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.credit {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+}
+
+.credit small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.creditHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.creditHead span {
+  font-family: var(--font-family-monospace);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.creditHead b {
+  font-size: 24px;
+}
+
+.creditHead em {
+  color: var(--hx-gold-text);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.meter {
+  height: 10px;
+  overflow: hidden;
+  background: #0e1428;
+  border: 2px solid var(--hx-ink);
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--error), var(--gold), var(--success));
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listing {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--hx-panel-raised);
+  border: 2px solid var(--hx-ink);
+  border-left: 5px solid var(--hx-ink);
+}
+
+.listing.here {
+  border-left-color: var(--success);
+}
+
+.listing p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.listHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.listHead small,
+.why {
+  font-size: 12px;
+}
+
+.listHead small {
+  color: var(--muted-foreground);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.row,
+.wardrobe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.row .buy,
+.wardrobe .worn {
+  color: #17203c;
+  background: var(--gold);
+}
+
+.wardrobe .worn:disabled {
+  opacity: 1;
+}
+
+.badge {
+  justify-self: start;
+  padding: 2px 8px;
+  color: #10301c;
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  background: var(--success);
+  border: 2px solid var(--hx-ink);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}

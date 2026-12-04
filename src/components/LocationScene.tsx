@@ -22,6 +22,7 @@ import { conditionDef, conditionLabel, remedyAvailability, severityName, treatme
 import { holidayActivityAt, isElectionDay, isRaceDay } from "../helpers/cityLife";
 import { isReceptionTime, mysteryOf, peopleHere } from "../helpers/npcLife";
 import { inviteHere } from "../helpers/bonds";
+import { OUTFITS, creditLabel, creditOf, livingOf } from "../helpers/housing";
 import { holidayOn } from "../helpers/hypertonCalendar";
 import styles from "./LocationScene.module.css";
 import { Glyph, IconText } from "./Glyph";
@@ -186,6 +187,7 @@ function BankPanel({ state, act }: { state: GameState; act: (id: string) => void
         <div><small>Loan · 1.5%/day</small><b className={state.loan > 0 ? styles.debt : ""}>${state.loan.toLocaleString()}</b><small>{state.loan > 0 ? `Due ${formatDateShort(state.loanDueDay)}${state.loanOverdueDays > 0 ? ` · ${state.loanOverdueDays} days overdue` : ""}` : "No loan balance"}</small></div>
         <div><small>Rent arrears</small><b className={state.rentArrears > 0 ? styles.debt : ""}>${state.rentArrears.toLocaleString()}</b><small>{state.rentArrears > 0 ? `${state.rentMissedDays} days overdue` : "Up to date"}</small></div>
         <div><small>Medical debt</small><b className={state.medicalDebt > 0 ? styles.debt : ""}>${state.medicalDebt.toLocaleString()}</b></div>
+        <div><small>Credit score</small><b>{creditOf(state)}</b><small>{creditLabel(creditOf(state))} · repaying in full helps</small></div>
       </div>
       {row("Deposit", "deposit", [100, 500, "all"])}
       {row("Withdraw", "withdraw", [100, 500, "all"])}
@@ -199,6 +201,7 @@ function BankPanel({ state, act }: { state: GameState; act: (id: string) => void
 
 export function LocationScene({ state, act, leave, openPhone, mapLocked }: SceneProps) {
   const [shady, setShady] = useState(false);
+  const [threads, setThreads] = useState(false);
   const [computerOpen, setComputerOpen] = useState(false);
   const [interviewHidden, setInterviewHidden] = useState(false);
   // A new interview always opens its card again.
@@ -408,7 +411,18 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
       );
       break;
     case "downtown":
-      body = shady ? (
+      body = threads ? (
+        <Block title="🧥 Threadline" note="Open 10 AM – 8 PM">
+          <p className={styles.note}>What you wear changes how the city treats you. Change outfits from your wardrobe at home.</p>
+          <div className={styles.grid}>
+            {OUTFITS.filter((o) => o.price > 0).map((o) => {
+              const owned = livingOf(state).wardrobe.includes(o.id);
+              return <Tile key={o.id} emoji="🧥" title={o.name} hint={owned ? "In your wardrobe" : `$${o.price} · ${o.effect}`} disabled={owned || state.money < o.price} onClick={() => act(`wardrobe:buy:${o.id}`)} />;
+            })}
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => setThreads(false)}><Glyph e="←" /> Back to the street</Button>
+        </Block>
+      ) : shady ? (
         <Block title="🏪 Lucky Deals Emporium" note="All sales final">
           <Items items={SHADY_ITEMS} money={state.money} act={act} />
           <Button variant="ghost" size="sm" onClick={() => setShady(false)}><Glyph e="←" /> Back to the street</Button>
@@ -424,6 +438,13 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
             <div>
               <b>LUCKY DEALS EMPORIUM</b>
               <small>"Everything must go! Guaranteed results!" · tap to enter</small>
+            </div>
+          </button>
+          <button className={styles.storefront} onClick={() => setThreads(true)}>
+            <span><Glyph e="🧥" /></span>
+            <div>
+              <b>THREADLINE</b>
+              <small>Clothes for every part of your life · tap to enter</small>
             </div>
           </button>
         </>

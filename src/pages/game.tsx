@@ -16,6 +16,8 @@ import { MissionCard } from "../components/MissionCard";
 import { HeroStoryCard } from "../components/HeroStoryCard";
 import { NotebookPanel } from "../components/NotebookPanel";
 import { HomeLifePanel } from "../components/BondsPanels";
+import { HousingPanel } from "../components/HousingPanel";
+import { creditOf } from "../helpers/housing";
 import { powerLabel } from "../helpers/heroSystem";
 import { cityEvent } from "../helpers/cityEvents";
 import { PlayerPortrait } from "../components/PlayerPortrait";
@@ -564,7 +566,6 @@ function GameScreen() {
             {menuPage === "Profile" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span><Glyph e="🪪" /></span><div><strong>{s.name} · Level {s.level}</strong><small>{powerLabel(s)} · {tier.name} · {job.name}</small></div><Button size="sm" variant="outline" onClick={() => setProfileOpen(true)}>View profile</Button></div></div>}
             {menuPage === "Powers" && <div className={styles.menuSection}><PowersPanel state={s} act={act} /></div>}
             {menuPage === "Notebook" && <div className={styles.menuSection}><NotebookPanel state={s} act={act} /></div>}
-            {menuPage === "Properties & housing" && <HomeLifePanel state={s} act={act} />}
             {menuPage === "Inventory" && <div className={styles.menuSection}>{s.inventory.length ? s.inventory.map((item, i) => <div className={styles.inventoryItem} key={`${item.id}-${i}`}><span><Glyph e={item.emoji} /></span><div><strong>{item.name}</strong><small>{item.desc}{item.faulty ? " · Faulty / unreliable" : ""} · {item.reusable ? "Reusable" : item.consumable ? "Consumable" : "Keepsake"}</small><div className={styles.contactActions}><Button size="sm" variant="outline" onClick={() => act(`item:inspect:${item.id}`)}>Inspect</Button>{(item.category === "Food" || item.id.startsWith("scratch-") || item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") || item.id.startsWith("pawn_laptop-") || item.reusable) && <Button size="sm" onClick={() => act(`item:use:${item.id}`)}>{item.category === "Food" ? "Eat" : item.id.startsWith("pawn_guitar-") || item.id.startsWith("pawn_drum-") ? "Play / practise" : "Use"}</Button>}<Button size="sm" variant="ghost" onClick={() => act(`item:sell:${item.id}`)}>Sell · ${Math.max(1, Math.round(item.resaleValue ?? item.price * 0.35))}</Button></div></div></div>) : <p className={styles.menuHint}>Your inventory is empty. Instruments and other reusable items stay here until you sell or discard them.</p>}</div>}
             {menuPage === "Your diary" && <div className={styles.menuSection}>
               <p className={styles.menuHint}>A record of what you've done so far in this life. New entries appear as you take actions.</p>
@@ -576,7 +577,7 @@ function GameScreen() {
               {s.medicalHistory.slice().reverse().map((entry, i) => <div className={styles.inventoryItem} key={`${entry.id}-${entry.endedAt}-${i}`}><span><Glyph e="✓" /></span><div><strong>{entry.name} · treated</strong><small>{entry.how}</small></div></div>)}
               <p className={styles.menuHint}>Visit the hospital for a diagnosis and treatment recommendations. Unconfirmed conditions are shown as symptoms in the game.</p>
             </div>}
-            {menuPage === "Properties & housing" && <div className={styles.menuSection}><div className={styles.inventoryItem}><span><Glyph e="🏠" /></span><div><strong>{s.housing.name}</strong><small>{s.housing.kind === "owned" ? "Current household residence · ownership is recorded in your save." : "Current rented residence · rent and household costs apply."}</small></div></div><p className={styles.menuHint}>A full property system will be added later.</p></div>}
+            {menuPage === "Properties & housing" && <div className={styles.menuSection}><HousingPanel state={s} act={act} /><HomeLifePanel state={s} act={act} /></div>}
             {menuPage === "Qualifications & training" && <div className={styles.menuSection}>
               <div className={styles.careerBlock}><h3>QUALIFICATIONS & TRAINING</h3>
                 <p className={styles.menuHint}>Skills and formal credentials are separate. Complete courses at the listed institution to earn recognised qualifications. A dedicated School location will be added later; for now, this section keeps your training and credentials together.</p>
@@ -625,7 +626,7 @@ function GameScreen() {
                 { name: "Inventory", emoji: "🎒", hint: `${s.inventory.length} items and keepsakes` },
                 { name: "Your diary", emoji: "📖", hint: `${snap.entries.length} past activities` },
                 { name: "Medical records", emoji: "🩺", hint: `${s.conditions.length} active condition(s)` },
-                { name: "Properties & housing", emoji: "🏠", hint: s.housing.name },
+                { name: "Properties & housing", emoji: "🏠", hint: `${s.housing.name} · credit ${creditOf(s)}` },
                 { name: "Career", emoji: "💼", hint: job.name },
                 { name: "Entrepreneur", emoji: "🏢", hint: `${s.businesses?.length || 0} owned compan${s.businesses?.length === 1 ? "y" : "ies"}` },
                 { name: "Qualifications & training", emoji: "🎓", hint: "Courses, skills and formal credentials" },
