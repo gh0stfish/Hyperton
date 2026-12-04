@@ -5,6 +5,7 @@
 import type { GameState } from "./gameEngine";
 import { activeFights, openInvites } from "./bonds";
 import { HOMES, canRent, currentHome, livingOf } from "./housing";
+import { heroPathOf, nextStep } from "./heroPath";
 
 export interface Hint { text: string; tone: "urgent" | "nudge" | "idea" }
 
@@ -17,6 +18,8 @@ const IDEAS = [
   "The weather changes travel times. Storm coming? Do things close to home.",
   "Check your calendar. Invitations you said yes to are on there, and people remember who turns up.",
   "Clothes matter more than you'd think. Threadline, Downtown.",
+  "Don't wait to be invited. Open someone's profile (or the People page) and plan a hangout yourself.",
+  "Fancy a bigger place? Move house from your apartment, or Menu, Properties & housing.",
   "Skills level faster when you're young and rested. Don't grind on an empty stomach.",
   "Save files live in Menu, Save & game. Back your life up before you do something brave.",
 ];
@@ -38,6 +41,8 @@ export function leadtoolHint(s: GameState): Hint {
 
   if (!s.employment) return { tone: "nudge", text: "No job, no rent. Jobber's office has openings. He's odd, but he's right more often than not." };
   if (s.money < 50 && s.savings < 50) return { tone: "nudge", text: "Money's thin. Work a shift, or pick up a freelance gig on your computer." };
+  const step = nextStep(s);
+  if (step && !heroPathOf(s).hidden && (step.id !== "powers" || s.day % 3 === 0)) return { tone: "idea", text: `Want to be more than a civilian? Next step: ${step.title.toLowerCase()}. ${step.detail} It's all under Menu, Hero or villain.` };
   if (s.hero?.points) return { tone: "nudge", text: `You've got ${s.hero.points} power point${s.hero.points === 1 ? "" : "s"} sitting unspent. Menu, Powers.` };
   const clues = s.npcLife?.mystery;
   if (clues && clues.clues.length >= 4 && !clues.theory) return { tone: "idea", text: "Your notebook's getting full. Maybe it's time to write down what you think." };

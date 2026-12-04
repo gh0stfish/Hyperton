@@ -45,6 +45,8 @@ import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitWorkBonu
 import type { LivingState } from "./housing";
 import { checkAchievements, sanitizeLegacy } from "./legacy";
 import type { LegacyState } from "./legacy";
+import { runHeroPath, sanitizeHeroPath } from "./heroPath";
+import type { HeroPathState } from "./heroPath";
 
 export interface Friend {
   name: string;
@@ -257,6 +259,8 @@ export interface GameState {
   living?: LivingState;
   /** Achievements unlocked in this life, with the day (helpers/legacy). */
   legacy?: LegacyState;
+  /** Progress on the road to becoming a hero or villain (helpers/heroPath). */
+  heroPath?: HeroPathState;
 }
 
 export interface GameSnapshot {
@@ -605,6 +609,7 @@ export function hydrate(raw: any): GameState {
     bonds: sanitizeBonds(source.bonds),
     living: sanitizeLiving(source.living, source.lore?.tierIndex),
     legacy: sanitizeLegacy(source.legacy),
+    heroPath: sanitizeHeroPath(source.heroPath),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -1149,7 +1154,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
-  if (type !== "mobilebank" && type !== "call" && type !== "patrol" && !powerMenu && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
+  if (type !== "mobilebank" && type !== "call" && type !== "patrol" && !(type === "path" && a !== "trial") && !powerMenu && !answeringWorkplace && ["studio", "techhub", "restaurant", "gym", "lab", "bank", "shop", "park", "pawnshop", "salon", "jobber"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
 
@@ -2025,6 +2030,17 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "path": {
+      const res = runHeroPath(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+        quiet = a !== "trial";
+      }
+      break;
+    }
     case "home":
     case "wardrobe": {
       const res = runHousing(s, actionId.split(":"));
@@ -2102,7 +2118,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "home", "wardrobe"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "home", "wardrobe", "path"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);
@@ -2113,7 +2129,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (faintCheck(s, logs)) event = undefined;
   collapseCheck(s, logs);
   syncHero(s);
-  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story") && !event };
+  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story" || type === "path") && !event };
 }
 
 /** Roll a location event and remember it. The Wraith is one of them. */

@@ -23,6 +23,9 @@ import { play, setSoundOn, sfxFor, soundOn } from "../helpers/sound";
 import { nextTextSize, reduceMotion, setReduceMotion, setTextSize, textSize } from "../helpers/prefs";
 import { claimInheritance, clearInheritance, epithet, legacyOf, netWorth, passItOn } from "../helpers/legacy";
 import { LifeStory } from "../components/LifeStory";
+import { HeroPathGuide, HeroPathStrip } from "../components/HeroPath";
+import { nextStep } from "../helpers/heroPath";
+import type { PathNav } from "../helpers/heroPath";
 import { powerLabel } from "../helpers/heroSystem";
 import { cityEvent } from "../helpers/cityEvents";
 import { PlayerPortrait } from "../components/PlayerPortrait";
@@ -287,6 +290,18 @@ function GameScreen() {
     snapRef.current = snapNext;
     setSnap(snapNext);
   };
+
+  // The hero/villain path's buttons: do the action, travel, open a menu page or a phone app.
+  const followPath = (nav: PathNav) => {
+    if (nav.kind === "act") {
+      act(nav.id);
+      if (nav.id === "path:hide") toast("Hidden. The path is always under Menu, Hero or villain.", { duration: 4000 });
+    }
+    else if (nav.kind === "travel") { setView("scene"); goTo(nav.place); }
+    else if (nav.kind === "menu") { setView("menu"); setMenuPage(nav.page); }
+    else setPhone({ open: true, app: nav.app });
+  };
+  const openPathGuide = () => { setView("menu"); setMenuPage("Hero or villain"); };
 
   const goTo = (id: string) => {
     const cur = snapRef.current;
@@ -673,6 +688,7 @@ function GameScreen() {
             </div>}
             {menuPage === "Settings" && <div className={styles.menuSection}><p className={styles.menuHint}>Choose the game palette.</p><Button variant="outline" onClick={() => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("hyperton-theme", next); } catch {} }}>{theme === "dark" ? <><Glyph e="☀️" /> Switch to light mode</> : <><Glyph e="🌙" /> Switch to dark mode</>}</Button><p className={styles.menuHint}>Sound and accessibility.</p><Button variant="outline" aria-pressed={sound} onClick={() => { setSoundOn(!sound); setSound(!sound); if (!sound) setTimeout(() => play("cash"), 0); }}><Glyph e="🔊" /> Sound effects: {sound ? "on" : "off"}</Button><Button variant="outline" onClick={() => { const n = nextTextSize(size); setTextSize(n); setSize(n); }}><Glyph e="🔎" /> Text size: {size}</Button><Button variant="outline" aria-pressed={calm} onClick={() => { setReduceMotion(!calm); setCalm(!calm); }}><Glyph e="🎞" /> Reduce motion: {calm ? "on" : "off"}</Button><Button onClick={() => setView("scene")}>Return to game</Button></div>}
             {menuPage === "Character stats" && <><section className={styles.stats}>{stats.filter((st) => st.label !== "Fitness").map((st) => <div key={st.label} className={styles.statCard}><div className={styles.statLabel}><Glyph e={st.icon} /> {st.label}</div><div className={styles.statValue}>{st.value}</div><div className={styles.meter}><div style={{ width: `${clampPct(st.meter)}%`, background: st.color }} /></div></div>)}</section><div className={styles.menuSection}><h3>LOOKS</h3><div className={styles.meter}><div style={{ width: `${clampPct(s.looks)}%` }} /></div><p>{Math.round(s.looks)}/100 · Slow-changing. Salon & Spa visits maintain and improve appearance.</p><h3>SKILLS · MAX LEVEL 6</h3>{SKILL_KEYS.map((key) => { const skill = s.skills[key]; const goal = skillXpToNext(skill.level); return <div className={styles.inventoryItem} key={key}><span><Glyph e={SKILL_INFO[key].emoji} /></span><div><strong>{SKILL_INFO[key].name} · Level {skill.level}/6</strong><small>{skill.level >= 6 ? "Maximum level reached" : `${skill.xp}/${goal} XP to next level`}</small><div className={styles.meter}><div style={{ width: `${skill.level >= 6 ? 100 : clampPct(skill.xp / goal * 100)}%` }} /></div></div></div>; })}</div></>}
+            {menuPage === "Hero or villain" && <div className={styles.menuSection}><HeroPathGuide state={s} follow={followPath} /></div>}
             {menuPage === "Life story" && <div className={styles.menuSection}><LifeStory state={s} onPassOn={passOn} /></div>}
             {menuPage === "Save & game" && <div className={styles.menuSection}><Button onClick={save}>Save game</Button><Button variant="outline" onClick={load}>Load game</Button><p className={styles.menuHint}>Saves live in this browser. Download a save file to back your life up or carry it to another device.</p><Button variant="outline" onClick={downloadSave}><Glyph e="💾" /> Download save file</Button><Button variant="outline" onClick={() => fileInput.current?.click()}><Glyph e="📄" /> Load from file</Button><input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Choose a Hyperton save file" onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} /><Button variant="outline" onClick={newLife}>{confirmNew ? "Tap again to confirm new life" : "Start a new life"}</Button></div>}
           </> : <>
@@ -680,6 +696,7 @@ function GameScreen() {
             <div className={styles.menuList}>
               {[
                 { name: "Profile", emoji: "👤", hint: "Character dossier and backstory" },
+                { name: "Hero or villain", emoji: "🎭", hint: nextStep(s) ? `Next: ${nextStep(s)!.title}` : s.hero?.persona ? `You are ${s.hero.persona.name}` : "Done" },
                 { name: "Powers", emoji: "✨", hint: s.powers ? `${powerLabel(s)}${s.hero?.points ? ` · ${s.hero.points} point${s.hero.points === 1 ? "" : "s"} to spend` : ""}` : "None yet" },
                 ...(s.npcLife?.mystery.clues.length ? [{ name: "Notebook", emoji: "📓", hint: `${s.npcLife.mystery.clues.length} note${s.npcLife.mystery.clues.length === 1 ? "" : "s"} that don't add up` }] : []),
                 { name: "Inventory", emoji: "🎒", hint: `${s.inventory.length} items and keepsakes` },
@@ -723,7 +740,10 @@ function GameScreen() {
           <PeopleScreen state={s} selected={selectedContact} onSelect={setSelectedContact} act={act} onCall={callContact} />
         </section>
       ) : (
-        <LocationScene key={s.location} state={s} newsIndex={snap.newsIndex} act={act} leave={leave} openPhone={() => setPhone({ open: true, app: null })} mapLocked={s.tutorialStage === "meal"} />
+        <>
+          <HeroPathStrip state={s} follow={followPath} openGuide={openPathGuide} />
+          <LocationScene key={s.location} state={s} newsIndex={snap.newsIndex} act={act} leave={leave} openPhone={() => setPhone({ open: true, app: null })} mapLocked={s.tutorialStage === "meal"} openMenu={(page) => { setView("menu"); setMenuPage(page); }} />
+        </>
       )}
 
       {s.talk?.incoming && !s.dead && !traveling && !event && !s.pendingWorkplaceEvent && (

@@ -6,6 +6,8 @@ import { placeName } from "../helpers/gameEngine";
 import type { GameState } from "../helpers/gameEngine";
 import type { ContactRef } from "../helpers/relationships";
 import { formatDateShort } from "../helpers/hypertonCalendar";
+import { PlanHangout } from "./PlanHangout";
+import { planTargets } from "../helpers/bonds";
 import styles from "./BondsPanels.module.css";
 
 const at = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
@@ -34,14 +36,14 @@ export function InvitesAndFights({ state, act }: { state: GameState; act: (id: s
       {fights.map((f) => <FightCard key={f.id} state={state} act={act} fight={f} />)}
       {invites.map((i) => (
         <div key={i.id} className={styles.invite}>
-          <strong>{i.display}: {i.title}</strong>
+          <strong>{i.mine ? `You and ${i.display.split(" ")[0]}` : i.display}: {i.title}</strong>
           <small>{formatDateShort(i.day)} · {at(i.hour)}–{at(i.hour + 3)} · {placeName(i.place)}{i.cost ? ` · about $${i.cost}` : ""}</small>
           {i.status === "pending" ? (
             <div className={styles.row}>
               <button type="button" className={styles.yes} onClick={() => act(`bonds:accept:${i.id}`)}><CalendarCheck size={14} /> I'll be there</button>
               <button type="button" onClick={() => act(`bonds:decline:${i.id}`)}><CalendarX size={14} /> Can't make it</button>
             </div>
-          ) : <span className={styles.going}>You're going. Don't forget.</span>}
+          ) : <span className={styles.going}>{i.mine ? "Your plan. Be there on time." : "You're going. Don't forget."}</span>}
         </div>
       ))}
     </section>
@@ -59,6 +61,7 @@ export function ContactBonds({ state, contact, act }: { state: GameState; contac
     <section className={styles.contact}>
       {fight && <FightCard state={state} act={act} fight={fight} />}
       {decay && <p className={styles.decay}>{decay}</p>}
+      {planTargets(state).some((c) => c.key === contact.key) && <PlanHangout state={state} act={act} contactKey={contact.key} />}
       {memories.length > 0 && (
         <>
           <h3>MEMORIES</h3>

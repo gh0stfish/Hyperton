@@ -122,6 +122,14 @@ notebook-paper backdrop. Each NPC's expression follows their current P.U.L.S.E m
   first. If they get close, they confront you, and you can lie, deflect or tell them.
 - **Exposure:** the press. At 100 you are unmasked.
 
+## Becoming a hero or villain (`heroPath.tsx`)
+
+A five-step guide: get powers, choose a power, pick a side, make your name, then climb Power Watch.
+It shows as a one-line strip at the top of the main screen (which can be hidden) and in full under
+Menu, Hero or villain. Each step has a button that takes you there. Powers are guaranteed by the Aether
+trial at the Research Lab: three sessions on three days, between 8 AM and 3 PM, each paying $40. The
+old long shots (a lucky lab tour, a dodgy serum) still work.
+
 ## Patrols, missions and the story (`missions.tsx`, `heroStory.tsx`, `villainPath.tsx`)
 
 - **Patrols and the scanner:** night patrols pick up police-scanner calls. Each mission is a few beats
@@ -151,6 +159,10 @@ The optional Clark Dwayne notebook collects odd clues, and the game never confir
   makes a memory, and not turning up starts a fight.
 - **Fights:** caused by missed plans, neglect or the dishes. Apologise, bring a gift, or give them space.
 - **Moving in:** a committed partner can move in, which splits the household bill.
+- **Planning hangouts:** on the People page, or on anyone's profile, pick an activity (coffee, dinner, a park
+  walk, a workout, a jam session or a night out), a day this week and a time. They answer straight away: how
+  close you are decides it, and someone you're fighting with won't say yes. A yes goes on the calendar and
+  works like an invitation. You can ask each person once a day.
 
 ## Housing, credit and clothes (`housing.tsx`)
 

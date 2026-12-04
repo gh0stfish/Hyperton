@@ -23,9 +23,10 @@ import { holidayActivityAt, isElectionDay, isRaceDay } from "../helpers/cityLife
 import { isReceptionTime, mysteryOf, peopleHere } from "../helpers/npcLife";
 import { inviteHere } from "../helpers/bonds";
 import { leadtoolHint } from "../helpers/hints";
+import { TRIAL_SESSIONS, heroPathOf } from "../helpers/heroPath";
 import type { Hint } from "../helpers/hints";
 import { LeadtoolAvatar } from "./LeadtoolAvatar";
-import { OUTFITS, creditLabel, creditOf, livingOf } from "../helpers/housing";
+import { OUTFITS, creditLabel, creditOf, livingOf, outfitOf } from "../helpers/housing";
 import { holidayOn } from "../helpers/hypertonCalendar";
 import styles from "./LocationScene.module.css";
 import { Glyph, IconText } from "./Glyph";
@@ -39,6 +40,8 @@ interface SceneProps {
   openPhone: () => void;
   /** True while the tutorial still needs the player at this location. */
   mapLocked?: boolean;
+  /** Opens a menu page (housing, wardrobe and so on) from a shortcut tile. */
+  openMenu?: (page: string) => void;
 }
 
 function Tile(props: { emoji: string; title: string; hint?: string; onClick: () => void; disabled?: boolean }) {
@@ -202,7 +205,7 @@ function BankPanel({ state, act }: { state: GameState; act: (id: string) => void
   );
 }
 
-export function LocationScene({ state, act, leave, openPhone, mapLocked }: SceneProps) {
+export function LocationScene({ state, act, leave, openPhone, mapLocked, openMenu }: SceneProps) {
   const [shady, setShady] = useState(false);
   const [threads, setThreads] = useState(false);
   const [hint, setHint] = useState<Hint | null>(null);
@@ -240,6 +243,12 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
   }
   if (state.location === "park" && isRaceDay(state)) {
     special.push(<Tile key="race" emoji="🏃" title={city?.racePlace ? `You finished #${city.racePlace}` : "Run the Hyperton Marathon"} hint="6 AM–2 PM starts · 4 hours · 35 energy · top 3 win prizes" disabled={!!city?.racePlace || state.energy < 40} onClick={() => act("city:race")} />);
+  }
+  // The Aether trial: the sure way to powers.
+  if (state.location === "lab" && !state.powers) {
+    const trial = heroPathOf(state);
+    const today = trial.trialDay === state.day;
+    special.push(<Tile key="trial" emoji="⚡" title={`Aether trial · session ${Math.min(TRIAL_SESSIONS, trial.trial + 1)} of ${TRIAL_SESSIONS}`} hint={today ? "Done for today. Come back tomorrow." : "3 hours · pays $40 · 8 AM to 3 PM · the sure way to powers"} disabled={today} onClick={() => act("path:trial")} />);
   }
   // An invitation you accepted, happening here right now.
   const invite = inviteHere(state);
@@ -291,6 +300,8 @@ export function LocationScene({ state, act, leave, openPhone, mapLocked }: Scene
             <Tile emoji="🛏️" title={state.hour >= 20 || state.hour < 6 ? `Sleep ${state.hour >= 20 ? 32 - state.hour : 8 - state.hour} hours` : "Sleep"} hint={state.hour >= 20 || state.hour < 6 ? "Wake at 08:00 · energy +15 and health +2 for every hour slept" : "Unavailable during daytime · sleep opens at 8 PM"} disabled={!(state.hour >= 20 || state.hour < 6)} onClick={() => act("sleep")} />
             <Tile emoji="🎧" title="Unwind" hint="2 hours · costs 2 energy + hourly drain · happiness +8" onClick={() => act("relax")} />
             <Tile emoji="🍳" title="Cook a meal" hint={`${state.groceries} meals · 1 hour · fullness +35`} disabled={state.groceries < 1} onClick={() => act("cook")} />
+            {openMenu && <Tile emoji="🔑" title="Move house" hint={`Rent or buy a new place · credit ${livingOf(state).credit}`} onClick={() => openMenu("Properties & housing")} />}
+            {openMenu && <Tile emoji="🧥" title="Wardrobe" hint={`Wearing ${outfitOf(state).name.toLowerCase()} · change outfit`} onClick={() => openMenu("Properties & housing")} />}
           </div>
           <button className={styles.storefront} onClick={() => setComputerOpen(true)}><span><Glyph e="🖥️" /></span><div><b>APARTMENT COMPUTER</b><small>Side hustles, coding, YouTube and more · click to use</small></div></button>
         </>

@@ -3,7 +3,7 @@ import { generateLore } from "./generateLore";
 import { hydrate, newGameState, performAction } from "./gameEngine";
 import type { GameState } from "./gameEngine";
 import { buildContacts } from "./relationships";
-import { activeFights, emptyBonds, householdShare, inviteCalendarEntries, inviteHere, openInvites, runBonds, tickBonds } from "./bonds";
+import { activeFights, emptyBonds, planBlocker, householdShare, inviteCalendarEntries, inviteHere, openInvites, runBonds, tickBonds } from "./bonds";
 import type { Invite } from "./bonds";
 import { currentScore } from "./relationshipDecay";
 
@@ -75,6 +75,31 @@ describe("bonds", () => {
     const robin = buildContacts(s).friends.find((c) => c.key === ROBIN)!;
     s = performAction(s, 0, `talk:catchup:friend:${robin.name}`).state;
     expect(s.relationshipDecay?.visit[ROBIN]).toBe(s.day);
+  });
+
+  it("you can plan a hangout yourself: a yes goes on the calendar and works like an invitation", () => {
+    let s = base();
+    s.relationshipScores = { ...s.relationshipScores, [ROBIN]: 80 };
+    const res = runBonds(s, ["bonds", "plan", "coffee", "1", "13", ...ROBIN.split(":")], () => 0);
+    expect(res.failed).toBeUndefined();
+    expect(res.message).toContain("says yes");
+    const plan = s.bonds!.invites.find((i) => i.mine)!;
+    expect(plan.status).toBe("accepted");
+    expect(inviteCalendarEntries(s).length).toBe(1);
+    expect(planBlocker(s, ROBIN)).toContain("already have plans");
+    s = { ...s, day: plan.day, hour: 13, location: "restaurant" };
+    expect(runBonds(s, ["bonds", "attend", plan.id]).failed).toBeUndefined();
+    expect(s.bonds!.memories.some((m) => m.text.includes("Coffee with Robin"))).toBe(true);
+  });
+
+  it("a no means try another day, and bad times are refused", () => {
+    const s = base();
+    s.relationshipScores = { ...s.relationshipScores, [ROBIN]: 20 };
+    expect(runBonds(s, ["bonds", "plan", "coffee", "2", "13", ...ROBIN.split(":")], () => 0.99).message).toContain("busy");
+    expect(planBlocker(s, ROBIN)).toContain("already asked");
+    const t = base();
+    expect(runBonds(t, ["bonds", "plan", "coffee", "1", "23", ...ROBIN.split(":")]).failed).toBe(true);
+    expect(runBonds(t, ["bonds", "plan", "coffee", "0", "9", ...ROBIN.split(":")]).failed).toBe(true);
   });
 
   it("living together splits the household bill", () => {

@@ -12,7 +12,7 @@ import type { GameState } from "./gameEngine";
 import { buildContacts } from "./relationships";
 import type { ContactRef } from "./relationships";
 import { relationshipOf, resolveTarget, talkProfile, targetFromKey } from "./pulseTalk";
-import { missedPlanSeverity, noteContact, nudgeRelationship, tickRelationshipDecay, driftOf } from "./relationshipDecay";
+import { currentScore, missedPlanSeverity, noteContact, nudgeRelationship, tickRelationshipDecay, driftOf } from "./relationshipDecay";
 import { hypeContacts, profileOf } from "./hypeMessaging";
 import { npcFromId } from "./pulseDating";
 import { ensurePulseSocial } from "./pulseSocial";
@@ -31,7 +31,15 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 // State
 
 export type InviteStatus = "pending" | "accepted" | "declined" | "attended" | "missed";
-export interface Invite { id: string; key: string; display: string; title: string; place: string; day: number; hour: number; cost: number; status: InviteStatus }
+export interface Invite {
+  id: string; key: string; display: string; title: string; place: string; day: number; hour: number; cost: number; status: InviteStatus;
+  /** A plan the player made (rather than an invitation they received). */
+  mine?: boolean;
+  /** Hangout activity id, for plans the player made. */
+  activity?: string;
+  /** The day the player asked. One ask per person per day. */
+  askedDay?: number;
+}
 export interface Fight { id: string; key: string; display: string; day: number; reason: string; tried: number }
 export interface Memory { key: string; day: number; text: string }
 export interface LivingWith { npcId: string; name: string; since: number }
@@ -115,6 +123,69 @@ const INVITE_KINDS = [
   { title: "a walk in the park", place: "park", hour: 16, cost: 0, friend: false },
 ] as const;
 export const INVITE_WINDOW = 3;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Planning a hangout yourself
+
+export interface Hangout { id: string; label: string; title: string; place: string; cost: number; hours: number[]; memory: string }
+export const HANGOUTS: Hangout[] = [
+  { id: "coffee", label: "Coffee", title: "coffee", place: "restaurant", cost: 8, hours: [9, 13, 16], memory: "Coffee with {name} that turned into three hours." },
+  { id: "dinner", label: "Dinner", title: "dinner", place: "restaurant", cost: 25, hours: [18, 20], memory: "Dinner with {name}. You split dessert and argued about the bill." },
+  { id: "walk", label: "Park walk", title: "a walk in the park", place: "park", cost: 0, hours: [8, 12, 17], memory: "A long walk in City Park with {name}. The ducks were rude." },
+  { id: "workout", label: "Workout", title: "a workout", place: "gym", cost: 5, hours: [7, 18], memory: "Spotted {name} at the gym. Neither of you could walk the next day." },
+  { id: "jam", label: "Jam session", title: "a jam session", place: "studio", cost: 10, hours: [14, 19], memory: "A jam session with {name}. Terrible. Brilliant. Recorded on a phone." },
+  { id: "nightout", label: "Night out", title: "a night out Downtown", place: "downtown", cost: 20, hours: [19, 21], memory: "A night out Downtown with {name}. Some of it is a blur." },
+];
+export const hangoutById = (id: string | undefined) => HANGOUTS.find((h) => h.id === id);
+
+/** People you can make plans with: family in the city, friends and coworkers. */
+export function planTargets(s: GameState): ContactRef[] {
+  const c = buildContacts(s);
+  return [...c.family, ...c.friends, ...c.work].filter((x) => !x.special && !x.distant);
+}
+
+/** Why you can't ask this person right now, or "" if you can. */
+export function planBlocker(s: GameState, key: string): string {
+  const b = bondsOf(s);
+  const name = planTargets(s).find((c) => c.key === key)?.display ?? "They";
+  if (b.invites.some((i) => i.key === key && i.status === "accepted" && i.day >= s.day)) return `You already have plans with ${name}.`;
+  if (b.invites.some((i) => i.key === key && i.mine && i.askedDay === s.day)) return `You already asked ${name} today. Try again tomorrow.`;
+  return "";
+}
+
+function planHangout(s: GameState, rest: string[], rng: () => number): Res {
+  const [activityId, offsetRaw, hourRaw, ...keyParts] = rest;
+  const key = keyParts.join(":");
+  const h = hangoutById(activityId);
+  const contact = planTargets(s).find((c) => c.key === key);
+  const offset = Number(offsetRaw);
+  const hour = Number(hourRaw);
+  if (!h) return no("Pick something to do.");
+  if (!contact) return no("You can't make plans with them.");
+  if (!Number.isInteger(offset) || offset < 0 || offset > 6) return no("Pick a day this week.");
+  if (!h.hours.includes(hour)) return no("Pick one of the times on offer.");
+  if (offset === 0 && hour <= s.hour) return no("That time has already passed today.");
+  const blocked = planBlocker(s, key);
+  if (blocked) return no(blocked);
+  const b = bondsOf(s);
+  const day = s.day + offset;
+  const score = (() => { try { return currentScore(s, contact); } catch { return 50; } })();
+  const upset = !!fightWith(s, key);
+  const chance = upset ? 0.05 : Math.max(0.1, Math.min(0.95, (score - 15) / 60 + (contact.family ? 0.15 : 0)));
+  const yes = rng() < chance;
+  const first = contact.display.split(" ")[0];
+  const invite: Invite = { id: `inv${b.seq}`, key, display: contact.display, title: h.title, place: h.place, day, hour, cost: h.cost, status: yes ? "accepted" : "declined", mine: true, activity: h.id, askedDay: s.day };
+  setBonds(s, { invites: [...b.invites, invite].slice(-30), seq: b.seq + 1 });
+  const when = `${offset === 0 ? "today" : offset === 1 ? "tomorrow" : formatDateShort(day)} at ${String(hour).padStart(2, "0")}:00`;
+  if (!yes) {
+    const why = upset ? `${first} reads your message and doesn't answer. They're still upset with you.`
+      : score < 35 ? `${first} says they're busy. You get the feeling they'd say that whenever.`
+      : `${first} can't make ${when}. "Ask me again another day?"`;
+    return { message: why, hours: 0, energy: 0 };
+  }
+  nudge(s, key, 1);
+  return { message: `${first} says yes: ${h.title}, ${when}${h.cost ? ` (about $${h.cost})` : ""}. It's on your calendar. Be at the ${h.place === "downtown" ? "Downtown strip" : h.place} on time.`, hours: 0, energy: 0 };
+}
 
 function newInvites(s: GameState, logs: string[]): void {
   let contacts: ContactRef[] = [];
@@ -284,6 +355,7 @@ const no = (message: string): Res => ({ message, failed: true, hours: 0, energy:
 export function runBonds(s: GameState, parts: string[], rng: () => number = Math.random): Res {
   const [, a, id] = parts;
   const b = bondsOf(s);
+  if (a === "plan") return planHangout(s, parts.slice(2), rng);
   if (a === "accept" || a === "decline" || a === "attend") {
     const inv = b.invites.find((i) => i.id === id);
     if (!inv) return no("That invitation isn't there any more.");
@@ -307,8 +379,10 @@ export function runBonds(s: GameState, parts: string[], rng: () => number = Math
     nudge(s, inv.key, 8 + outfitSocialBonus(s));
     s.relationshipDecay = noteContact(s.relationshipDecay, s.day, inv.key, "hangout", (s.day - 1) * 24 + s.hour);
     s.happiness = clamp(s.happiness + 10);
-    addMemory(s, inv.key, `${inv.title[0].toUpperCase()}${inv.title.slice(1)}. You turned up.`);
-    return { message: `You made it to ${inv.display}'s ${inv.title}. It's one of those evenings you'll both remember.`, hours: 2, energy: 6 };
+    const planned = inv.mine ? hangoutById(inv.activity) : undefined;
+    const first = inv.display.split(" ")[0];
+    addMemory(s, inv.key, planned ? planned.memory.replace("{name}", first) : `${inv.title[0].toUpperCase()}${inv.title.slice(1)}. You turned up.`);
+    return { message: planned ? `You and ${first}: ${inv.title}. Time goes quicker than it should.` : `You made it to ${inv.display}'s ${inv.title}. It's one of those evenings you'll both remember.`, hours: 2, energy: 6 };
   }
   if (a === "apologise" || a === "gift" || a === "space") {
     const f = b.fights.find((x) => x.id === id);
