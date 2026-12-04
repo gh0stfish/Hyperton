@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { Activity, AlertTriangle, ChevronLeft, Crown, EyeOff, Lock, Minus, Search, Shield, Swords, TrendingDown, TrendingUp, Trophy, Users } from "lucide-react";
 import type { GameState } from "../helpers/gameEngine";
 import type { HeroRecord } from "../helpers/newsSystem";
-import { PROTECTED_POWERWATCH_NAMES } from "../helpers/powerWatchSystem";
+import { PLAYER_HERO_ID, PROTECTED_POWERWATCH_NAMES } from "../helpers/powerWatchSystem";
 import type { PowerWatchRank } from "../helpers/powerWatchSystem";
 import { HeroPortrait } from "./HeroPortrait";
+import { SuitPortrait } from "./SuitPortrait";
 import styles from "./PowerWatch.module.css";
 
 type Side = "hero" | "villain";
@@ -26,7 +28,11 @@ const scoreOf = (h: HeroRecord): number => Math.max(0, Math.min(100, sideOf(h) =
 const isProtected = (h: HeroRecord) => PROTECTED_POWERWATCH_NAMES.has(h.id.toLowerCase()) || PROTECTED_POWERWATCH_NAMES.has(h.name.toLowerCase());
 /** Every ranked character wears a mask. Records without an explicit alignment (e.g. The Wraith) fall back to their status. */
 const maskSide = (h: HeroRecord): "Hero" | "Villain" => h.alignment ?? (h.status === "Villain" || h.status === "Wanted" ? "Villain" : "Hero");
+/** Draws the player's own persona in their actual suit rather than a generated face. */
+const PlayerFace = createContext<((size: number) => ReactNode) | null>(null);
 function Face({ hero, size }: { hero: HeroRecord; size: number }) {
+  const player = useContext(PlayerFace);
+  if (hero.id === PLAYER_HERO_ID && player) return <>{player(size)}</>;
   return <HeroPortrait name={hero.name} seed={hero.avatarSeed} alignment={maskSide(hero)} id={hero.id} size={size} />;
 }
 
@@ -63,7 +69,7 @@ function PodiumSlot({ hero, rank, place, onOpen }: { hero: HeroRecord; rank: Pow
     <button className={`${styles.slot} ${styles[`p${place}`]}`} onClick={() => onOpen(hero)} aria-label={`Number ${place}: ${hero.name}`}>
       {place === 1 && <Crown className={styles.crown} size={20} />}
       <span className={styles.slotPic}><Face hero={hero} size={place === 1 ? 74 : 58} /></span>
-      <strong>{hero.name}</strong>
+      <strong>{hero.name}{hero.id === PLAYER_HERO_ID && <span className={styles.you}>YOU</span>}</strong>
       <span className={styles.slotScore}>{scoreOf(hero)}</span>
       <span className={styles.medal}>#{place}</span>
       <Mover rank={rank} />
@@ -74,11 +80,11 @@ function PodiumSlot({ hero, rank, place, onOpen }: { hero: HeroRecord; rank: Pow
 function RankRow({ hero, rank, onOpen }: { hero: HeroRecord; rank?: PowerWatchRank; onOpen: (h: HeroRecord) => void }) {
   const side = sideOf(hero);
   return (
-    <button className={styles.row} onClick={() => onOpen(hero)}>
+    <button className={`${styles.row} ${hero.id === PLAYER_HERO_ID ? styles.rowYou : ""}`} onClick={() => onOpen(hero)}>
       <span className={styles.pos}>{rank ? rank.position : "—"}</span>
       <Face hero={hero} size={42} />
       <span className={styles.rowText}>
-        <strong>{hero.name}</strong>
+        <strong>{hero.name}{hero.id === PLAYER_HERO_ID && <span className={styles.you}>YOU</span>}</strong>
         <small>{hero.powers.slice(0, 2).join(" · ") || "Abilities unknown"}</small>
         <span className={styles.bar}><i className={side === "villain" ? styles.hot : ""} style={{ width: `${scoreOf(hero)}%` }} /></span>
       </span>
@@ -126,7 +132,7 @@ function Dossier({ hero, rank, news, onBack }: { hero: HeroRecord; rank?: PowerW
       <section className={styles.block}>
         <h3>IDENTITY</h3>
         <p className={styles.identity}>
-          {hero.identityPublic ? <>{hero.secretIdentity || "Unknown"}</> : <><Lock size={14} /> {hero.secretIdentity ? "Confidential. Identity not public." : "Unknown"}</>}
+          {hero.id === PLAYER_HERO_ID && !hero.identityPublic ? <><Lock size={14} /> Confidential. Only you know it's {hero.secretIdentity}.</> : hero.identityPublic ? <>{hero.secretIdentity || "Unknown"}</> : <><Lock size={14} /> {hero.secretIdentity ? "Confidential. Identity not public." : "Unknown"}</>}
         </p>
       </section>
 
@@ -182,15 +188,21 @@ export function PowerWatch({ state, onHome }: { state: GameState; onHome: () => 
   const selectedRank = selected ? allRanks.find((x) => x.characterId === selected.id) : undefined;
   const coverage = selected ? (state.newsArticles || []).filter((x) => x.relatedHeroId === selected.id).slice(0, 5) : [];
 
+  const persona = state.hero?.persona;
+  const playerFace = persona ? (size: number) => <SuitPortrait name={persona.name} appearance={state.appearance} seed={state.name} suit={persona.suit} villain={persona.alignment === "Villain"} size={size} /> : null;
+
   if (selected) {
     return (
-      <div className={styles.app}>
-        <Dossier hero={selected} rank={selectedRank} news={coverage} onBack={() => setSelected(null)} />
-      </div>
+      <PlayerFace.Provider value={playerFace}>
+        <div className={styles.app}>
+          <Dossier hero={selected} rank={selectedRank} news={coverage} onBack={() => setSelected(null)} />
+        </div>
+      </PlayerFace.Provider>
     );
   }
 
   return (
+    <PlayerFace.Provider value={playerFace}>
     <div className={styles.app}>
       <header className={styles.header}>
         <button className={styles.iconBtn} onClick={onHome} aria-label="Back to home screen"><ChevronLeft size={18} /></button>
@@ -275,5 +287,6 @@ export function PowerWatch({ state, onHome }: { state: GameState; onHome: () => 
         <button className={tab === "feed" ? styles.tabOn : styles.tab} onClick={() => setTab("feed")}><Swords size={18} /><span>Activity</span></button>
       </nav>
     </div>
+    </PlayerFace.Provider>
   );
 }

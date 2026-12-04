@@ -13,6 +13,7 @@ import type { WorkplaceEvent } from "./workplaceEvents";
 import { INITIAL_HEROES, seedNewsArticles, tickNewsWorld, generateDailyNews, publishPlayerMilestones } from "./newsSystem";
 import type { NewsArticle, HeroRecord } from "./newsSystem";
 import { ensurePowerWatchRoster, initialPowerWatchState, calculateWeeklyPowerWatch } from "./powerWatchSystem";
+import { runStory, syncPlayerRecord, tickHeroStory } from "./heroStory";
 import type { PowerWatchRank } from "./powerWatchSystem";
 import type { OwnedBusiness } from "./businessSystem";
 import { sanitizeBusinesses, tickBusinesses } from "./businessSystem";
@@ -839,7 +840,9 @@ export function advanceTime(s: GameState, durationHours: number, logs: string[] 
       s.happiness = clamp(s.happiness - 2);
       dayRollover(s, logs);
       generateDailyNews(s);
+      try { syncPlayerRecord(s); } catch { /* The persona record is flavour. */ }
       calculateWeeklyPowerWatch(s);
+      try { tickHeroStory(s, logs); } catch { /* Story beats must never break the day rollover. */ }
     }
   }
   if (!s.dead) {
@@ -1102,7 +1105,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
     return { state: s, newsIndex, logs: [`This activity needs ${energyCost} energy, but you only have ${Math.floor(s.energy)}. Rest, sleep, or eat something to recover.`] };
   }
 
-  const powerMenu = (type === "power" && a !== "train") || (type === "identity" && a !== "suit") || (type === "patrol" && a === "end");
+  const powerMenu = (type === "power" && a !== "train") || (type === "identity" && a !== "suit") || (type === "patrol" && a === "end") || type === "story";
   if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
@@ -1964,7 +1967,14 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         s.energy = clamp(s.energy - res.energy);
         message = res.message;
         hours = res.hours;
+        syncPlayerRecord(s);
       }
+      break;
+    }
+    case "story": {
+      const res = runStory(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else { message = res.message; quiet = true; }
       break;
     }
     case "talk":
@@ -1996,7 +2006,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story"].includes(type) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);
@@ -2004,7 +2014,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (faintCheck(s, logs)) event = undefined;
   collapseCheck(s, logs);
   syncHero(s);
-  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol") && !event };
+  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story") && !event };
 }
 
 /** Roll a location event and remember it. The Wraith is one of them. */

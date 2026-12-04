@@ -6,6 +6,8 @@ import { relationshipOf, talkProfile, targetFromKey } from "./pulseTalk";
 import { publishNewsArticle } from "./newsSystem";
 import { sanitizePatrol } from "./missions";
 import type { PatrolState } from "./missions";
+import { sanitizeStory } from "./heroStory";
+import type { HeroStory } from "./heroStory";
 
 export type PowerId = "speed" | "force" | "volt" | "illusion" | "strength" | "kinesis" | "flight" | "empath";
 
@@ -222,6 +224,8 @@ export interface HeroState {
   seenTally: number;
   /** Police-scanner calls: the one you're on, and your record (helpers/missions). */
   patrol?: PatrolState;
+  /** Power Watch standing and how the city's capes react to you (helpers/heroStory). */
+  story?: HeroStory;
 }
 
 export type MaskStyle = "domino" | "visor" | "cat" | "half" | "bandana" | "full";
@@ -302,6 +306,7 @@ export function sanitizeHero(raw: unknown): HeroState | undefined {
     asked: Array.isArray(h.asked) ? h.asked.filter((k): k is string => typeof k === "string") : [],
     seenTally: Math.max(0, Math.round(Number(h.seenTally) || Number(h.sightings) || 0)),
     patrol: sanitizePatrol(h.patrol),
+    story: sanitizeStory(h.story),
   };
 }
 

@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
-import { EyeOff, Shuffle, UserCheck } from "lucide-react";
+import { EyeOff, Shuffle, Trophy, UserCheck } from "lucide-react";
 import { MASK_STYLES, SUIT_COLORS, TRIM_COLORS, heroNameIdeas, heroNameProblem, secrecyLabel } from "../helpers/heroSystem";
 import type { Suit } from "../helpers/heroSystem";
 import type { GameState } from "../helpers/gameEngine";
 import { buildContacts } from "../helpers/relationships";
 import { SuitPortrait } from "./SuitPortrait";
 import { ContactPortrait } from "./NpcViews";
+import { playerStanding } from "../helpers/heroStory";
 import styles from "./IdentityPanel.module.css";
 
 const swatch = (color: string): CSSProperties => ({ background: color });
@@ -93,6 +94,8 @@ export function IdentityPanel({ state, act }: { state: GameState; act: (id: stri
   const secrecy = secrecyLabel(h);
   const suspects = Object.entries(h.suspicion).filter(([k, v]) => v >= 15 && !h.knows.includes(k)).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const knows = h.knows.map((k) => people.get(k)).filter(Boolean);
+  const standing = playerStanding(state);
+  const story = h.story;
   return (
     <div className={styles.persona}>
       <div className={styles.personaHead}>
@@ -107,6 +110,7 @@ export function IdentityPanel({ state, act }: { state: GameState; act: (id: stri
         <div><span className={styles.label}>FAME <b>{Math.round(h.fame)}</b></span><div className={styles.meter}><span style={{ width: `${h.fame}%` }} /></div></div>
         <div><span className={styles.label}>PRESS ON YOUR TRAIL <b>{h.exposed ? "EXPOSED" : `${Math.round(h.exposure)}%`}</b></span><div className={`${styles.meter} ${styles.danger}`}><span style={{ width: `${h.exposure}%` }} /></div></div>
       </div>
+      <p className={styles.hint}><Trophy size={12} /> Power Watch: {standing.published ? <b>#{standing.published} this week</b> : "unranked"}{standing.projected && standing.projected !== standing.published ? ` · on track for #${standing.projected} at the next weekly update` : !standing.projected ? " · answer more calls to make the top 10" : ""}{story?.teamUp ? ` · Leadtool is tagging along (${story.teamUp} call${story.teamUp === 1 ? "" : "s"} left)` : ""}{story?.wraithCall ? " · The Wraith is waiting on the night scanner" : ""}</p>
       <p className={styles.hint}>{h.exposed ? "Everyone knows who you are now. There's no going back, only forward." : "Using your power where people can see raises suspicion. Training at home or the lab, the right techniques and a costume keep it down."}</p>
       {suspects.length > 0 && (
         <div className={styles.list}>

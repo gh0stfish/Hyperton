@@ -3,6 +3,7 @@
 // and your techniques decide how it goes. Only TYPES come from gameEngine.
 import type { GameState } from "./gameEngine";
 import { addFame, gainPowerXp, perksOf, usePower } from "./heroSystem";
+import { onMissionEnd, teamUpBonus } from "./heroStory";
 
 export type Approach = "power" | "fight" | "talk" | "care";
 export type BeatKind = "fight" | "rescue" | "talk";
@@ -305,6 +306,8 @@ export function scannerCalls(s: GameState): ScannerCall[] {
     const place = m.places[(seed >>> 8) % m.places.length];
     calls.push({ id: `${s.day}-${block}-${m.id}`, missionId: m.id, place });
   }
+  // The Wraith marked you: a personal call waits on the night scanner until you answer it.
+  if (night && s.hero?.story?.wraithCall) calls.unshift({ id: `${s.day}-wraith-personal`, missionId: "wraith_strike", place: "downtown" });
   const answered = s.hero?.patrol?.answered ?? [];
   return calls.filter((c) => !answered.includes(c.id));
 }
@@ -321,6 +324,7 @@ export function optionOdds(s: GameState, def: MissionDef, beat: MissionBeat, opt
   } else if (option.approach === "fight") chance += sk("fighting") * 0.07 + s.fitness * 0.015 + p.combat * 0.3 + p.guard * 0.1;
   else if (option.approach === "talk") chance += sk("charisma") * 0.07 + p.talk / 40;
   else chance += sk("intelligence") * 0.06 + p.stealth * 0.3 + p.rescue * 0.2;
+  chance += teamUpBonus(s);
   return Math.max(0.08, Math.min(0.95, chance));
 }
 
@@ -375,7 +379,7 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
     if (s.energy < 20) return no("You need at least 20 energy to answer a call.");
     if (h.strain >= 85) return no("Your power is too strained to risk it. Let it settle first.");
     const def = missionDef(call.missionId)!;
-    if (def.minLevel > h.level + 1) return no(`That call needs a power level of ${def.minLevel - 1} or more.`);
+    if (def.minLevel > h.level + 1 && !call.id.endsWith("-wraith-personal")) return no(`That call needs a power level of ${def.minLevel - 1} or more.`);
     const hours = s.location === call.place ? 0 : deps.travelHours();
     s.location = call.place;
     s.hero = { ...h, patrol: { ...patrol, mission: { callId: call.id, missionId: def.id, place: call.place, stage: 0, wins: 0, log: [], done: false, summary: "" }, answered: [...patrol.answered, call.id], today: { day: s.day, count: today + 1 } } };
@@ -427,6 +431,8 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
         : wins === 1 ? "Messy, but you made a difference. Nobody will forget that someone showed up." : `It went wrong. ${who === "you" ? "You" : who} limp${who === "you" ? "" : "s"} home knowing it could have been worse.`;
       mission = { ...mission, done: true, summary: summary + xp };
       s.hero = { ...s.hero!, patrol: { ...s.hero!.patrol!, mission } };
+      const story = onMissionEnd(s, def.id, m.callId, wins, def.danger, m.place);
+      if (story) s.hero = { ...s.hero!, patrol: { ...s.hero!.patrol!, mission: { ...mission, summary: mission.summary + story } } };
       if (s.health <= 15) deps.admit("You collapse after the call.");
       return { message: `${log[log.length - 1].text}${extra} ${summary}`, hours: 1, energy: 8, quiet: true };
     }
