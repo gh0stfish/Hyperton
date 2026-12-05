@@ -118,9 +118,29 @@ notebook-paper backdrop. Each NPC's expression follows their current P.U.L.S.E m
 - **Powers:** awakened once per life, each with a skill tree, perks and a drawback. Using a power gives
   power XP and strain.
 - **Persona:** a masked name, a suit and an alignment (Hero or Villain). Fame grows with public deeds.
+- **Sightings:** using a power in public, or a big save on camera, adds sightings. A mask hides your face,
+  not your power: masked sightings are rarer, but they still happen.
 - **Suspicion:** people close to you slowly work it out. Perceptive people who see you often get there
-  first. If they get close, they confront you, and you can lie, deflect or tell them.
-- **Exposure:** the press. At 100 you are unmasked.
+  first. Partners weigh most: a live-in partner or spouse notices the nights you're out on calls. If
+  someone gets close, they confront you, and you can lie, deflect or tell them.
+- **Exposure:** the press. It follows what you do: sightings, an arrest (a mugshot, for heroes too), and
+  detectives working your real-name crimes. Fame adds only a little. At 100 you are unmasked.
+
+## Consequences (`consequences.tsx`)
+
+The glue between the hero, crime, law, romance and work systems.
+
+- **Unmasked:** everyone you know finds out. A villain is fired, gets a warrant, loses a registered
+  licence, and the other parent of their children files for emergency custody. Partners who didn't know
+  lose love (a lot, if you're a villain). A hero gets selfies at work.
+- **Threats:** once the city knows who you are and you have people at home, someone eventually threatens
+  them. It's a scanner call to your own home; ignore it for two days and they break in anyway.
+- **Your own crew on the scanner:** a hero who runs a crime organisation will hear it called in. Bust them
+  (arrests, lower loyalty, less heat on you) or let them go (loyal crew, but a bad clip if it goes wrong).
+- **Heel turn and redemption** (Identity, at home): a hero can turn villain (licence revoked, reputation
+  hit, the people who know think less of you); a villain who isn't wanted can come back. 30-day cooldown.
+- **Background checks:** convictions show up after a passed interview. Public-service jobs refuse them,
+  corporations often do, smaller employers sometimes. An exposed villain only gets hired by start-ups.
 
 ## Life paths (`heroPath.tsx`)
 
@@ -137,8 +157,11 @@ Powers are rare, one per character, and never mutate. Development means better c
 (the existing XP and skill tree).
 
 - **Science experiment:** paid Aether studies at the Research Lab (8 AM to 3 PM, once a day). A course
-  is several sessions; the last one rolls for a power. Most volunteers feel nothing. Courses have a cooldown
-  and a lifetime limit. Side effects are possible.
+  is several sessions; the last one rolls for a power. Most volunteers feel nothing, but each finished
+  study raises the next one's odds (a pity timer), so a dedicated volunteer usually awakens within six.
+  Courses have a 15-day cooldown and a lifetime limit of six. Side effects are possible.
+- **Lab accident:** an unpowered regular at the lab (three visits or more) has a small daily chance of
+  being caught in a containment failure.
 - **Government experiment:** a rare, contextual offer that only comes when you are desperate (deep debt,
   serious illness or very low health). You can accept, decline or ask questions. Accepting opens the
   restricted government facility for one appointment. The outcome can be a stable power, an unstable one
@@ -152,13 +175,14 @@ Powers are rare, one per character, and never mutate. Development means better c
 
 ## Power Watch registration (`registration.tsx`)
 
-Apply in person at Power Watch HQ (Downtown). You need to be 18, have a Hero persona, no convictions, and
-not be under investigation. The test is an assessment (strength, intelligence, fighting, endurance, speed,
+Apply in person at Power Watch HQ (Downtown). You need to be 18, have a Hero persona, and not be under
+investigation. Up to two convictions are spent after 160 days without a crime; more rule you out. The test is an assessment (strength, intelligence, fighting, endurance, speed,
 discipline, experience, power or tech) plus three practical challenges. A power adds options but never
 guarantees a pass; unpowered applicants face a higher pass mark but can pass. A fail means a **5-day**
 retake wait. Registered heroes get a licence, a "Registered" status in the Power Watch rankings, and a
 paid official assignment each day. The licence is revoked after **5** critical mission failures, or if
-you are identified committing a crime or arrested. There is no appeal; you can keep working as a vigilante.
+you are identified committing a crime or arrested. After 120 days with no new crimes you can apply to be
+reinstated; until then you can keep working as a vigilante.
 
 ## Patrols, missions and the story (`missions.tsx`, `heroStory.tsx`, `villainPath.tsx`)
 
@@ -178,6 +202,8 @@ skills. Categories: financial, violent, organised, cyber and supervillain (needs
 - **Criminal reputation** is separate from public reputation, fame and villain heat. Tiers: Nobody, Street
   Criminal, Notorious, Infamous, Most Wanted. It fades after a few quiet days.
 - **Wanted** is police attention on your real name. High enough and detectives start an investigation.
+- **Places and hours:** a crime needs its place to be open for the whole job, except break-ins (stealing a
+  prototype, sabotage), which happen when the place is shut.
 - **Organisations:** with enough reputation, found one at the Underworld Hideout. It gets a physical HQ,
   members with roles (muscle, hacker, lookout, driver) and loyalty, territory, influence and a rival
   crew that hits back.
@@ -191,7 +217,9 @@ The police station, the courthouse and the prison are real places.
 - **Investigations and framing:** a summons asks you to answer questions (cooperate, get a lawyer, stay
   silent). Anyone can be framed now and then; an alibi, a lawyer and clearing your name help.
 - **Court:** the next morning at 9. Plead guilty for a lighter sentence or fight it. Minor charges end in a
-  fine; others in prison days. A long sentence costs you your job.
+  fine; others in prison days. Repeat offenders get longer sentences and bigger fines (each prior
+  conviction adds half again, up to three times). A long sentence costs you your job.
+- **Hospital:** a prisoner rushed to hospital is treated under guard and discharged back to the cell.
 - **Prison:** eat, work and use the yard. You can try to escape (tunnel, bribe, or a power); a failed
   attempt adds days, and a successful one makes you a fugitive until you surrender or get caught.
 
@@ -224,6 +252,43 @@ The optional Clark Dwayne notebook collects odd clues, and the game never confir
   walk, a workout, a jam session or a night out), a day this week and a time. They answer straight away: how
   close you are decides it, and someone you're fighting with won't say yes. A yes goes on the calendar and
   works like an invitation. You can ask each person once a day.
+
+## Romance and family (`romance.tsx`)
+
+- **Who:** friends and coworkers you're attracted to and who are attracted to you (orientation on the
+  People screen; everyone else has their own). Jobber, Leadtool and family members are never romance
+  options. Flirting with your boss or a coworker can earn an HR warning if it goes badly.
+- **Stages:** flirting, dating, exclusive, engaged, married, plus a fling, an ex or an ex-spouse. Dates
+  (park, restaurant, studio, downtown), making it official, moving in, a ring (three tiers), a prenup and a
+  wedding (courthouse, small or lavish). Love fades if you neglect someone.
+- **Behind closed doors:** private nights at home between adults, never shown. Protected, unprotected or
+  trying for a baby (committed couples). Pregnancies happen in or out of a relationship and take 60 days.
+- **Children** grow a year every 80 days and cost money while they live with you. Custody depends on the
+  relationship: with you, shared, or with the other parent, in which case you pay child support. Unpaid
+  support builds arrears, hurts your reputation and brings court letters. Adoption is open to anyone with
+  a steady income or savings and a clean record.
+- **Breakups and divorce:** cheating can be found out; a divorce splits half your money (a tenth with a
+  prenup). A spouse who lives with you shares the household bills and adds an income.
+
+## Wealth (`empire.tsx`)
+
+- **Savings interest** is tiered: about 8% a year on the first $50k, 3% to $1M and 1% above.
+- **Raises** stop at 1.6x a role's base pay, at most once a month; after that you need a promotion.
+- **Net worth** counts cash, savings, home equity, businesses (valued on recent earnings), stocks,
+  rental property, your company stake and a family trust.
+- **Markets:** five tickers (index fund, Dwayne Enterprises, Cobalt Software, city bonds, Glimmer Labs)
+  with daily moves and a rare crash. 0.5% trading fee.
+- **Property:** studio flat to skyline tower. Daily rent after upkeep (about 9% a year), values move.
+- **Your company (the inventor's road):** found a tech company (technology 2, coding 2 or intelligence 3),
+  fund an R&D tree (battery, AI, reactor, drones, satellites, fusion) and build Mark I to III powered
+  suits in your own lab. A suit is combat gear: it gives you an edge to answer the scanner. Hire a CTO to
+  reach projects beyond your skills. Valued at about 600 days of profit; go public at $25M.
+- **The family trust (the heir's road):** wealthy and elite families leave a trust and shares in the
+  family firm at 21. Draw 5% a month.
+- **Billionaire life:** rich-list milestones and news, philanthropy (reputation), staff and security costs
+  above $10M, and tax audits for rich people with convictions or a criminal reputation.
+- Simulated: a dedicated inventor starting with nothing builds a Mark I at about 26 and is a billionaire at
+  about 35; an elite heir at about 29 (`sim/sim3-empire.ts`).
 
 ## Housing, credit and clothes (`housing.tsx`)
 

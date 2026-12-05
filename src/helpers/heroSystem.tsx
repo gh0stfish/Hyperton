@@ -714,7 +714,7 @@ export function tickIdentity(s: GameState, logs: string[]): void {
   const p = perksOf(s);
   // Exposure follows what you do, not just how famous you are: sightings, and detectives working your real-name crimes.
   const heat = h.persona ? Math.max(0, (s.crime?.wanted ?? 0) - 30) / 40 : 0;
-  let exposure = h.exposed ? 100 : clamp(h.exposure + fresh * (h.persona ? 4 : 7) * (1 - p.stealth) + (h.persona ? h.fame / 150 : 0) + heat - 1.5);
+  let exposure = h.exposed ? 100 : clamp(h.exposure + fresh * (h.persona ? 2.5 : 7) * (1 - p.stealth) + (h.persona ? h.fame / 150 : 0) + heat - 1.5);
   // Partners are the people most likely to notice: the bruises, the missed dinners, the 3 a.m. return.
   const close = new Map(intimateContacts(s).map((x) => [x.key, x.weight]));
   const nightOut = (h.patrol?.today.day ?? -1) >= s.day - 1 && (h.patrol?.today.count ?? 0) > 0;

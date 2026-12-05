@@ -232,7 +232,7 @@ export function tickConsequences(s: GameState, logs: string[], rng: () => number
   // Exposed: someone eventually comes for the people you love.
   const loved = childrenAtHome(s).length > 0 || romanceOf(s).bonds.some((b) => b.cohabiting) || s.relationshipScores && Object.keys(s.relationshipScores).some((k) => k.startsWith("family:"));
   const t = falloutOf(s);
-  if (h?.exposed && loved && !t.threatOpen && s.day - t.threatDay >= 20 && rng() < 0.07) {
+  if (h?.exposed && loved && !t.threatOpen && s.day - t.threatDay >= 40 && rng() < 0.06) {
     s.fallout = { ...t, threatDay: s.day, threatOpen: true };
     logs.push("A text from an unknown number: a photo of your front door, taken tonight. \"We know who you are.\" It's on your scanner: answer it.");
     pushNotice(s, { kind: "report", tone: "danger", title: "Your family is in danger", body: "Someone knows who you are and where you live. Answer the call on your scanner within two days." });
@@ -241,7 +241,7 @@ export function tickConsequences(s: GameState, logs: string[], rng: () => number
   // A hero who runs a crew: sooner or later the crew is on the scanner.
   const c = falloutOf(s);
   const org = s.crime?.org;
-  if (h?.persona?.alignment === "Hero" && org && org.members.length > 0 && s.day - c.crewCallDay >= 10 && rng() < 0.12) {
+  if (h?.persona?.alignment === "Hero" && org && org.members.length > 0 && s.day - c.crewCallDay >= 20 && rng() < 0.1) {
     s.fallout = { ...c, crewCallDay: s.day };
     logs.push(`The scanner crackles with a description you recognise: it's ${org.name}. Your own crew is on a job, and the city is calling for a hero.`);
   }
