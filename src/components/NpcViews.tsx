@@ -1,4 +1,5 @@
 import { Button } from "./Button";
+import { RomancePanel } from "./RomancePanel";
 import { AdventurerPortrait } from "./AdventurerPortrait";
 import { LeadtoolAvatar } from "./LeadtoolAvatar";
 import { contactActionId, describeContact, interactionOptions, relationshipScore, relationshipStatus } from "../helpers/relationships";
@@ -119,6 +120,7 @@ export function ContactProfile({ state, contact, act, onBack, backLabel, onCall 
           {where && <div><dt>RIGHT NOW</dt><dd>{where.label}{where.place ? ` · ${placeName(where.place)}` : ""}</dd></div>}
         </dl>
         <ContactBonds state={state} contact={contact} act={act} />
+        <RomancePanel state={state} contact={contact} act={act} />
         {news.length > 0 && (
           <ul className={styles.lifeNews}>
             {news.map((n, i) => <li key={i}><b>Day {n.day}</b> {contact.display} {n.text}</li>)}

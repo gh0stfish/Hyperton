@@ -20,6 +20,8 @@ import { runCity, sanitizeCity, tickCityLife } from "./cityLife";
 import { noticeClues, runNpcLife, sanitizeNpcLife, tickMystery, tickNpcLives } from "./npcLife";
 import type { NpcLifeState } from "./npcLife";
 import { householdShare, noteContactFromAction, runBonds, sanitizeBonds, tickBonds } from "./bonds";
+import { romanceHouseholdShare, runRomance, sanitizeRomance, tickRomance } from "./romance";
+import type { RomanceState } from "./romance";
 import type { BondsState } from "./bonds";
 import type { CityLifeState } from "./cityLife";
 import type { PowerWatchRank } from "./powerWatchSystem";
@@ -41,7 +43,7 @@ import { sanitizePulseSocial } from "./pulseSocial";
 import { addFame, gainPowerXp, perksOf, runIdentity, runPower, sanitizeHero, syncHero, tickIdentity, tickPower, travelHours, usePower } from "./heroSystem";
 import type { HeroState } from "./heroSystem";
 import { runPatrol } from "./missions";
-import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitWorkBonus, runHousing, sanitizeLiving, sleepQuality, tickHousing } from "./housing";
+import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitSocialBonus, outfitWorkBonus, runHousing, sanitizeLiving, sleepQuality, tickHousing } from "./housing";
 import type { LivingState } from "./housing";
 import { checkAchievements, sanitizeLegacy } from "./legacy";
 import type { LegacyState } from "./legacy";
@@ -284,6 +286,8 @@ export interface GameState {
   crime?: CrimeState;
   /** Summonses, custody, court and prison (helpers/law). */
   law?: LawState;
+  /** Love life and family: partners, marriage, pregnancies and children (helpers/romance). */
+  romance?: RomanceState;
 }
 
 export interface GameSnapshot {
@@ -637,6 +641,7 @@ export function hydrate(raw: any): GameState {
     registry: sanitizeRegistry(source.registry),
     crime: sanitizeCrime(source.crime),
     law: sanitizeLaw(source.law),
+    romance: sanitizeRomance(source.romance),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -770,7 +775,7 @@ function dayRollover(s: GameState, logs: string[]) {
   }
   // Owned homes still have utilities/essentials, but only an unpaid mortgage counts as arrears.
   const bill = housingBill(s);
-  const householdBill = Math.round(bill.base * (s.city?.policy === "rent" ? 0.85 : 1) * householdShare(s)) + bill.mortgage;
+  const householdBill = Math.round(bill.base * (s.city?.policy === "rent" ? 0.85 : 1) * Math.min(householdShare(s), romanceHouseholdShare(s))) + bill.mortgage;
   const paid = Math.min(Math.max(0, s.money), householdBill);
   const mortgagePaid = Math.min(paid, bill.mortgage);
   s.money -= paid;
@@ -841,6 +846,7 @@ function dayRollover(s: GameState, logs: string[]) {
   try { tickGear(s, logs); } catch { /* Gear upkeep is optional. */ }
   try { tickCrime(s, logs); } catch { /* Crime upkeep is optional. */ }
   try { tickLaw(s, logs); } catch { /* The law must never break the day rollover. */ }
+  try { tickRomance(s, logs); } catch { /* Love life upkeep must never break the day rollover. */ }
   try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (s.businesses?.length) {
     const trading = tickBusinesses(s.businesses, s.day - 1, s.skills.business?.level || 0);
@@ -1158,7 +1164,7 @@ const ACTION_ENERGY: Record<string, number> = {
   // free
   rest: 0, sleep: 0, relax: 0, youtube: 0, wait: 0, clock: 0, news: 0, item: 0, delivery: 0, restaurant: 0, buy: 0,
   bank: 0, mobilebank: 0, hospital: 0, career: 0, work: 0, workevent: 0, talk: 0, call: 0, social: 0,
-  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0,
+  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0, romance: 0,
 };
 export function actionEnergyCost(type: string, detail = ""): number {
   if (type === "practice") return detail === "fighting" ? 8 : 3;
@@ -1210,7 +1216,9 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (inCustody(s) && !["law", "sleep", "wait", "clock", "call", "talk", "item", "story", "path", "workevent", "mobilebank"].includes(type) && !powerMenu) {
     return { state: s, newsIndex, logs: [travelLock(s) ?? "Not from in here."] };
   }
-  if (type !== "mobilebank" && type !== "call" && type !== "patrol" && type !== "path" && type !== "law" && !(type === "crime" && a === "org" && b === "role") && !powerMenu && !answeringWorkplace && !["home", "hospital", "police", "prison", "govlab", "orghq"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
+  // Decisions made on the phone or in a menu never depend on the building you happen to be standing in.
+  const menuDecision = ["raise", "promotion", "bonds", "romance", "career", "identity", "story"].includes(type) || (type === "origin" && a === "offer") || (type === "social" && a === "talk" && b === "family");
+  if (!menuDecision && type !== "mobilebank" && type !== "call" && type !== "patrol" && type !== "path" && type !== "law" && !(type === "crime" && a === "org" && b === "role") && !powerMenu && !answeringWorkplace && !["home", "hospital", "police", "prison", "govlab", "orghq"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
 
@@ -2154,6 +2162,17 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "romance": {
+      const res = runRomance(s, actionId.split(":"), { gainSkill: (k, n) => gainSkill(s, k, n), outfitBonus: outfitSocialBonus(s) });
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        if (res.place) s.location = res.place;
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
     case "bonds": {
       const res = runBonds(s, actionId.split(":"));
       if (res.failed) fail(res.message);
@@ -2220,7 +2239,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "home", "wardrobe", "path", "reg", "law", "origin", "crime"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "romance", "home", "wardrobe", "path", "reg", "law", "origin", "crime"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);

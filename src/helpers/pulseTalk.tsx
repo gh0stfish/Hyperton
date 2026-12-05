@@ -134,7 +134,7 @@ export function resolveTarget(s: GameState, kind: string, name: string): TalkTar
     const f = s.friends.find((x) => x.name.trim().toLocaleLowerCase() === target.toLocaleLowerCase());
     if (!f) return null;
     const partner = s.pulseDating?.social?.partner?.npcId ? npcFromId(s.pulseDating, s.pulseDating.social.partner.npcId) : null;
-    return { key: keyFor(false, f.name), display: f.name, register: partner?.name === f.name ? "partner" : "friend", family: false, distant: false };
+    return { key: keyFor(false, f.name), display: f.name, register: partner?.name === f.name || romanticKey(s, keyFor(false, f.name)) ? "partner" : "friend", family: false, distant: false };
   }
   if (kind === "workplace") {
     const emp = s.employment;
@@ -941,7 +941,12 @@ function registerOfKey(s: GameState, key: string): Register {
   if (kind === "local") return key === "local:leadtool" ? "leadtool" : "jobber";
   if (kind === "family") return s.lore.siblings.some((x) => keyFor(true, x.name) === key) ? "sibling" : "parent";
   const partner = s.pulseDating?.social?.partner?.npcId ? npcFromId(s.pulseDating, s.pulseDating.social.partner.npcId) : null;
-  return partner && keyFor(false, partner.name) === key ? "partner" : "friend";
+  return (partner && keyFor(false, partner.name) === key) || romanticKey(s, key) ? "partner" : "friend";
+}
+
+/** Someone you're seeing (helpers/romance). Read from state directly: romance imports this file. Locals never qualify. */
+function romanticKey(s: GameState, key: string): boolean {
+  return !key.startsWith("local:") && !!s.romance?.bonds.some((b) => b.key === key && ["dating", "exclusive", "engaged", "married", "fling"].includes(b.stage));
 }
 
 /** Rebuild a talk target from a stored contact key (for calls in progress and incoming calls). */

@@ -1,6 +1,7 @@
 import { ContactList, ContactProfile } from "./NpcViews";
 import { InvitesAndFights } from "./BondsPanels";
 import { PlanHangout } from "./PlanHangout";
+import { LoveFamilyPanel } from "./RomancePanel";
 import { buildContacts } from "../helpers/relationships";
 import type { ContactRef } from "../helpers/relationships";
 import type { GameState } from "../helpers/gameEngine";
@@ -33,6 +34,7 @@ export function PeopleScreen({ state, selected, onSelect, act, backLabel = "Frie
   return (
     <div className={styles.screen}>
       <InvitesAndFights state={state} act={act} />
+      <LoveFamilyPanel state={state} act={act} />
       <PlanHangout state={state} act={act} />
       {section("FAMILY", family, "No family contacts are listed in your backstory.")}
       {section(`FRIENDS · ${friends.length}`, friends, "You haven't made any friends yet. Meet people at the park, gym, or downtown.")}
