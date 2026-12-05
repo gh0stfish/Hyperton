@@ -31,6 +31,8 @@ export interface FloatsSdk {
   setStatus(text: string): void;
   toast(text: string): void;
   achievements: { update(values: Record<string, number>, opts?: { silent?: boolean }): FloatsAchievement[]; list(): (FloatsAchievement & { progress: number; unlocked: boolean })[] };
+  privacy?: { open(view?: "privacy" | "delete"): Promise<unknown>; readonly analytics: boolean; readonly decided: boolean; setAnalytics(on: boolean): void };
+  legal?: { version: string; privacy: string; terms: string; storage: string; contact: string; ensure(): Promise<boolean> };
 }
 
 declare global { interface Window { Floats?: FloatsSdk } }

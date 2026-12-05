@@ -73,7 +73,21 @@ export default function TitlePage() {
         </Button>
         {note && <p className={styles.note} role="status">{note}</p>}
       </div>
+      <LegalLinks />
     </div>
+  );
+}
+
+/** Privacy and Terms are one tap away from the title screen (they live in the Floats launcher). */
+function LegalLinks() {
+  const sdk = floats();
+  const base = sdk?.LAUNCHER_URL ?? `${location.origin}/FLOATS-ID/`;
+  return (
+    <nav className={styles.legal} aria-label="Legal">
+      <a href={sdk?.legal?.privacy ?? `${base}legal/privacy.html`} target="_blank" rel="noopener">Privacy</a>
+      <a href={sdk?.legal?.terms ?? `${base}legal/terms.html`} target="_blank" rel="noopener">Terms</a>
+      {sdk?.privacy && <button type="button" onClick={() => void sdk.privacy?.open()}>Privacy choices</button>}
+    </nav>
   );
 }
 
