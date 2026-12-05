@@ -7,6 +7,8 @@ import { LocationScene } from "../components/LocationScene";
 import { PhoneDevice } from "../components/PhoneDevice";
 import type { AppId } from "../components/PhoneDevice";
 import { Entrepreneur } from "../components/Entrepreneur";
+import { EmpirePanel } from "../components/EmpirePanel";
+import { empireOf } from "../helpers/empire";
 import { PeopleScreen } from "../components/PeopleScreen";
 import { IncomingCall } from "../components/IncomingCall";
 import { CityEventCard } from "../components/CityEventCard";
@@ -674,6 +676,7 @@ function GameScreen() {
               </div>
             </div>}
             {menuPage === "Entrepreneur" && <div className={styles.menuSection}><Entrepreneur state={s} onChange={(next, message) => { const cur = snapRef.current; if (!cur || cur.state.dead) return; const updated = { ...cur, state: next, entries: message ? [...cur.entries, message].slice(-100) : cur.entries }; snapRef.current = updated; setSnap(updated); }} /></div>}
+            {menuPage === "Empire" && <div className={styles.menuSection}><EmpirePanel state={s} act={act} /></div>}
             {menuPage === "Career" && <div className={styles.menuSection}>
               {!s.job || !s.employment ? <div className={styles.careerEmpty}><div style={{fontSize:34}}><Glyph e="🧭" /></div><h3>Between jobs</h3><p className={styles.menuHint}>You're not currently employed. Visit Jobber's Office to explore available positions and apply for work.</p><Button onClick={() => { setMenuPage(null); setView("map"); }}>Explore the city map</Button><div className={styles.careerList}>{careers.slice(0,5).map(({job:option,lock})=><div className={styles.inventoryItem} key={option.id}><span><Glyph e="💼" /></span><div><strong>{option.name}</strong><small>${option.pay} per shift{lock ? ` · ${lock}` : " · Available through Jobber"}</small></div></div>)}</div></div> : careerPerson ? <div className={styles.careerPersonProfile}>
                 {(() => {
@@ -724,6 +727,7 @@ function GameScreen() {
                 { name: "Properties & housing", emoji: "🏠", hint: `${s.housing.name} · credit ${creditOf(s)}` },
                 { name: "Career", emoji: "💼", hint: job.name },
                 { name: "Entrepreneur", emoji: "🏢", hint: `${s.businesses?.length || 0} owned compan${s.businesses?.length === 1 ? "y" : "ies"}` },
+                { name: "Empire", emoji: "💎", hint: `Net worth $${netWorth(s).toLocaleString("en-US")}${empireOf(s).venture ? ` · ${empireOf(s).venture!.name}` : ""}` },
                 { name: "Qualifications & training", emoji: "🎓", hint: "Courses, skills and formal credentials" },
                 { name: "Character stats", emoji: "📊", hint: "Health, energy, happiness and more" },
                 { name: "Life story", emoji: "🏆", hint: `${Object.keys(legacyOf(s).unlocked).length} achievements · ${epithet(s)}` },

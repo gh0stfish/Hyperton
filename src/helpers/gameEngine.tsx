@@ -1,7 +1,7 @@
 import { Lore, Origin, TIERS, randomName } from "./generateLore";
 import type { RelationshipDecayState } from "./relationshipDecay";
 import { sanitizeDecay } from "./relationshipDecay";
-import { DAYS_PER_WEEK, birthdayFromSeed, formatDate, isBirthday, isValidBirthday, isWeekStart, type Birthday, type CalendarEntry } from "./hypertonCalendar";
+import { DAYS_PER_MONTH, DAYS_PER_WEEK, birthdayFromSeed, formatDate, isBirthday, isValidBirthday, isWeekStart, type Birthday, type CalendarEntry } from "./hypertonCalendar";
 import { ageEnergyMultiplier, ageXpMultiplier, clampStartAge, randomStartAge, startingAgeBonuses } from "./ageTraits";
 import { getJob, getJobs, getInterviewQuestions, jobLock } from "./jobsData";
 import { getCompany, getParentOwnedCompany, getVacancy, getVacanciesForJob } from "./companiesData";
@@ -46,7 +46,8 @@ import type { HeroState } from "./heroSystem";
 import { runPatrol } from "./missions";
 import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitSocialBonus, outfitWorkBonus, runHousing, sanitizeLiving, sleepQuality, tickHousing } from "./housing";
 import type { LivingState } from "./housing";
-import { checkAchievements, sanitizeLegacy } from "./legacy";
+import { checkAchievements, netWorth, sanitizeLegacy } from "./legacy";
+import { runEmpire, sanitizeEmpire, savingsInterest, tickEmpire, type EmpireState } from "./empire";
 import type { LegacyState } from "./legacy";
 import { runHeroPath, sanitizeHeroPath } from "./heroPath";
 import type { HeroPathState } from "./heroPath";
@@ -291,6 +292,8 @@ export interface GameState {
   romance?: RomanceState;
   /** Unmasking fallout, threats, your crew on the scanner, heel turns (helpers/consequences). */
   fallout?: FalloutState;
+  /** Stocks, property, your own company and a family trust (helpers/empire). */
+  empire?: EmpireState;
 }
 
 export interface GameSnapshot {
@@ -646,6 +649,7 @@ export function hydrate(raw: any): GameState {
     law: sanitizeLaw(source.law),
     romance: sanitizeRomance(source.romance),
     fallout: sanitizeFallout(source.fallout),
+    empire: sanitizeEmpire(source.empire),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -810,7 +814,7 @@ function dayRollover(s: GameState, logs: string[]) {
     s.money += tier.weeklyAllowance;
     logs.push(`Your family sends a weekly allowance of $${tier.weeklyAllowance}.`);
   }
-  const earned = Math.round(s.savings * 0.005);
+  const earned = savingsInterest(s.savings);
   if (earned > 0) {
     s.savings += earned;
     logs.push(`Your savings earned $${earned} in interest.`);
@@ -859,6 +863,7 @@ function dayRollover(s: GameState, logs: string[]) {
     logs.push(...trading.logs);
     if (trading.profit > 0) gainSkill(s, "business", 1);
   }
+  try { tickEmpire(s, logs, () => netWorth(s)); } catch { /* Investments must never break the day rollover. */ }
 }
 
 /** The single clock entry point. Each elapsed hour applies needs once, then any midnight events. */
@@ -1169,7 +1174,7 @@ const ACTION_ENERGY: Record<string, number> = {
   // free
   rest: 0, sleep: 0, relax: 0, youtube: 0, wait: 0, clock: 0, news: 0, item: 0, delivery: 0, restaurant: 0, buy: 0,
   bank: 0, mobilebank: 0, hospital: 0, career: 0, work: 0, workevent: 0, talk: 0, call: 0, social: 0,
-  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0, romance: 0,
+  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0, romance: 0, empire: 0,
 };
 export function actionEnergyCost(type: string, detail = ""): number {
   if (type === "practice") return detail === "fighting" ? 8 : 3;
@@ -1222,7 +1227,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
     return { state: s, newsIndex, logs: [travelLock(s) ?? "Not from in here."] };
   }
   // Decisions made on the phone or in a menu never depend on the building you happen to be standing in.
-  const menuDecision = ["raise", "promotion", "bonds", "romance", "career", "identity", "story"].includes(type) || (type === "origin" && a === "offer") || (type === "social" && a === "talk" && b === "family");
+  const menuDecision = ["raise", "promotion", "bonds", "romance", "empire", "career", "identity", "story"].includes(type) || (type === "origin" && a === "offer") || (type === "social" && a === "talk" && b === "family");
   if (!menuDecision && type !== "mobilebank" && type !== "call" && type !== "patrol" && type !== "path" && type !== "law" && !(type === "crime" && a === "org" && b === "role") && !powerMenu && !answeringWorkplace && !["home", "hospital", "police", "prison", "govlab", "orghq"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
@@ -1343,11 +1348,16 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       if (!s.employment) fail("You need a current job before discussing a salary raise.");
       else if (a === "request") {
         const company=getCompany(s.employment.companyId||"");
+        // Pay bands: a raise can take you to 1.6x the role's base pay; beyond that you need a promotion. One raise a month.
+        const bandBase=getJob(s.job,s.lore).pay; const bandCap=Math.round(bandBase*1.6); const current=s.employment.salary??bandBase;
+        const lastRaise=[...(s.salaryHistory||[])].reverse().find(x=>x.reason==="Salary raise");
         if (s.pendingSalaryRaise) fail("You already have a salary adjustment waiting for your response.");
+        else if (current>=bandCap) fail(`You're at the top of the pay band for ${s.employment.title} ($${bandCap} a shift). The next step is a promotion.`);
+        else if (lastRaise && s.day-lastRaise.day<DAYS_PER_MONTH) fail(`You had a raise ${s.day-lastRaise.day} day${s.day-lastRaise.day===1?"":"s"} ago. Management reviews pay once a month.`);
         else if (s.day-s.employment.startedDay+1<8 || s.employment.shiftsCompleted<8 || s.employment.workScore<80) fail("Build at least eight days of service, eight completed shifts and a work score of 80 before requesting a raise.");
         else if (!company || company.financialStability<55) fail("Your employer's finances are too uncertain to consider a raise right now.");
         else if (Math.random() > Math.min(0.8,0.25+s.employment.workScore/200+((s.relationshipScores[`workplace:${s.employment.id}:${s.employment.boss.id}`]??50)-50)/200)) fail("Management appreciates your request but declines a raise for now. Keep building your record and try again later.");
-        else { const amount=Math.max((s.employment.salary??getJob(s.job,s.lore).pay)+1,Math.floor((s.employment.salary??getJob(s.job,s.lore).pay)*1.08)); s.pendingSalaryRaise={amount,offeredDay:s.day}; hours=0; message=`Management offers to raise your pay to $${amount} per completed shift. Review the offer in your Career menu.`; }
+        else { const amount=Math.min(bandCap,Math.max(current+1,Math.floor(current*1.08))); s.pendingSalaryRaise={amount,offeredDay:s.day}; hours=0; message=`Management offers to raise your pay to $${amount} per completed shift. Review the offer in your Career menu.`; }
       } else if (a === "decline") { s.pendingSalaryRaise=null; hours=0; message="You decline the salary adjustment."; }
       else if (a === "accept" && s.pendingSalaryRaise) {
         const amount=s.pendingSalaryRaise.amount;
@@ -2171,6 +2181,16 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "empire": {
+      const res = runEmpire(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
     case "romance": {
       const res = runRomance(s, actionId.split(":"), { gainSkill: (k, n) => gainSkill(s, k, n), outfitBonus: outfitSocialBonus(s) });
       if (res.failed) fail(res.message);
@@ -2248,7 +2268,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "romance", "home", "wardrobe", "path", "reg", "law", "origin", "crime"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "romance", "empire", "home", "wardrobe", "path", "reg", "law", "origin", "crime"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);

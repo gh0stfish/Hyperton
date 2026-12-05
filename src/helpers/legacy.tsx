@@ -9,6 +9,7 @@
 
 import type { GameState, Item } from "./gameEngine";
 import { livingOf, saleValue } from "./housing";
+import { empireOf, empireValue } from "./empire";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Achievements
@@ -43,6 +44,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "finisher", name: "Finisher", desc: "Run the Hyperton marathon.", emoji: "🏃", test: (s) => s.city?.racePlace != null },
   { id: "podium", name: "Podium", desc: "Finish the marathon in the top three.", emoji: "🥇", test: (s) => (s.city?.racePlace ?? 99) <= 3 },
   { id: "boss", name: "Your own boss", desc: "Own a business.", emoji: "🏢", test: (s) => (s.businesses?.length ?? 0) >= 1 },
+  { id: "millionaire", name: "Millionaire", desc: "Reach a net worth of $1,000,000.", emoji: "💰", test: (s) => empireOf(s).milestones.includes(1_000_000) },
+  { id: "billionaire", name: "Billionaire", desc: "Reach a net worth of $1,000,000,000.", emoji: "💎", test: (s) => empireOf(s).milestones.includes(1_000_000_000) },
+  { id: "founder", name: "Founder", desc: "Take your own company public.", emoji: "🔔", test: (s) => !!empireOf(s).venture?.public },
+  { id: "iron", name: "Built, not born", desc: "Build a powered suit in your own lab.", emoji: "🤖", test: (s) => (empireOf(s).venture?.suit ?? 0) >= 1 },
+  { id: "heir", name: "The family fortune", desc: "Come into your inheritance.", emoji: "🏛", test: (s) => empireOf(s).trust.claimed },
   { id: "month", name: "One month in", desc: "Live 30 days.", emoji: "📅", test: (s) => s.day >= 30 },
   { id: "hundred", name: "A hundred days", desc: "Live 100 days.", emoji: "📅", test: (s) => s.day >= 100 },
   { id: "level10", name: "Seasoned", desc: "Reach level 10.", emoji: "⭐", test: (s) => s.level >= 10 },
@@ -75,7 +81,8 @@ export function checkAchievements(s: GameState, logs: string[]): Achievement[] {
 export function netWorth(s: GameState) {
   const sale = saleValue(s);
   const equity = sale ? sale.price - sale.owed : 0;
-  return Math.round(s.money + s.savings + equity - s.loan - s.rentArrears - s.medicalDebt);
+  // Businesses, stocks, property, your company and a family trust all count (helpers/empire).
+  return Math.round(s.money + s.savings + equity - s.loan - s.rentArrears - s.medicalDebt + empireValue(s));
 }
 
 export function epithet(s: GameState): string {
