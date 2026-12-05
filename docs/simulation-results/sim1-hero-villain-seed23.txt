@@ -1,0 +1,83 @@
+YEAR 1 REPORT
+  Solen, 1 Firstlight, Year 2 (day 81, year 2), age 25
+  cash $1,627 savings $18,205 loan $0 | game net worth $19,832 | incl. businesses $19,832
+  job Junior developer @ Cobalt Software ($328/shift) | health 100 happy 99 rep 100
+  hero: power - lv1 | persona Nightjar (Hero) | fame 100 exposure 7 | heat 0 | calls 62 | knows 0 | top suspicion 0
+  registry none | crime rep 0 wanted 0 committed 0 convictions 0 | org -
+  businesses 0: 
+  achievements 8 | home apartment | credit 652
+YEAR 2 REPORT
+  Solen, 1 Firstlight, Year 3 (day 161, year 3), age 26
+  cash $3,164 savings $50,335 loan $0 | game net worth $53,499 | incl. businesses $53,499
+  job Junior developer @ Cobalt Software ($517/shift) | health 100 happy 7 rep 100
+  hero: power - lv1 | persona Nightjar (Hero) | fame 100 exposure 20 | heat 0 | calls 108 | knows 0 | top suspicion 0
+  registry revoked | crime rep 95 wanted 23 committed 17 convictions 3 | org The Quiet Hand (6 members, 3 blocks)
+  businesses 0: 
+  achievements 11 | home townhouse | credit 706
+YEAR 3 REPORT
+  Solen, 1 Firstlight, Year 4 (day 241, year 4), age 27
+  cash $35,215 savings $86,829 loan $0 | game net worth $122,044 | incl. businesses $122,044
+  job Junior developer @ Cobalt Software ($818/shift) | health 100 happy 13 rep 100
+  hero: power - lv1 | persona Nightjar (Hero) | fame 100 exposure 34 | heat 0 | calls 143 | knows 0 | top suspicion 0
+  registry revoked | crime rep 100 wanted 13 committed 40 convictions 4 | org The Quiet Hand (6 members, 6 blocks)
+  businesses 0: 
+  achievements 11 | home townhouse | credit 760
+YEAR 4 REPORT
+  Solen, 1 Firstlight, Year 5 (day 321, year 5), age 28
+  cash $8,986 savings $161,956 loan $0 | game net worth $170,942 | incl. businesses $170,942
+  job Software Developer @ Cobalt Software ($230/shift) | health 100 happy 0 rep 100
+  hero: power - lv1 | persona Nightjar (Hero) | fame 98 exposure 47 | heat 0 | calls 177 | knows 0 | top suspicion 0
+  registry revoked | crime rep 100 wanted 19 committed 55 convictions 7 | org The Quiet Hand (6 members, 6 blocks)
+  businesses 0: 
+  achievements 12 | home townhouse | credit 812
+YEAR 5 REPORT
+  Solen, 1 Firstlight, Year 6 (day 401, year 6), age 29
+  cash $11,624 savings $256,122 loan $0 | game net worth $267,746 | incl. businesses $267,746
+  job Software Developer @ Cobalt Software ($230/shift) | health 100 happy 39 rep 100
+  hero: power - lv1 | persona Nightjar (Hero) | fame 100 exposure 60 | heat 0 | calls 217 | knows 0 | top suspicion 0
+  registry revoked | crime rep 94 wanted 21 committed 79 convictions 8 | org The Quiet Hand (6 members, 6 blocks)
+  businesses 0: 
+  achievements 12 | home townhouse | credit 850
+YEAR 6 REPORT
+  Solen, 1 Firstlight, Year 7 (day 481, year 7), age 30
+  cash $1,892 savings $412,528 loan $0 | game net worth $414,420 | incl. businesses $414,420
+  job Software Developer @ Cobalt Software ($248/shift) | health 90 happy 60 rep 100
+  hero: power - lv1 | persona Nightjar (Hero) | fame 100 exposure 73 | heat 0 | calls 260 | knows 0 | top suspicion 0
+  registry revoked | crime rep 100 wanted 6 committed 99 convictions 9 | org The Quiet Hand (6 members, 6 blocks)
+  businesses 0: 
+  achievements 12 | home townhouse | credit 850
+YEAR 7 REPORT
+  Solen, 1 Firstlight, Year 8 (day 561, year 8), age 31
+  cash $5,921 savings $636,589 loan $0 | game net worth $642,510 | incl. businesses $642,510
+  job Software Developer @ Cobalt Software ($311/shift) | health 100 happy 0 rep 95
+  hero: power - lv1 | persona Nightjar (Hero) | fame 100 exposure 87 | heat 0 | calls 304 | knows 0 | top suspicion 0
+  registry revoked | crime rep 100 wanted 24 committed 127 convictions 9 | org The Quiet Hand (6 members, 6 blocks)
+  businesses 0: 
+  achievements 12 | home townhouse | credit 850
+YEAR 8 REPORT
+  Solen, 1 Firstlight, Year 9 (day 641, year 9), age 32
+  cash $3,962 savings $987,344 loan $0 | game net worth $991,306 | incl. businesses $991,306
+  job Software Developer @ Cobalt Software ($420/shift) | health 100 happy 35 rep 100
+  hero: power - lv1 | persona Nightjar (Hero) | fame 100 exposure 100 | heat 0 | calls 350 | knows 0 | top suspicion 0
+  registry revoked | crime rep 100 wanted 5 committed 148 convictions 9 | org The Quiet Hand (6 members, 6 blocks)
+  businesses 0: 
+  achievements 12 | home townhouse | credit 850
+
+FINAL
+  Solen, 1 Highmark, Year 9 (day 661, year 9), age 32 DEAD
+  cash $0 savings $1,100,800 loan $0 | game net worth $1,100,800 | incl. businesses $1,100,800
+  job Software Developer @ Cobalt Software ($420/shift) | health 15 happy 0 rep 100
+  hero: power - lv1 | persona Nightjar (Hero) | fame 100 exposure 100 EXPOSED | heat 0 | calls 360 | knows 0 | top suspicion 0
+  registry revoked | crime rep 100 wanted 24 committed 151 convictions 9 | org The Quiet Hand (6 members, 6 blocks)
+  businesses 0: 
+  achievements 12 | home townhouse | credit 850
+
+MILESTONES
+D103: registry none → registered
+D109: registry registered → revoked (identified committing robbery with violence)
+D643: EXPOSED. The city knows Nightjar is Rowan Vale.
+
+TOP SUSPICION: 
+KNOWS: 
+COUNTERS {"jobs-taken":3,"city-event:downpour":108,"shifts":430,"city-event:lost_tourist":99,"city-event:bug_bounty":53,"city-event:spotter":37,"city-event:plank_off":32,"city-event:noisy_neighbour":51,"city-event:hackathon":63,"city-event:food_critic":30,"city-event:pickup_game":32,"city-event:blackout":77,"city-event:parcel":63,"city-event:sentinel_sighting":1,"city-event:kitchen_fire":26,"city-event:busker":1,"calls:hero:2wins":265,"city-event:flash_mob":1,"wraith-attack:help":2,"doctor-visits":261,"calls:hero:1wins":83,"city-event:lab_spill":7,"lab-tours":34,"calls:hero:0wins":12,"city-event:blood_drive":19,"city-event:shoplifter":6,"registration-attempts":1,"crime-listed-but-place-closed:pickpocket@shop":137,"crime-listed-but-place-closed:shoplift@shop":137,"crime-listed-but-place-closed:shoplift@pawnshop":164,"crime-listed-but-place-closed:fraud@bank":164,"crime-listed-but-place-closed:extortion@restaurant":91,"crime-listed-but-place-closed:extortion@salon":164,"crime-listed-but-place-closed:extortion@pawnshop":164,"crime-listed-but-place-closed:robbery@bank":164,"crime-listed-but-place-closed:mugging@park":137,"crime-listed-but-place-closed:hack@techhub":164,"crime-listed-but-place-closed:idtheft@techhub":164,"crime-listed-but-place-closed:datatheft@rnd":164,"crime-listed-but-place-closed:prototype@rnd":164,"crime-listed-but-place-closed:sabotage@techhub":164,"crime-listed-but-place-closed:intimidate@restaurant":91,"crime-listed-but-place-closed:intimidate@pawnshop":164,"crime:mugging":1,"custody-days:held":9,"custody-days:prison":32,"crime:collect":1,"crime:crewjob":140,"city-event:scared_kid":20,"crime:kidnap":9,"city-event:queue":18,"interviews-failed":1,"hospital-days":1}
+BUGS 

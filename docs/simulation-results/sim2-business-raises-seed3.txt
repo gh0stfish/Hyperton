@@ -1,0 +1,50 @@
+Y1 end: game NW $47,747 | true NW $141,523 | savings $46,977 | 5 biz, profit yesterday $12,164 | job Software Engineering Manager $718 | biz skill 2 | health 100 happy 100
+Y2 end: game NW $1,350,788 | true NW $1,446,956 | savings $1,350,014 | 5 biz, profit yesterday $11,553 | job Software Engineering Manager $1137 | biz skill 3 | health 100 happy 100
+Y3 end: game NW $3,381,397 | true NW $3,484,088 | savings $3,380,623 | 5 biz, profit yesterday $13,081 | job Software Engineering Manager $2449 | biz skill 4 | health 100 happy 100
+Y4 end: game NW $6,579,487 | true NW $6,676,901 | savings $6,578,713 | 5 biz, profit yesterday $13,939 | job Software Engineering Manager $4889 | biz skill 5 | health 100 happy 100
+Y5 end: game NW $11,623,318 | true NW $11,719,418 | savings $11,622,548 | 5 biz, profit yesterday $11,485 | job Software Engineering Manager $9769 | biz skill 6 | health 100 happy 100
+Y6 end: game NW $19,827,159 | true NW $19,929,799 | savings $19,826,389 | 5 biz, profit yesterday $13,030 | job Software Engineering Manager $19525 | biz skill 6 | health 100 happy 100
+Y7 end: game NW $33,657,162 | true NW $33,753,196 | savings $33,656,388 | 5 biz, profit yesterday $12,559 | job Software Engineering Manager $45515 | biz skill 6 | health 100 happy 100
+Y8 end: game NW $57,768,179 | true NW $57,862,267 | savings $57,767,409 | 5 biz, profit yesterday $11,688 | job Software Engineering Manager $98257 | biz skill 6 | health 100 happy 100
+Y9 end: game NW $99,399,130 | true NW $99,500,460 | savings $99,398,360 | 5 biz, profit yesterday $13,520 | job Software Engineering Manager $168391 | biz skill 6 | health 100 happy 100
+Y10 end: game NW $172,413,494 | true NW $172,508,873 | savings $172,412,724 | 5 biz, profit yesterday $13,610 | job Software Engineering Manager $311673 | biz skill 6 | health 100 happy 100
+Y11 end: game NW $297,634,211 | true NW $297,724,107 | savings $297,633,441 | 5 biz, profit yesterday $11,011 | job Software Engineering Manager $534148 | biz skill 6 | health 100 happy 100
+Y12 end: game NW $508,034,057 | true NW $508,127,572 | savings $508,033,283 | 5 biz, profit yesterday $11,435 | job Software Engineering Manager $915431 | biz skill 6 | health 100 happy 100
+Y13 end: game NW $878,196,279 | true NW $878,290,076 | savings $878,195,505 | 5 biz, profit yesterday $12,452 | job Software Engineering Manager $1694394 | biz skill 6 | health 100 happy 100
+
+FINAL
+  Nyxen, 20 Firstlight, Year 14 (day 1060, year 14), age 35
+  cash $2,140,694 savings $1,001,350,574 loan $0 | game net worth $1,003,491,268 | incl. businesses $1,003,590,118
+  job Software Engineering Manager @ Cobalt Software ($2134447/shift) | health 100 happy 99 rep 96
+  hero: none
+  registry none | crime rep 0 wanted 0 committed 0 convictions 0 | org -
+  businesses 5: Quill Hotel 1[operating L3 cash $10757], Quill Hotel 2[operating L3 cash $12550], Quill Hotel 3[operating L3 cash $12217], Quill Hotel 4[operating L3 cash $10236], Quill Hotel 5[operating L3 cash $12740]
+  achievements 9 | home Rented apartment | credit 850
+
+MILESTONES
+D31 (year 1, age 22): game net worth passes $10,000
+D31 (year 1, age 22): true net worth (incl. businesses) passes $10,000
+D35 (year 1): opened business #1
+D54 (year 1): opened business #2
+D60 (year 1): opened business #3
+D67 (year 1): opened business #4
+D71 (year 1): opened business #5
+D78 (year 1, age 23): true net worth (incl. businesses) passes $100,000
+D86 (year 2, age 23): game net worth passes $100,000
+D138 (year 2, age 24): true net worth (incl. businesses) passes $1,000,000
+D143 (year 2, age 24): game net worth passes $1,000,000
+D378 (year 5, age 27): true net worth (incl. businesses) passes $10,000,000
+D380 (year 5, age 27): game net worth passes $10,000,000
+D722 (year 10, age 31): game net worth passes $100,000,000
+D722 (year 10, age 31): true net worth (incl. businesses) passes $100,000,000
+D1060 (year 14, age 35): game net worth passes $1,000,000,000
+D1060 (year 14, age 35): true net worth (incl. businesses) passes $1,000,000,000
+
+Lifetime business profit: $12,405,162
+  Quill Hotel 1: L3 staff 4 price $119 rep 39 cash $10757 profit $2,531,243 last: {"day":1059,"demand":43,"sold":43,"revenue":5117,"costs":2445,"profit":2672,"note":"Every customer was served. Reordered 79 units."}
+  Quill Hotel 2: L3 staff 4 price $124 rep 38 cash $12550 profit $2,520,835 last: {"day":1059,"demand":40,"sold":40,"revenue":4960,"costs":2295,"profit":2665,"note":"Every customer was served. Reordered 40 units."}
+  Quill Hotel 3: L3 staff 4 price $121 rep 39 cash $12217 profit $2,509,502 last: {"day":1059,"demand":37,"sold":37,"revenue":4477,"costs":2145,"profit":2332,"note":"Every customer was served. Reordered 37 units."}
+  Quill Hotel 4: L3 staff 3 price $121 rep 20 cash $10236 profit $2,350,505 last: {"day":1059,"demand":39,"sold":36,"revenue":4356,"costs":2040,"profit":2316,"note":"Queues out the door — more staff would help. Reordered 36 units."}
+  Quill Hotel 5: L3 staff 4 price $120 rep 40 cash $12740 profit $2,493,077 last: {"day":1059,"demand":48,"sold":45,"revenue":5400,"costs":2545,"profit":2855,"note":"Queues out the door — more staff would help. Reordered 45 units."}
+COUNTERS {"city-event:shoplifter":15,"jobs-taken":2,"shifts":1044,"city-event:blackout":192,"city-event:food_critic":12,"city-event:parcel":191,"city-event:lost_tourist":94,"city-event:downpour":102,"city-event:hackathon":77,"city-event:kitchen_fire":7,"doctor-visits":17,"city-event:bug_bounty":92,"wraith-attack:help":6,"city-event:noisy_neighbour":15,"city-event:queue":6,"city-event:sentinel_sighting":4,"city-event:atm_error":5,"city-event:scared_kid":1,"city-event:blood_drive":1}
+BUGS 

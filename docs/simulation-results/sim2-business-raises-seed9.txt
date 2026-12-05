@@ -1,0 +1,63 @@
+day 80 t=0.5s
+Y1 end: game NW $9,970 | true NW $23,307 | savings $9,192 | 1 biz, profit yesterday $1,948 | job Junior developer $328 | biz skill 0 | health 100 happy 100
+day 160 t=1.3s
+Y2 end: game NW $791,462 | true NW $888,009 | savings $790,681 | 5 biz, profit yesterday $12,667 | job Junior developer $602 | biz skill 3 | health 100 happy 100
+day 240 t=2.1s
+Y3 end: game NW $2,466,966 | true NW $2,567,499 | savings $2,466,185 | 5 biz, profit yesterday $11,988 | job Junior developer $1294 | biz skill 4 | health 100 happy 100
+day 320 t=2.9s
+Y4 end: game NW $5,055,098 | true NW $5,153,223 | savings $5,054,317 | 5 biz, profit yesterday $12,850 | job Junior developer $2579 | biz skill 5 | health 100 happy 100
+day 400 t=3.9s
+Y5 end: game NW $9,108,833 | true NW $9,205,218 | savings $9,108,055 | 5 biz, profit yesterday $12,505 | job Junior developer $5560 | biz skill 6 | health 100 happy 100
+day 480 t=5.1s
+Y6 end: game NW $15,461,041 | true NW $15,562,482 | savings $15,460,263 | 5 biz, profit yesterday $12,896 | job Junior developer $10285 | biz skill 6 | health 100 happy 100
+day 560 t=6.4s
+Y7 end: game NW $25,713,495 | true NW $25,811,678 | savings $25,712,714 | 5 biz, profit yesterday $12,908 | job Junior developer $22197 | biz skill 6 | health 100 happy 100
+day 640 t=8.1s
+Y8 end: game NW $42,467,774 | true NW $42,563,792 | savings $42,466,996 | 5 biz, profit yesterday $12,873 | job Junior developer $44364 | biz skill 6 | health 100 happy 100
+day 720 t=9.6s
+Y9 end: game NW $70,483,284 | true NW $70,578,710 | savings $70,482,506 | 5 biz, profit yesterday $11,936 | job Junior developer $88678 | biz skill 6 | health 100 happy 100
+day 800 t=11.5s
+Y10 end: game NW $119,247,654 | true NW $119,344,673 | savings $119,246,876 | 5 biz, profit yesterday $12,074 | job Junior developer $191441 | biz skill 6 | health 100 happy 100
+day 880 t=12.9s
+Y11 end: game NW $206,421,615 | true NW $206,516,669 | savings $206,420,837 | 5 biz, profit yesterday $11,909 | job Junior developer $413300 | biz skill 6 | health 100 happy 100
+day 960 t=14.2s
+Y12 end: game NW $365,117,725 | true NW $365,215,411 | savings $365,116,944 | 5 biz, profit yesterday $12,816 | job Junior developer $826184 | biz skill 6 | health 100 happy 100
+day 1040 t=15.7s
+Y13 end: game NW $665,676,687 | true NW $665,776,584 | savings $665,675,906 | 5 biz, profit yesterday $13,152 | job Junior developer $1926354 | biz skill 6 | health 100 happy 100
+
+FINAL
+  Orin, 14 Duskwell, Year 14 (day 1094, year 14), age 35
+  cash $778 savings $1,002,464,038 loan $0 | game net worth $1,002,464,816 | incl. businesses $1,002,564,350
+  job Junior developer @ Cobalt Software ($2830442/shift) | health 100 happy 100 rep 100
+  hero: none
+  registry none | crime rep 0 wanted 0 committed 0 convictions 0 | org -
+  businesses 5: Quill Hotel 1[operating L3 cash $12501], Quill Hotel 2[operating L3 cash $11030], Quill Hotel 3[operating L3 cash $10940], Quill Hotel 4[operating L3 cash $12785], Quill Hotel 5[operating L3 cash $11928]
+  achievements 9 | home Rented apartment | credit 850
+
+MILESTONES
+D54 (year 1, age 22): game net worth passes $10,000
+D54 (year 1, age 22): true net worth (incl. businesses) passes $10,000
+D61 (year 1): opened business #1
+D82 (year 2): opened business #2
+D89 (year 2): opened business #3
+D98 (year 2): opened business #4
+D101 (year 2): opened business #5
+D107 (year 2, age 23): true net worth (incl. businesses) passes $100,000
+D115 (year 2, age 23): game net worth passes $100,000
+D168 (year 3, age 24): true net worth (incl. businesses) passes $1,000,000
+D174 (year 3, age 24): game net worth passes $1,000,000
+D414 (year 6, age 27): true net worth (incl. businesses) passes $10,000,000
+D415 (year 6, age 27): game net worth passes $10,000,000
+D775 (year 10, age 31): game net worth passes $100,000,000
+D775 (year 10, age 31): true net worth (incl. businesses) passes $100,000,000
+D1094 (year 14, age 35): game net worth passes $1,000,000,000
+D1094 (year 14, age 35): true net worth (incl. businesses) passes $1,000,000,000
+
+Lifetime business profit: $12,576,334
+  Quill Hotel 1: L3 staff 4 price $121 rep 39 cash $12501 profit $2,558,378 last: {"day":1093,"demand":41,"sold":41,"revenue":4961,"costs":2345,"profit":2616,"note":"Every customer was served. Reordered 41 units."}
+  Quill Hotel 2: L3 staff 4 price $122 rep 38 cash $11030 profit $2,534,228 last: {"day":1093,"demand":45,"sold":45,"revenue":5490,"costs":2545,"profit":2945,"note":"Every customer was served. Reordered 81 units."}
+  Quill Hotel 3: L3 staff 4 price $120 rep 40 cash $10940 profit $2,528,300 last: {"day":1093,"demand":48,"sold":45,"revenue":5400,"costs":2545,"profit":2855,"note":"Queues out the door — more staff would help. Reordered 81 units."}
+  Quill Hotel 4: L3 staff 4 price $121 rep 41 cash $12785 profit $2,460,713 last: {"day":1093,"demand":49,"sold":45,"revenue":5445,"costs":2545,"profit":2900,"note":"Queues out the door — more staff would help. Reordered 45 units."}
+  Quill Hotel 5: L3 staff 3 price $118 rep 39 cash $11928 profit $2,494,715 last: {"day":1093,"demand":48,"sold":36,"revenue":4248,"costs":2040,"profit":2208,"note":"Queues out the door — more staff would help."}
+COUNTERS {"jobs-taken":1,"shifts":1081,"city-event:blackout":205,"city-event:noisy_neighbour":8,"city-event:lost_tourist":105,"city-event:kitchen_fire":8,"city-event:parcel":207,"city-event:downpour":101,"city-event:shoplifter":18,"city-event:hackathon":85,"city-event:food_critic":10,"city-event:atm_error":6,"city-event:bug_bounty":91,"doctor-visits":16,"city-event:queue":12,"city-event:sentinel_sighting":1,"wraith-attack:help":6,"city-event:scared_kid":1}
+BUGS 

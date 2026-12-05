@@ -1,0 +1,21 @@
+
+Business skill 0: top configurations (max level, reputation 100)
+  Hotel                        Fancy     buy  invest $49250  profit/day $2588  price $127 supplier#2 staff 3 sold 36 payback 19.0d
+  Hotel                        Fancy     rent invest $24250  profit/day $2532  price $127 supplier#2 staff 3 sold 36 payback 9.6d
+  Property development firm    Fancy     buy  invest $47550  profit/day $2374  price $235 supplier#2 staff 1 sold 18 payback 20.0d
+  Property development firm    Fancy     rent invest $22550  profit/day $2318  price $235 supplier#2 staff 1 sold 18 payback 9.7d
+  Electronics manufacturer     Fancy     buy  invest $44150  profit/day $1977  price $136 supplier#2 staff 2 sold 27 payback 22.3d
+  Electronics manufacturer     Fancy     rent invest $19150  profit/day $1921  price $136 supplier#2 staff 2 sold 27 payback 10.0d
+  Supermarket                  Fancy     buy  invest $37010  profit/day $1652  price $89 supplier#2 staff 3 sold 36 payback 22.4d
+  Furniture store              Fancy     buy  invest $36330  profit/day $1652  price $89 supplier#2 staff 3 sold 36 payback 22.0d
+  Supermarket                  Fancy     rent invest $12010  profit/day $1596  price $89 supplier#2 staff 3 sold 36 payback 7.5d
+  Furniture store              Fancy     rent invest $11330  profit/day $1596  price $89 supplier#2 staff 3 sold 36 payback 7.1d
+  Restaurant                   Fancy     buy  invest $35310  profit/day $1544  price $79 supplier#2 staff 3 sold 36 payback 22.9d
+  Cafe                         Fancy     buy  invest $34460  profit/day $1544  price $79 supplier#2 staff 3 sold 36 payback 22.3d
+
+Business skill 10: top configurations (max level, reputation 100)
+  Hotel                        Fancy     buy  invest $49250  profit/day $3332  price $124 supplier#2 staff 5 sold 49 payback 14.8d
+  Hotel                        Fancy     rent invest $24250  profit/day $3276  price $124 supplier#2 staff 5 sold 49 payback 7.4d
+  Property development firm    Fancy     buy  invest $47550  profit/day $3022  price $236 supplier#2 staff 2 sold 23 payback 15.7d
+  Property development firm    Fancy     rent invest $22550  profit/day $2966  price $236 supplier#2 staff 2 sold 23 payback 7.6d
+  Electronics manufacturer     Fancy     buy  invest $44150  profit/day $2555  price $141 supplier#2 staff 3 sold 33 payback 17.3d

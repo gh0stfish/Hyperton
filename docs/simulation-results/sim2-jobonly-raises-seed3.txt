@@ -1,0 +1,40 @@
+Y1 end: game NW $41,097 | true NW $41,097 | savings $39,639 | 0 biz, profit yesterday $0 | job Software Engineering Manager $718 | biz skill 0 | health 100 happy 100
+Y2 end: game NW $166,519 | true NW $166,519 | savings $165,745 | 0 biz, profit yesterday $0 | job Software Engineering Manager $1668 | biz skill 0 | health 100 happy 100
+Y3 end: game NW $485,592 | true NW $485,592 | savings $484,818 | 0 biz, profit yesterday $0 | job Software Engineering Manager $3329 | biz skill 0 | health 100 happy 100
+Y4 end: game NW $1,164,947 | true NW $1,164,947 | savings $1,164,173 | 0 biz, profit yesterday $0 | job Software Engineering Manager $6158 | biz skill 0 | health 100 happy 100
+Y5 end: game NW $2,587,769 | true NW $2,587,769 | savings $2,586,999 | 0 biz, profit yesterday $0 | job Software Engineering Manager $12305 | biz skill 0 | health 100 happy 100
+Y6 end: game NW $5,572,574 | true NW $5,572,574 | savings $5,571,804 | 0 biz, profit yesterday $0 | job Software Engineering Manager $26561 | biz skill 0 | health 100 happy 100
+Y7 end: game NW $12,093,067 | true NW $12,093,067 | savings $12,092,293 | 0 biz, profit yesterday $0 | job Software Engineering Manager $57335 | biz skill 0 | health 100 happy 100
+Y8 end: game NW $25,783,178 | true NW $25,783,178 | savings $25,782,408 | 0 biz, profit yesterday $0 | job Software Engineering Manager $106117 | biz skill 0 | health 100 happy 100
+Y9 end: game NW $53,612,541 | true NW $53,612,541 | savings $53,611,771 | 0 biz, profit yesterday $0 | job Software Engineering Manager $212122 | biz skill 0 | health 100 happy 100
+Y10 end: game NW $111,308,405 | true NW $111,308,405 | savings $111,307,635 | 0 biz, profit yesterday $0 | job Software Engineering Manager $457947 | biz skill 0 | health 100 happy 100
+Y11 end: game NW $224,343,591 | true NW $224,343,591 | savings $224,342,821 | 0 biz, profit yesterday $0 | job Software Engineering Manager $847622 | biz skill 0 | health 100 happy 100
+Y12 end: game NW $438,206,608 | true NW $438,206,608 | savings $438,205,834 | 0 biz, profit yesterday $0 | job Software Engineering Manager $1452671 | biz skill 0 | health 100 happy 100
+Y13 end: game NW $855,148,488 | true NW $855,148,488 | savings $855,147,714 | 0 biz, profit yesterday $0 | job Software Engineering Manager $2903889 | biz skill 0 | health 100 happy 100
+
+FINAL
+  Nyxen, 20 Firstlight, Year 14 (day 1060, year 14), age 35
+  cash $774 savings $1,002,549,125 loan $0 | game net worth $1,002,549,899 | incl. businesses $1,002,549,899
+  job Software Engineering Manager @ Cobalt Software ($3387096/shift) | health 100 happy 100 rep 99
+  hero: none
+  registry none | crime rep 0 wanted 0 committed 0 convictions 0 | org -
+  businesses 0: 
+  achievements 8 | home Rented apartment | credit 850
+
+MILESTONES
+D31 (year 1, age 22): game net worth passes $10,000
+D31 (year 1, age 22): true net worth (incl. businesses) passes $10,000
+D129 (year 2, age 23): game net worth passes $100,000
+D129 (year 2, age 23): true net worth (incl. businesses) passes $100,000
+D307 (year 4, age 26): game net worth passes $1,000,000
+D307 (year 4, age 26): true net worth (incl. businesses) passes $1,000,000
+D542 (year 7, age 29): game net worth passes $10,000,000
+D542 (year 7, age 29): true net worth (incl. businesses) passes $10,000,000
+D790 (year 10, age 32): game net worth passes $100,000,000
+D790 (year 10, age 32): true net worth (incl. businesses) passes $100,000,000
+D1060 (year 14, age 35): game net worth passes $1,000,000,000
+D1060 (year 14, age 35): true net worth (incl. businesses) passes $1,000,000,000
+
+Lifetime business profit: $0
+COUNTERS {"city-event:shoplifter":23,"jobs-taken":2,"shifts":1047,"city-event:blackout":197,"city-event:food_critic":7,"city-event:parcel":205,"city-event:lost_tourist":91,"city-event:downpour":106,"city-event:bug_bounty":77,"city-event:hackathon":76,"city-event:kitchen_fire":8,"doctor-visits":18,"city-event:noisy_neighbour":8,"city-event:blood_drive":4,"wraith-attack:help":5,"city-event:queue":2,"city-event:scared_kid":1}
+BUGS 
