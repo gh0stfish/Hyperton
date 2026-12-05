@@ -153,12 +153,21 @@ export type RegCheck = { ok: true } | { ok: false; reason: string };
 export function canApply(s: GameState): RegCheck {
   const r = registryOf(s);
   if (r.status === "registered") return { ok: false, reason: `You're already registered (licence ${r.licenseNo}).` };
-  if (r.status === "revoked") return { ok: false, reason: "Your licence was revoked. The board has no reinstatement process." };
+  // A second chance: after 120 days with no new crimes, a revoked hero can apply again.
+  const lastCrime = s.crime?.lastCrimeDay ?? 0;
+  if (r.status === "revoked") {
+    const since = s.day - (r.revokedDay ?? 0);
+    if (lastCrime > (r.revokedDay ?? 0)) return { ok: false, reason: "Your licence was revoked, and you've broken the law since. The board won't hear a reinstatement." };
+    if (since < 120) return { ok: false, reason: `Your licence was revoked. The board hears reinstatement cases after 120 clean days (${120 - since} to go).` };
+  }
   if (r.status === "testing") return { ok: false, reason: "Your test is in progress." };
   if (s.age < 18) return { ok: false, reason: "Applicants must be 18 or over." };
   if (!s.hero?.persona) return { ok: false, reason: "You register under your hero name. Make a masked identity first." };
   if (s.hero.persona.alignment !== "Hero") return { ok: false, reason: "Power Watch doesn't license villains. It hunts them." };
-  if ((s.crime?.convictions ?? 0) > 0) return { ok: false, reason: "Applicants with criminal convictions are not eligible." };
+  // Up to two convictions are "spent" after 160 days without a crime; more than that is a career criminal.
+  const convictions = s.crime?.convictions ?? 0;
+  if (convictions > 2) return { ok: false, reason: "Applicants with more than two criminal convictions are not eligible." };
+  if (convictions > 0 && s.day - lastCrime < 160) return { ok: false, reason: `Your conviction${convictions === 1 ? " is" : "s are"} too recent. Stay clean for ${160 - (s.day - lastCrime)} more days.` };
   if ((s.crime?.wanted ?? 0) >= BALANCE.crime.investigateAt) return { ok: false, reason: "There's an open police investigation with your name on it." };
   if (s.day < r.retakeDay) return { ok: false, reason: `You can retake the test in ${r.retakeDay - s.day} day${r.retakeDay - s.day === 1 ? "" : "s"}.` };
   return { ok: true };

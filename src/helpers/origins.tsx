@@ -125,7 +125,8 @@ function runStudy(s: GameState, rng: () => number): Res {
   }
   // The last session: the study closes either way.
   s.powerOrigin = { ...o, session: 0, lastSessionDay: s.day, studiesDone: o.studiesDone + 1, nextStudyDay: s.day + B.studyCooldownDays };
-  if (rng() < B.studyAwakenChance) {
+  // Pity timer: each study you sit through leaves your Aether baseline a little higher.
+  if (rng() < B.studyAwakenChance + B.studyAwakenStep * o.studiesDone) {
     awaken(s, "study");
     s.headline = "Breaking: Power cut at the Research Lab during a clinical study. All volunteers safe.";
     return { message: `Final session. The chamber lights go white, then out. When the emergency lights come on, every screen in the room is showing your heartbeat, and the needle on the Aether meter has snapped clean off. Something has woken up inside you.${side} (+$${B.studyPay})`, hours: 3, energy: 20 };
@@ -156,6 +157,13 @@ export function tickOrigins(s: GameState, logs: string[], rng: () => number = Ma
     return;
   }
   if (s.powers || s.age < 18 || o.offer || o.procedureDone || s.dead) return;
+  // A regular at the lab can be in the wrong place at the right time.
+  if ((s.labVisits ?? 0) >= 3 && !s.law?.custody && rng() < B.accidentChance) {
+    awaken(s, "accident");
+    s.headline = "Containment alarm at the Research Lab: one visitor treated for 'unusual readings'.";
+    logs.push("A containment valve fails in the lab corridor as you walk past. Blue light, a sound like tearing silk, and then you're on the floor with every hair on your arms standing up. The paramedics say you're fine. You are not fine. You're something else. Choose how your power shows itself.");
+    return;
+  }
   if (s.day - o.lastOfferDay < B.govOfferCooldownDays) return;
   if (s.law?.custody) return;
   const why = desperation(s);

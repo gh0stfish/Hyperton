@@ -13,6 +13,7 @@
 
 import type { GameState, SkillKey } from "./gameEngine";
 import { BALANCE } from "./balance";
+import { isOpenAt } from "./world";
 import { perksOf, usePower } from "./heroSystem";
 import { gearPerks, stealPrototype } from "./gear";
 import { revokeLicense, isRegistered } from "./registration";
@@ -35,6 +36,8 @@ export interface CrimeDef {
   places: string[];
   /** "night" = 8 PM–5 AM, "day" = 8 AM–6 PM. */
   when?: "night" | "day";
+  /** Done while the place is shut (a break-in): opening hours don't apply. */
+  breakIn?: boolean;
   hours: number;
   energy: number;
   skills: SkillKey[];
@@ -58,7 +61,7 @@ export const CRIMES: CrimeDef[] = [
   { id: "shoplift", name: "Shoplift", category: "financial", places: ["shop", "pawnshop"], hours: 1, energy: 4, skills: ["discipline"], minRep: 0, pay: [15, 60], rep: 1, wanted: 4, risk: 0.3, severity: 1, charge: "shoplifting", desc: "Small things, big pockets.", win: "You walk out heavier than you walked in.", lose: "The owner is watching the mirror. You put it back and leave fast." },
   { id: "scam", name: "Run a phone scam", category: "financial", places: ["home"], hours: 2, energy: 5, skills: ["charisma", "technology"], minRep: 0, pay: [60, 220], rep: 2, wanted: 5, risk: 0.18, severity: 2, charge: "fraud", desc: "\"This is your bank's security team...\"", win: "Two marks read you their card numbers. You feel sick and richer.", lose: "Every call hangs up on you. One of them was a retired detective." },
   { id: "fraud", name: "Loan application fraud", category: "financial", places: ["bank"], when: "day", hours: 2, energy: 6, skills: ["intelligence", "business"], minRep: 10, pay: [250, 700], rep: 4, wanted: 12, risk: 0.3, severity: 3, charge: "bank fraud", desc: "A stranger's identity, your signature.", win: "The loan clears into an account that isn't quite yours.", lose: "The clerk excuses herself to 'check something'. You don't wait." },
-  { id: "extortion", name: "Collect protection money", category: "financial", places: ["restaurant", "salon", "pawnshop"], when: "night", hours: 1, energy: 8, skills: ["charisma", "fighting"], minRep: 10, pay: [100, 300], rep: 5, wanted: 10, risk: 0.3, severity: 3, charge: "extortion", desc: "Nice place. Shame if something happened.", win: "The envelope is thicker than last week's.", lose: "He calls your bluff, and his cousin calls the police." },
+  { id: "extortion", name: "Collect protection money", category: "financial", places: ["restaurant", "salon", "pawnshop"], hours: 1, energy: 8, skills: ["charisma", "fighting"], minRep: 10, pay: [100, 300], rep: 5, wanted: 10, risk: 0.3, severity: 3, charge: "extortion", desc: "Nice place. Shame if something happened.", win: "The envelope is thicker than last week's.", lose: "He calls your bluff, and his cousin calls the police." },
   { id: "robbery", name: "Rob the bank", category: "financial", places: ["bank"], when: "day", hours: 2, energy: 20, skills: ["fighting", "intelligence"], minRep: 30, needs: "org", pay: [1500, 4000], rep: 12, wanted: 35, risk: 0.55, severity: 5, charge: "armed robbery", desc: "Your crew, four minutes, one vault.", win: "Four minutes, one vault, no shots fired. The getaway car is waiting.", lose: "The silent alarm wasn't silent enough. You get out with nothing." },
   { id: "mugging", name: "Mug someone", category: "violent", places: ["park", "downtown"], when: "night", hours: 1, energy: 8, skills: ["fighting"], minRep: 0, pay: [30, 120], rep: 3, wanted: 10, risk: 0.3, severity: 3, charge: "robbery with violence", desc: "A dark path, a nice watch.", win: "They hand it over without a fight. You don't look back.", lose: "They fight back. Hard. You run with a split lip and nothing else." },
   { id: "collect", name: "Rough up a debtor", category: "violent", places: ["downtown"], when: "night", hours: 1, energy: 10, skills: ["fighting", "fitness"], minRep: 5, pay: [80, 200], rep: 4, wanted: 9, risk: 0.25, severity: 3, charge: "assault", desc: "A loan shark needs a message delivered.", win: "Message delivered. The loan shark pays on time, which is more than the debtor did.", lose: "The debtor has friends. You leave limping." },
@@ -67,8 +70,8 @@ export const CRIMES: CrimeDef[] = [
   { id: "hack", name: "Drain a dormant account", category: "cyber", places: ["home", "techhub"], hours: 2, energy: 6, skills: ["coding", "technology"], minRep: 0, pay: [150, 600], rep: 3, wanted: 8, risk: 0.2, severity: 3, charge: "computer fraud", desc: "Old accounts, weak passwords.", win: "The transfer goes through, bounced through four countries.", lose: "A fraud flag trips halfway through. You pull the plug and wipe everything." },
   { id: "idtheft", name: "Steal identities", category: "cyber", places: ["techhub"], hours: 2, energy: 5, skills: ["technology", "charisma"], minRep: 0, pay: [100, 400], rep: 2, wanted: 6, risk: 0.2, severity: 2, charge: "identity theft", desc: "A fake Wi-Fi hotspot and a lot of trusting laptops.", win: "Forty logins harvested and sold before lunch.", lose: "A coder notices the fake hotspot and starts asking around." },
   { id: "datatheft", name: "Steal R&D data", category: "cyber", places: ["rnd"], when: "day", hours: 3, energy: 10, skills: ["coding", "intelligence"], minRep: 10, pay: [400, 1200], rep: 6, wanted: 15, risk: 0.35, severity: 4, charge: "industrial espionage", desc: "Dwayne Enterprises' research is worth a fortune to the right buyer.", win: "Gigabytes of prototype schematics, sold to a buyer who doesn't give a name.", lose: "Corporate security notices a USB stick that shouldn't be there." },
-  { id: "prototype", name: "Steal a prototype", category: "super", places: ["rnd"], when: "night", hours: 3, energy: 18, skills: ["intelligence", "discipline"], minRep: 10, needs: "edge", pay: [0, 0], rep: 8, wanted: 22, risk: 0.45, severity: 4, charge: "theft of classified technology", desc: "Walk out with technology nobody is supposed to have.", win: "You walk out of Dwayne Enterprises with a prototype under your arm.", lose: "Laser grid. Alarms. You leave empty-handed and very fast." },
-  { id: "sabotage", name: "Sabotage a substation", category: "super", places: ["downtown", "techhub"], when: "night", hours: 2, energy: 15, skills: ["technology", "intelligence"], minRep: 10, needs: "edge", pay: [300, 800], rep: 7, wanted: 18, risk: 0.35, severity: 4, charge: "sabotage", desc: "A crew needs the lights out for an hour. They'll pay.", win: "The block goes dark on schedule. Somewhere, a vault door opens.", lose: "The substation fights back. Sparks, sirens, and your face on a camera." },
+  { id: "prototype", name: "Steal a prototype", category: "super", places: ["rnd"], when: "night", breakIn: true, hours: 3, energy: 18, skills: ["intelligence", "discipline"], minRep: 10, needs: "edge", pay: [0, 0], rep: 8, wanted: 22, risk: 0.45, severity: 4, charge: "theft of classified technology", desc: "Walk out with technology nobody is supposed to have.", win: "You walk out of Dwayne Enterprises with a prototype under your arm.", lose: "Laser grid. Alarms. You leave empty-handed and very fast." },
+  { id: "sabotage", name: "Sabotage a substation", category: "super", places: ["downtown", "techhub"], when: "night", breakIn: true, hours: 2, energy: 15, skills: ["technology", "intelligence"], minRep: 10, needs: "edge", pay: [300, 800], rep: 7, wanted: 18, risk: 0.35, severity: 4, charge: "sabotage", desc: "A crew needs the lights out for an hour. They'll pay.", win: "The block goes dark on schedule. Somewhere, a vault door opens.", lose: "The substation fights back. Sparks, sirens, and your face on a camera." },
   { id: "intimidate", name: "Make an example", category: "super", places: ["restaurant", "pawnshop", "downtown"], hours: 1, energy: 12, skills: ["charisma"], minRep: 5, needs: "power", pay: [150, 400], rep: 8, wanted: 12, risk: 0.35, severity: 3, charge: "threatening behaviour", desc: "Show a business what your power can do. They'll pay to never see it again.", win: "One demonstration. They pay, and they tell everyone.", lose: "The demonstration goes wrong. Your power makes the evening news." },
 ];
 export const crimeDef = (id: string) => CRIMES.find((c) => c.id === id);
@@ -157,6 +160,9 @@ export function crimeBlock(s: GameState, d: CrimeDef): string | null {
   if (d.needs === "edge" && !edgeOk(s)) return "Needs a power or the right gear.";
   if (d.needs === "org" && !(c.org && c.org.members.length >= 2)) return "Needs a crew: an organisation with two or more members.";
   if (!inWindow(d, s.hour)) return d.when === "night" ? "Only after dark (8 PM–5 AM)." : "Only in business hours (8 AM–6 PM).";
+  // Anything but a break-in needs the place open, for the whole job.
+  const where = d.places.includes(s.location) ? s.location : null;
+  if (where && !d.breakIn && !(isOpenAt(where, s.hour) && isOpenAt(where, s.hour + d.hours - 0.01))) return "The place is closed (or closes before you'd finish).";
   if (s.energy < d.energy + 2) return `Needs ${d.energy} energy.`;
   return null;
 }
@@ -286,7 +292,7 @@ export function runCrime(s: GameState, parts: string[], deps: { gainSkill: (k: S
     let licence = "";
     if (isRegistered(s) && identified) licence = revokeLicense(s, d.category === "super" ? "caught using powers for crime" : `identified committing ${d.charge}`);
     const tier = repTier(clamp(c.rep + repGain));
-    const promoted = tier.index > repTier(c.rep).index ? ` Word gets around: you're a ${tier.label} now.` : "";
+    const promoted = tier.index > repTier(c.rep).index ? ` Word gets around: you're ${/^[aeiou]/i.test(tier.label) ? "an" : "a"} ${tier.label} now.` : "";
     // Caught red-handed on a botched job: straight to the cells. Identified on a clean one: the police build a case.
     const redHanded = identified && !ok && rng() < 0.5;
     const body = `${ok ? d.win : d.lose}${pay ? ` +$${pay}.` : ""}${extra.filter(Boolean).length ? " " + extra.filter(Boolean).join(" ") : ""}${identified ? " Someone got a good look at you." : ""}${promoted}${licence}`;

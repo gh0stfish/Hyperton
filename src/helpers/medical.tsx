@@ -6,6 +6,9 @@ import type { GameState } from "./gameEngine";
  * one authoritative game clock. Nothing here is real medical advice: these are game mechanics.
  */
 
+
+/** "a rattling cough" -> "rattling cough", so "Your ..." reads naturally. */
+const noArticle = (text: string) => text.replace(/^(a|an|the)\s+/i, "");
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 const nowOf = (s: GameState) => (s.day - 1) * 24 + s.hour;
 
@@ -417,7 +420,7 @@ export function removeCondition(s: GameState, id: string, how: string, logs: str
   s.medicalHistory = [...s.medicalHistory, { id, name: def.name, severity: cond.severity, since: cond.since, endedAt: nowOf(s), how }].slice(-20);
   if (!quiet) {
     logs.push(`You've recovered from ${cond.diagnosed ? def.name.toLowerCase() : def.symptomName} (${how}).`);
-    pushNotice(s, { kind: "cure", tone: "good", title: "You've recovered", body: `Your ${cond.diagnosed ? def.name.toLowerCase() : def.symptomName} has cleared up (${how}). Take care of yourself so it doesn't come back.` });
+    pushNotice(s, { kind: "cure", tone: "good", title: "You've recovered", body: `Your ${noArticle(cond.diagnosed ? def.name.toLowerCase() : def.symptomName)} has cleared up (${how}). Take care of yourself so it doesn't come back.` });
   }
 }
 
@@ -528,8 +531,8 @@ export function tickMedical(s: GameState, logs: string[]): void {
           const sev = severityName(cond.severity);
           const label = cond.diagnosed ? def.name.toLowerCase() : def.symptomName;
           const symptom = def.symptoms[cond.severity] || "";
-          logs.push(`Your ${label} is getting worse (${sev}). ${symptom}`.trim());
-          pushNotice(s, { kind: "worsen", tone: cond.severity >= 2 ? "danger" : "warning", title: `Your ${label} is getting worse`, body: `${symptom}\nIt is now ${sev}. ${def.nextStep}` });
+          logs.push(`Your ${noArticle(label)} is getting worse (${sev}). ${symptom}`.trim());
+          pushNotice(s, { kind: "worsen", tone: cond.severity >= 2 ? "danger" : "warning", title: `Your ${noArticle(label)} is getting worse`, body: `${symptom}\nIt is now ${sev}. ${def.nextStep}` });
         } else if (def.complication) {
           addCondition(s, def.complication, undefined, logs);
         }
@@ -689,7 +692,7 @@ export function tryRemedy(s: GameState, condId: string, logs: string[], roll: nu
 
   if (outcome === "cure") {
     removeCondition(s, condId, "home remedy", logs, true);
-    message = `After following the advice and resting, you feel much better. Your ${label} has disappeared.`;
+    message = `After following the advice and resting, you feel much better. Your ${noArticle(label)} has disappeared.`;
     tone = "good";
     title = "It worked!";
   } else if (outcome === "partial") {

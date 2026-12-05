@@ -17,9 +17,13 @@ export const BALANCE = {
     /** PLACEHOLDER. Chance a session leaves you feeling unwell instead. */
     studySideEffectChance: 0.15,
     /** PLACEHOLDER. Days before the lab recruits for a new study after one ends. */
-    studyCooldownDays: 21,
+    studyCooldownDays: 15,
     /** PLACEHOLDER. Studies a single character can join in a lifetime. */
-    studiesPerLife: 3,
+    studiesPerLife: 6,
+    /** Each finished study raises the next one's awakening chance by this much: a pity timer for the dedicated. */
+    studyAwakenStep: 0.08,
+    /** Daily chance of an Aether accident for an unpowered regular at the lab (3+ visits), once per life. */
+    accidentChance: 0.002,
     /** PLACEHOLDER. Old long shots, now kept here: a public tour, a lab staff anomaly survey, a market "serum". */
     tourAwakenChance: 0.005,
     investigateAwakenChance: 0.025,

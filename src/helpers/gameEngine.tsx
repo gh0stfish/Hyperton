@@ -60,7 +60,7 @@ import { runRegistration, sanitizeRegistry } from "./registration";
 import type { RegistryState } from "./registration";
 import { runCrime, sanitizeCrime, tickCrime } from "./crime";
 import type { CrimeState } from "./crime";
-import { arrest, inCustody, runLaw, sanitizeLaw, tickLaw } from "./law";
+import { arrest, inCustody, lawOf, runLaw, sanitizeLaw, tickLaw } from "./law";
 import type { LawState } from "./law";
 import { isOpenAt, placeAccess, placeDisplayName, travelLock } from "./world";
 import { runPlace } from "./placeActions";
@@ -784,6 +784,12 @@ function dayRollover(s: GameState, logs: string[]) {
   // Owned homes still have utilities/essentials, but only an unpaid mortgage counts as arrears.
   const bill = housingBill(s);
   const householdBill = Math.round(bill.base * (s.city?.policy === "rent" ? 0.85 : 1) * Math.min(householdShare(s), romanceHouseholdShare(s))) + bill.mortgage;
+  // Direct debit: if your wallet can't cover the bill, the bank takes the rest from savings before anything goes into arrears.
+  if (s.money < householdBill && s.savings > 0) {
+    const cover = Math.min(s.savings, householdBill - Math.max(0, s.money));
+    s.savings -= cover;
+    s.money += cover;
+  }
   const paid = Math.min(Math.max(0, s.money), householdBill);
   const mortgagePaid = Math.min(paid, bill.mortgage);
   s.money -= paid;
@@ -994,6 +1000,7 @@ function faintCheck(s: GameState, logs: string[]): boolean {
   }
   logs.push(kidnapped ? "You black out from exhaustion. Someone drags you away before you can wake." : `Your energy hits zero at ${placeName(s.location)} and you pass out from exhaustion.`);
   advanceTime(s, duration, logs);
+  if (s.dead) return true;
   if (kidnapped) {
     const extraLoss = s.money > 0 ? (Math.random() < MEDICAL_CONFIG.kidnap.takeAllRoll ? s.money : Math.ceil(s.money * (MEDICAL_CONFIG.kidnap.minTake + Math.random() * (1 - MEDICAL_CONFIG.kidnap.minTake)))) : 0;
     s.money = Math.max(0, s.money - extraLoss);
@@ -1223,7 +1230,8 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
-  if (inCustody(s) && !["law", "sleep", "wait", "clock", "call", "talk", "item", "story", "path", "workevent", "mobilebank"].includes(type) && !powerMenu) {
+  const treatedInCustody = s.hospitalUntil > 0 || s.location === "hospital";
+  if (inCustody(s) && !["law", "sleep", "wait", "clock", "call", "talk", "item", "story", "path", "workevent", "mobilebank"].includes(type) && !(treatedInCustody && type === "hospital") && !powerMenu) {
     return { state: s, newsIndex, logs: [travelLock(s) ?? "Not from in here."] };
   }
   // Decisions made on the phone or in a menu never depend on the building you happen to be standing in.
@@ -2021,7 +2029,12 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         if (s.hospitalUntil > 0 && left > 0) fail(`The doctors say you need about ${left} more hours.`);
         else {
           s.hospitalUntil = 0;
-          message = "You are discharged. Take it easy out there.";
+          const held = lawOf(s).custody;
+          if (held && held.stage !== "fugitive") {
+            // Under guard the whole time: back to the cell, not out the front door.
+            s.location = held.stage === "prison" ? "prison" : "police";
+            message = `You are discharged into the custody of the officer who sat by your bed. Back to ${held.stage === "prison" ? "Blackwater Correctional" : "the Police Station"}.`;
+          } else message = "You are discharged. Take it easy out there.";
         }
       } else if (a === "checkup") {
         if (s.money < 120) fail("A full checkup costs $120.");
@@ -2272,11 +2285,19 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);
+  if (s.dead) {
+    const end = logs.findIndex((l) => l.includes("This life has ended"));
+    return { state: s, newsIndex, logs: end >= 0 ? logs.slice(0, end + 1) : logs, event: undefined, quiet: false };
+  }
   if (message) logs.unshift(message);
   try { noticeClues(s, actionId, failed, logs); } catch { /* Clues are flavour. */ }
   try { noteContactFromAction(s, actionId, failed, scoreBefore); } catch { /* Contact tracking is best-effort. */ }
   if (!failed) try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (faintCheck(s, logs)) event = undefined;
+  if (s.dead) {
+    const end = logs.findIndex((l) => l.includes("This life has ended"));
+    return { state: s, newsIndex, logs: end >= 0 ? logs.slice(0, end + 1) : logs, event: undefined, quiet: false };
+  }
   collapseCheck(s, logs);
   syncHero(s);
   return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story" || type === "path") && !event };
