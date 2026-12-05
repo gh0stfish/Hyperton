@@ -9,6 +9,7 @@ import type { PatrolState } from "./missions";
 import { sanitizeStory } from "./heroStory";
 import { weatherTravelDelay } from "./cityLife";
 import { outfitDisguise } from "./housing";
+import { intimateContacts } from "./romance";
 import { BALANCE } from "./balance";
 import { combatGear, gearPerks } from "./gear";
 import type { HeroStory } from "./heroStory";
@@ -459,14 +460,14 @@ export function gainPowerXp(s: GameState, amount: number): string {
   return ` ${name} +${amount} XP.${gained ? ` ${name} reached level ${level}! +${gained} skill point${gained === 1 ? "" : "s"}.` : ""}`;
 }
 
-/** Add strain and, for public uses, a chance of being seen. */
-export function usePower(s: GameState, baseStrain: number, publicUse: boolean): void {
+/** Add strain and, for public uses, a chance of being seen. A mask hides your face, not your power: masked uses are seen less often, but still seen. */
+export function usePower(s: GameState, baseStrain: number, publicUse: boolean, masked = false): void {
   const h = s.hero;
   if (!h) return;
   let sightings = h.sightings;
   if (publicUse) {
     const p = perksOf(s);
-    const chance = (h.power === "flight" ? 0.45 : 0.3) * (1 - p.stealth);
+    const chance = (h.power === "flight" ? 0.45 : 0.3) * (1 - p.stealth) * (masked ? 0.45 : 1);
     if (Math.random() < chance) sightings++;
   }
   s.hero = { ...h, strain: clamp(h.strain + strainCost(s, baseStrain)), sightings };
@@ -711,7 +712,12 @@ export function tickIdentity(s: GameState, logs: string[]): void {
   if (!h || (!(s.powers && h.power) && !h.persona)) return;
   const fresh = freshSightings(h);
   const p = perksOf(s);
-  let exposure = h.exposed ? 100 : clamp(h.exposure + fresh * (h.persona ? 4 : 7) * (1 - p.stealth) + (h.persona ? h.fame / 60 : 0) - 1.5);
+  // Exposure follows what you do, not just how famous you are: sightings, and detectives working your real-name crimes.
+  const heat = h.persona ? Math.max(0, (s.crime?.wanted ?? 0) - 30) / 40 : 0;
+  let exposure = h.exposed ? 100 : clamp(h.exposure + fresh * (h.persona ? 4 : 7) * (1 - p.stealth) + (h.persona ? h.fame / 150 : 0) + heat - 1.5);
+  // Partners are the people most likely to notice: the bruises, the missed dinners, the 3 a.m. return.
+  const close = new Map(intimateContacts(s).map((x) => [x.key, x.weight]));
+  const nightOut = (h.patrol?.today.day ?? -1) >= s.day - 1 && (h.patrol?.today.count ?? 0) > 0;
   const suspicion = { ...h.suspicion };
   let confront = h.confront;
   const asked = [...h.asked];
@@ -724,7 +730,9 @@ export function tickIdentity(s: GameState, logs: string[]): void {
     const prof = talkProfile(s, c.key).personality;
     const perceptive = (prof.empathy + (100 - prof.trust)) / 200;
     const near = c.distant ? 0.35 : 1;
-    const gain = fresh * (2 + 7 * perceptive) * (rel / 100) * near * (1 - p.stealth) * outfitDisguise(s);
+    const weight = close.get(c.key) ?? 1;
+    const absence = weight > 1 && nightOut ? 2 + 3 * perceptive : 0;
+    const gain = (fresh * (2 + 7 * perceptive) * (rel / 100) * near * (1 - p.stealth) * outfitDisguise(s) + absence) * weight;
     const before = suspicion[c.key] ?? 0;
     const next = clamp(gain > 0 ? before + gain + Math.random() * 3 : before - 1);
     if (next > 0) suspicion[c.key] = Math.round(next); else delete suspicion[c.key];

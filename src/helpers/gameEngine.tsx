@@ -20,6 +20,7 @@ import { runCity, sanitizeCity, tickCityLife } from "./cityLife";
 import { noticeClues, runNpcLife, sanitizeNpcLife, tickMystery, tickNpcLives } from "./npcLife";
 import type { NpcLifeState } from "./npcLife";
 import { householdShare, noteContactFromAction, runBonds, sanitizeBonds, tickBonds } from "./bonds";
+import { backgroundCheck, runTurn, sanitizeFallout, tickConsequences, type FalloutState } from "./consequences";
 import { romanceHouseholdShare, runRomance, sanitizeRomance, tickRomance } from "./romance";
 import type { RomanceState } from "./romance";
 import type { BondsState } from "./bonds";
@@ -288,6 +289,8 @@ export interface GameState {
   law?: LawState;
   /** Love life and family: partners, marriage, pregnancies and children (helpers/romance). */
   romance?: RomanceState;
+  /** Unmasking fallout, threats, your crew on the scanner, heel turns (helpers/consequences). */
+  fallout?: FalloutState;
 }
 
 export interface GameSnapshot {
@@ -642,6 +645,7 @@ export function hydrate(raw: any): GameState {
     crime: sanitizeCrime(source.crime),
     law: sanitizeLaw(source.law),
     romance: sanitizeRomance(source.romance),
+    fallout: sanitizeFallout(source.fallout),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -847,6 +851,7 @@ function dayRollover(s: GameState, logs: string[]) {
   try { tickCrime(s, logs); } catch { /* Crime upkeep is optional. */ }
   try { tickLaw(s, logs); } catch { /* The law must never break the day rollover. */ }
   try { tickRomance(s, logs); } catch { /* Love life upkeep must never break the day rollover. */ }
+  try { tickConsequences(s, logs); } catch { /* Consequences must never break the day rollover. */ }
   try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (s.businesses?.length) {
     const trading = tickBusinesses(s.businesses, s.day - 1, s.skills.business?.level || 0);
@@ -1405,8 +1410,12 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
               }
             } else {
               const employer=getCompany(interview.companyId)!;
+              const check=backgroundCheck(s,employer.type);
+              if(check) { s.jobInterview=null; message=`You scored ${score}/3 at ${employer.name}. ${check}`; }
+              else {
               const feedback=score===3?"The hiring manager was impressed by every answer.":employer.type==="government institution"?"The public-service panel considers your answers sufficient, though probation standards will be strict.":employer.type==="corporation"?"The recruitment team approves you for the next stage, subject to normal onboarding.":employer.type==="startup"?"The founder likes your practical answers and is ready to take a chance on you.":"The manager thinks you have enough of the basics to learn on the job.";
               message=`You scored ${score}/3 at ${employer.name}. ${feedback} Review the offer.`;
+              }
             }
           }
           hours=0; if(questionIndex<3) message="Jobber marks your answer. Next question!";
@@ -2072,7 +2081,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       break;
     }
     case "identity": {
-      const res = runIdentity(s, actionId.split(":"));
+      const res = a === "turn" ? runTurn(s) : runIdentity(s, actionId.split(":"));
       if (res.failed) fail(res.message);
       else {
         s.energy = clamp(s.energy - res.energy);
