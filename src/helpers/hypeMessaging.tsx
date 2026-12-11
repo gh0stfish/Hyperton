@@ -12,6 +12,7 @@ import type { GameState } from "./gameEngine";
 import { npcFromId } from "./pulseDating";
 import { noteContact } from "./relationshipDecay";
 import { LOCAL_NPCS } from "./npcRoster";
+import { playerNewsAction, wordGetsAround } from "./pulseReactions";
 import { ACTIVITIES, TONES } from "./pulseData";
 import type { Tone } from "./pulseData";
 import { generateProfile, hasTrait, makeRng, respond, toneScores, weightedPick } from "./pulseEngine";
@@ -169,7 +170,7 @@ export function profileOf(c: HypeContact): PulseProfile {
   return p;
 }
 
-function relationshipOf(s: GameState, c: HypeContact): number {
+export function relationshipOf(s: GameState, c: HypeContact): number {
   const stored = s.relationshipScores[c.key];
   if (typeof stored === "number") return clamp(stored);
   if (c.group === "work") return 50;
@@ -183,7 +184,7 @@ function relationshipOf(s: GameState, c: HypeContact): number {
 type Availability = "free" | "working" | "busy" | "sleeping";
 const wakeHour = (p: PulseProfile) => (hasTrait(p, "night_owl") ? 10 : 7);
 
-function availabilityAt(abs: number, c: HypeContact, p: PulseProfile): Availability {
+export function availabilityAt(abs: number, c: HypeContact, p: PulseProfile): Availability {
   const h = hourOfAbs(abs);
   const owl = hasTrait(p, "night_owl");
   if (owl ? h >= 3 && h < 10 : h >= 23 || h < 7) return "sleeping";
@@ -193,7 +194,7 @@ function availabilityAt(abs: number, c: HypeContact, p: PulseProfile): Availabil
 }
 
 /** The next time (absolute game hour) this person is awake, a little after they wake up. */
-function nextWake(abs: number, p: PulseProfile, rng: () => number): number {
+export function nextWake(abs: number, p: PulseProfile, rng: () => number): number {
   const wake = wakeHour(p);
   let t = Math.floor(abs / 24) * 24 + wake;
   if (t <= abs) t += 24;
@@ -313,7 +314,7 @@ function pushMessage(h: HypeState, key: string, m: Omit<HypeMessage, "id">) {
   if (t.messages.length > MAX_MESSAGES) t.messages.splice(0, t.messages.length - MAX_MESSAGES);
   t.lastAt = Math.max(t.lastAt, m.at);
 }
-function emotionOf(h: HypeState, key: string, profile: PulseProfile, now: number): EmotionState {
+export function emotionOf(h: HypeState, key: string, profile: PulseProfile, now: number): EmotionState {
   return (h.emotions[key] ??= createEmotionState(profile, now));
 }
 function adjustRelationship(s: GameState, h: HypeState, key: string, delta: number, day: number) {
@@ -583,6 +584,9 @@ function scheduleNewsTexts(s: GameState, h: HypeState, contacts: HypeContact[], 
   const newest = [...fresh].sort((a, b) => b.day * 24 + b.hour - (a.day * 24 + a.hour)).slice(0, 3);
   for (const article of newest) {
     const articleAt = Math.min(now, (article.day - 1) * 24 + article.hour);
+    // A story about the player: everyone reacts in their own way (P.U.L.S.E), instead of forwarding the headline.
+    const act = playerNewsAction(s, article);
+    if (act) { wordGetsAround(s, act, { at: articleAt }); continue; }
     let recipients = 0;
     const heavy = article.category === "Superheroes" || article.category === "Crime" || article.category === "Top Stories";
     for (const c of contacts) {
