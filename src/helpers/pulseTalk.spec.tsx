@@ -3,7 +3,8 @@ import { generateLore } from "./generateLore";
 import { hydrate, newGameState, performAction } from "./gameEngine";
 import type { GameState } from "./gameEngine";
 import { generateProfile } from "./pulseEngine";
-import { resolveTarget, sanitizeTalk, talkProfile, tickCalls, topicsFor, workStance } from "./pulseTalk";
+import { followupsFor, resolveTarget, sanitizeTalk, talkProfile, tickCalls, topicsFor, workStance } from "./pulseTalk";
+import { pickQuestion, threadLimit } from "./pulseFollowups";
 
 const start = (): GameState => {
   const s = newGameState("Talk Tester", generateLore("Talk Tester"), { age: 26 }).state;
@@ -114,5 +115,40 @@ describe("pulseTalk", () => {
     const s = start();
     const key = resolveTarget(s, "family", s.lore.parents[0])!.key;
     expect(talkProfile(s, key)).toBe(talkProfile(s, key));
+  });
+
+  it("conversations keep going: follow-ups until they wrap up, and questions back", () => {
+    let s = start();
+    const parent = s.lore.parents[0];
+    const target = resolveTarget(s, "family", parent)!;
+    s = performAction(s, 0, `talk:catchup:family:${parent}`).state;
+    let fu = followupsFor(s, target);
+    expect(fu).toBeTruthy();
+    let turns = 0;
+    const before = s.talk!.active!.lines.length;
+    while (fu && turns < 12) {
+      const id = fu.question ? `fu.answer.${fu.question.answers[0].id}` : fu.moves[0].id;
+      const res = performAction(s, 0, `talk:${id}:family:${parent}`);
+      expect(res.state.talk!.active).toBeTruthy();
+      s = res.state;
+      fu = followupsFor(s, target);
+      turns++;
+    }
+    expect(turns).toBeGreaterThan(0);
+    expect(turns).toBeLessThan(12);
+    expect(s.talk!.active!.lines.length).toBeGreaterThan(Math.min(before, 10));
+    expect(threadLimit(talkProfile(s, target.key), 50)).toBeGreaterThan(0);
+  });
+
+  it("people ask about what's going on in your life and your stories", () => {
+    const s = start();
+    s.karma = { v: 1, karma: -30, deeds: [{ id: "d1", day: s.day, tag: "robbery", label: "Robbed a bank", good: false, weight: 5, place: "bank", masked: false }], pending: [], goodwill: 0, history: [], raids: 0, familyDay: -999, seq: 1 };
+    let rumour = false;
+    for (let i = 0; i < 40 && !rumour; i++) {
+      let n = i;
+      const q = pickQuestion(s, "family", "x", () => ((n = (n * 9301 + 49297) % 233280) / 233280));
+      if (q?.id === "rumour_crime") rumour = true;
+    }
+    expect(rumour).toBeTrue();
   });
 });

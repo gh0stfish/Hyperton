@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Lock, PhoneCall } from "lucide-react";
 import { Glyph, IconText } from "./Glyph";
-import { resolveTarget, topicsFor } from "../helpers/pulseTalk";
+import { followupsFor, resolveTarget, topicsFor } from "../helpers/pulseTalk";
 import type { TalkLine, TalkTarget } from "../helpers/pulseTalk";
 import type { ContactRef } from "../helpers/relationships";
 import type { GameState } from "../helpers/gameEngine";
@@ -42,7 +42,30 @@ interface TopicPickerProps {
 /** Conversation topics as comic "thought" chips. Locked ones say why. */
 export function TopicPicker({ state, target, onPick, disabled }: TopicPickerProps) {
   const topics = topicsFor(state, target);
+  const fu = followupsFor(state, target);
   return (
+    <>
+    {fu?.question && (
+      <div className={styles.followups} role="group" aria-label="Answer them">
+        <span className={styles.fuLabel}>They asked you something</span>
+        {fu.question.answers.map((a) => (
+          <button key={a.id} type="button" className={`${styles.fu} ${styles.answer}`} disabled={disabled} onClick={() => onPick(`fu.answer.${a.id}`)}>
+            <IconText text={a.label} />
+          </button>
+        ))}
+      </div>
+    )}
+    {fu && fu.moves.length > 0 && (
+      <div className={styles.followups} role="group" aria-label="Keep the conversation going">
+        <span className={styles.fuLabel}>Keep it going</span>
+        {fu.moves.map((m) => (
+          <button key={m.id} type="button" className={styles.fu} disabled={disabled} onClick={() => onPick(m.id)}>
+            <Glyph e={m.icon} /> {m.label}
+          </button>
+        ))}
+      </div>
+    )}
+    {fu && <span className={styles.fuLabel}>Or change the subject</span>}
     <div className={styles.topics} role="group" aria-label="Conversation topics">
       {topics.map((t) => (
         <button key={t.id} type="button" className={`${styles.topic} ${t.hint ? styles.topicWarn : ""}`} disabled={disabled || !!t.why} onClick={() => onPick(t.id)} title={t.why || t.hint || t.label}>
@@ -54,6 +77,7 @@ export function TopicPicker({ state, target, onPick, disabled }: TopicPickerProp
         </button>
       ))}
     </div>
+    </>
   );
 }
 

@@ -246,7 +246,7 @@ export function tickHeroStory(s: GameState, logs: string[]): void {
   if (h.persona.alignment === "Villain") { queueVillainBeats(s); return; }
   if (!isHero(s)) return;
   const best = storyOf(s).bestRank;
-  if ((best !== null || h.fame >= 35) && h.level >= 2) queue(s, "wraith");
+  if ((best !== null || h.fame >= 35) && (h.level >= 2 || (h.patrol?.done ?? 0) >= 5)) queue(s, "wraith");
   if (best !== null && best <= 5 && storyOf(s).seen.includes("wraith")) queue(s, "sentinel");
 }
 

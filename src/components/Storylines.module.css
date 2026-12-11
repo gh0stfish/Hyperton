@@ -1,0 +1,104 @@
+/* Storylines: extras on the comic story card, and the Stories menu page. */
+
+.choice { position: relative; }
+.choice:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.badge {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 6px;
+  color: #17203c;
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  font-weight: 700;
+  background: #ffe04a;
+  border: 1.5px solid var(--hx-ink);
+}
+
+.later {
+  margin-top: 10px;
+  padding: 6px 0;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.panel { display: grid; gap: 12px; }
+
+.karma {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  background: var(--surface);
+  border: 2px solid var(--hx-ink);
+  box-shadow: 3px 3px 0 var(--hx-ink);
+}
+
+.karmaHead { display: flex; justify-content: space-between; gap: 8px; }
+
+.scale {
+  position: relative;
+  height: 12px;
+  background: linear-gradient(90deg, #b51d2f, #8a7a5a 50%, #2fa64e);
+  border: 2px solid var(--hx-ink);
+}
+
+.marker {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 6px;
+  margin-left: -3px;
+  background: #fff;
+  border: 2px solid var(--hx-ink);
+}
+
+.good { color: #4fd17a; }
+.ok { color: inherit; }
+.warn { color: #ffb347; }
+.bad { color: #ff6b7a; }
+
+.trouble {
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  font-size: 13px;
+  background: rgba(181, 29, 47, 0.18);
+  border: 1px dashed #ff6b7a;
+}
+
+.h3 { margin: 4px 0 0; }
+.hint { margin: 0; font-size: 13px; opacity: 0.8; }
+
+.arcs { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+.arc {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  font-size: 13px;
+  background: var(--surface);
+  border: 2px solid var(--hx-ink);
+}
+
+.arc header { display: flex; justify-content: space-between; gap: 6px; }
+.arc p { margin: 0; }
+.active { box-shadow: 3px 3px 0 #ffe04a; }
+.done { opacity: 0.85; }
+.locked { opacity: 0.6; border-style: dashed; }
+
+.kind {
+  font-family: var(--font-family-monospace);
+  font-size: 10px;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.next { padding-top: 4px; border-top: 1px dashed currentColor; }
+
+.list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }

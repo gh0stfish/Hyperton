@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { Brain, Hand, MessageCircle, Sparkles } from "lucide-react";
+import { beatGame } from "../helpers/minigames";
+import type { MiniGameSpec } from "../helpers/minigames";
+import { MiniGame } from "./MiniGame";
 import { combatGear } from "../helpers/gear";
 import type { LucideIcon } from "lucide-react";
 import { missionDef, oddsLabel, optionOdds } from "../helpers/missions";
@@ -21,6 +25,7 @@ const APPROACH: Record<Approach, { icon: LucideIcon; label: string }> = {
 export function MissionCard({ state, act }: { state: GameState; act: (id: string) => void }) {
   const m = state.hero?.patrol?.mission;
   const def = m ? missionDef(m.missionId) : undefined;
+  const [game, setGame] = useState<{ spec: MiniGameSpec; action: string } | null>(null);
   if (!m || !def) return null;
   const beat = m.done ? null : def.beats[m.stage];
   const persona = state.hero?.persona;
@@ -49,7 +54,7 @@ export function MissionCard({ state, act }: { state: GameState; act: (id: string
               const odds = optionOdds(state, def, beat, o);
               const tag = o.approach === "power" ? (power ? power.name : combatGear(state).length ? "Your gear" : "No power or gear") : A.label;
               return (
-                <button key={i} type="button" className={styles.option} onClick={() => act(`patrol:act:${i}`)} disabled={state.energy < 8}>
+                <button key={i} type="button" className={styles.option} onClick={() => setGame({ spec: beatGame(state, beat.kind, odds, def.title, o.label), action: `patrol:act:${i}` })} disabled={state.energy < 8}>
                   <span className={styles.approach} title={tag}><A.icon size={16} /></span>
                   <span className={styles.optText}>
                     <strong>{o.label}</strong>
@@ -64,6 +69,7 @@ export function MissionCard({ state, act }: { state: GameState; act: (id: string
           <button type="button" className={styles.done} onClick={() => act("patrol:end")}>Back to your life</button>
         )}
       </section>
+      {game && <MiniGame spec={game.spec} onCancel={() => setGame(null)} onDone={(score) => { const action = game.action; setGame(null); act(score === null ? action : `${action}:mg:${score}`); }} />}
     </div>
   );
 }

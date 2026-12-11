@@ -8,6 +8,7 @@ import { isRegistered, onRegisteredMission, registryOf } from "./registration";
 import { onMissionEnd, pactActive, teamUpBonus } from "./heroStory";
 import { VILLAIN_JOBS, finishJob, heatPenalty, isVillain } from "./villainPath";
 import { isBlackoutFinale, onArcMission, weatherOf } from "./cityLife";
+import { FALLOUT_MISSIONS, falloutCalls, onFalloutBeat, onFalloutEnd } from "./consequences";
 
 export type Approach = "power" | "fight" | "talk" | "care";
 export type BeatKind = "fight" | "rescue" | "talk";
@@ -277,7 +278,7 @@ export const MISSIONS: MissionDef[] = [
 ];
 
 export function missionDef(id: string): MissionDef | undefined {
-  return MISSIONS.find((m) => m.id === id) ?? VILLAIN_JOBS.find((m) => m.id === id);
+  return MISSIONS.find((m) => m.id === id) ?? VILLAIN_JOBS.find((m) => m.id === id) ?? FALLOUT_MISSIONS.find((m) => m.id === id);
 }
 
 export interface ScannerCall {
@@ -352,6 +353,8 @@ export function scannerCalls(s: GameState): ScannerCall[] {
   }
   if (isBlackoutFinale(s) && !isVillain(s)) calls.unshift({ id: `${s.day}-blackout`, missionId: "blackout_bandit", place: "downtown" });
   if (night && s.hero?.story?.wraithCall) calls.unshift({ id: `${s.day}-wraith-personal`, missionId: "wraith_strike", place: "downtown" });
+  // Consequences: a threat against your family, your own crew called in (helpers/consequences).
+  calls.unshift(...falloutCalls(s));
   const answered = s.hero?.patrol?.answered ?? [];
   return calls.filter((c) => !answered.includes(c.id));
 }
@@ -373,6 +376,9 @@ export function optionOdds(s: GameState, def: MissionDef, beat: MissionBeat, opt
   else if (option.approach === "talk") chance += sk("charisma") * 0.07 + p.talk / 40;
   else chance += sk("intelligence") * 0.06 + p.stealth * 0.3 + p.rescue * 0.2;
   chance += teamUpBonus(s);
+  // Karma: people you've helped turn up when it matters; people you've hurt don't.
+  const karma = s.karma?.karma ?? 0;
+  chance += Math.max(-0.05, Math.min(0.05, karma / 2000)) + (beat.kind === "rescue" && karma > 30 ? 0.03 : 0);
   if (def.villain) chance -= heatPenalty(s);
   return Math.max(0.08, Math.min(0.95, chance));
 }
@@ -453,8 +459,10 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
     const option = beat?.options[Number(b)];
     if (!option) return no("Pick what you do.");
     const odds = optionOdds(s, def, beat, option);
-    const won = rng() < odds;
-    if (option.approach === "power" && powered) usePower(s, 10 + def.danger * 3, !h.persona);
+    // Played as a mini-game (patrol:act:<i>:mg:<score>), or left to chance.
+    const mg = parts[3] === "mg" && Number.isFinite(Number(parts[4])) ? Number(parts[4]) : null;
+    const won = mg === null ? rng() < odds : mg >= 50;
+    if (option.approach === "power" && powered) usePower(s, 10 + def.danger * 3, true, !!h.persona);
     const after = s.hero!;
     const log = [...m.log, { text: won ? option.win : option.lose, won }];
     const wins = m.wins + (won ? 1 : 0);
@@ -466,6 +474,7 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
       if (hurt > 0) { s.health = clamp(s.health - hurt); extra = ` −${hurt} health.`; }
     }
     if (!won && beat.kind !== "talk") extra += wearGear(s);
+    extra += onFalloutBeat(s, def.id, m.stage, option.approach, won);
     if (option.approach === "fight") extra += deps.gainSkill("fighting", 4);
     if (option.approach === "talk") extra += deps.gainSkill("charisma", 4);
     if (option.approach === "care") extra += deps.gainSkill("intelligence", 3);
@@ -475,7 +484,9 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
       const bounty = !def.villain && great && rng() < 0.4 + def.danger * 0.08 ? def.danger * 30 + Math.floor(rng() * 40) : 0;
       s.hero = { ...after, patrol: { ...patrol, mission, done: patrol.done + 1, saves: patrol.saves + (wins > 0 ? 1 : 0), answered: patrol.answered.includes(m.callId) ? patrol.answered : [...patrol.answered, m.callId], today: patrol.today } };
       addFame(s, fame);
+      // Unmasked heroics are on everyone's phone. Masked ones still get filmed: a big save puts the suit on camera.
       if (!h.persona) s.hero = { ...s.hero!, sightings: s.hero!.sightings + (great ? 2 : 1) };
+      else if (!def.villain && rng() < (great ? 0.3 : 0.15) + def.danger * 0.04) s.hero = { ...s.hero!, sightings: s.hero!.sightings + 1 };
       if (!def.villain) s.reputation = clamp(s.reputation + (great ? 3 : wins ? 1 : -1));
       s.happiness = clamp(s.happiness + (great ? 8 : wins ? 3 : -6));
       if (bounty) s.money += bounty;
@@ -490,6 +501,8 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
       mission = { ...mission, done: true, summary: summary + xp + official + busted };
       s.hero = { ...s.hero!, patrol: { ...s.hero!.patrol!, mission } };
       onArcMission(s, def.id, wins);
+      const fallout = onFalloutEnd(s, def.id, wins);
+      if (fallout) s.hero = { ...s.hero!, patrol: { ...s.hero!.patrol!, mission: { ...mission, summary: mission.summary + fallout } } };
       const story = onMissionEnd(s, def.id, m.callId, wins, def.danger, m.place);
       if (story) s.hero = { ...s.hero!, patrol: { ...s.hero!.patrol!, mission: { ...mission, summary: mission.summary + story } } };
       if (s.health <= 15) deps.admit("You collapse after the call.");

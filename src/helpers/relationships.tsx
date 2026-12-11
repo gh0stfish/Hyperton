@@ -6,6 +6,16 @@ import { resolveNpcAvatar } from "./npcAvatar";
 import type { NpcAvatar } from "./npcAvatar";
 import { npcFromId } from "./pulseDating";
 
+// Read straight from the save so this file doesn't import the romance engine.
+const ROMANCE_LABELS: Record<string, string> = {
+  dating: "Dating", exclusive: "Partner", engaged: "Fiancé(e)", married: "Spouse",
+  fling: "Fling", ex: "Ex", divorced: "Ex-spouse",
+};
+function romanceLabel(state: GameState, key: string): string | undefined {
+  const stage = state.romance?.bonds?.find((b) => b.key === key)?.stage;
+  return stage ? ROMANCE_LABELS[stage] : undefined;
+}
+
 export type PortraitKind = "mother" | "father" | "grandmother" | "grandfather" | "guardian" | "sister" | "brother" | "friend" | "woman" | "man";
 export type ContactGroup = "family" | "friend" | "work" | "local";
 
@@ -82,7 +92,7 @@ export function buildContacts(state: GameState): { family: ContactRef[]; friends
     key: keyFor(false, f.name),
     name: f.name,
     display: f.name,
-    relation: partner?.name === f.name ? "Partner" : "Friend",
+    relation: romanceLabel(state, keyFor(false, f.name)) ?? (partner?.name === f.name ? "Partner" : "Friend"),
     group: "friend",
     family: false,
     kind: genderHintForName(f.name) ?? "friend",
@@ -97,7 +107,7 @@ export function buildContacts(state: GameState): { family: ContactRef[]; friends
         key: `workplace:${emp.id}:${p.id}`,
         name: p.id,
         display: p.name,
-        relation: p.role === "boss" ? "Your manager" : "Coworker",
+        relation: romanceLabel(state, `workplace:${emp.id}:${p.id}`) ?? (p.role === "boss" ? "Your manager" : "Coworker"),
         group: "work" as const,
         family: false,
         kind: (genderHintForName(p.name) ?? "friend") as PortraitKind,

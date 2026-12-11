@@ -9,6 +9,7 @@ import { SuitPortrait } from "./SuitPortrait";
 import { ContactPortrait } from "./NpcViews";
 import { playerStanding } from "../helpers/heroStory";
 import { heatLabel, heatOf } from "../helpers/villainPath";
+import { TURN_COOLDOWN_DAYS, falloutOf } from "../helpers/consequences";
 import styles from "./IdentityPanel.module.css";
 
 const swatch = (color: string): CSSProperties => ({ background: color });
@@ -141,7 +142,32 @@ export function IdentityPanel({ state, act }: { state: GameState; act: (id: stri
         <summary><Shuffle size={14} /> Restyle the suit ($60, at home)</summary>
         <SuitRestyle state={state} act={act} />
       </details>
+      <TurnSides state={state} act={act} />
     </div>
+  );
+}
+
+/** Heel turn or redemption: change which side your persona is on. */
+function TurnSides({ state, act }: { state: GameState; act: (id: string) => void }) {
+  const p = state.hero?.persona;
+  if (!p) return null;
+  const f = falloutOf(state);
+  const wait = TURN_COOLDOWN_DAYS - (state.day - f.turnDay);
+  const villain = p.alignment === "Villain";
+  const wanted = (state.crime?.wanted ?? 0) >= 50;
+  const blocked = state.location !== "home" ? "Go home first" : wait > 0 ? `Wait ${wait} more days` : villain && wanted ? "Not while you're wanted" : null;
+  return (
+    <details className={styles.restyle}>
+      <summary><Flame size={14} /> {villain ? "Come back to the light" : "Turn villain"}</summary>
+      <p className={styles.hint}>
+        {villain
+          ? "Go straight: the scanner instead of the underworld. Your fame mostly resets, your criminal reputation halves, and nobody will trust you for a while."
+          : "Burn the old suit and work for the other side. You lose your Power Watch licence and some reputation, and everyone who knows your secret will think less of you."}
+      </p>
+      <button type="button" className={styles.create} disabled={!!blocked} onClick={() => act("identity:turn")}>
+        {blocked ?? (villain ? `Make ${p.name} a hero` : `Make ${p.name} a villain`)}
+      </button>
+    </details>
   );
 }
 

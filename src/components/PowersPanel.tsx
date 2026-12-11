@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { Check, Dumbbell, Eye, FastForward, Flame, HeartHandshake, Lock, Move, Shield, Sparkles, Wind, Zap } from "lucide-react";
+import { Check, CloudLightning, Cpu, Dumbbell, Eye, EyeOff, FastForward, Flame, Ghost, HandHeart, HeartHandshake, HeartPulse, Lock, Magnet, Move, Orbit, Shield, Snowflake, Sparkles, VenetianMask, Volume2, Wind, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { MAX_POWER_LEVEL, POWERS, TRAIN_SPOTS, nodeLock, perksOf, xpToNext } from "../helpers/heroSystem";
 import type { Perks, PowerDef, PowerId, PowerNode } from "../helpers/heroSystem";
@@ -9,7 +9,11 @@ import { IdentityPanel } from "./IdentityPanel";
 import { edgeOf } from "../helpers/heroSystem";
 import styles from "./PowersPanel.module.css";
 
-const ICONS: Record<string, LucideIcon> = { speed: FastForward, shield: Shield, zap: Zap, eye: Eye, dumbbell: Dumbbell, move: Move, wind: Wind, heart: HeartHandshake };
+const ICONS: Record<string, LucideIcon> = {
+  speed: FastForward, shield: Shield, zap: Zap, eye: Eye, dumbbell: Dumbbell, move: Move, wind: Wind, heart: HeartHandshake,
+  flame: Flame, snowflake: Snowflake, mask: VenetianMask, ghost: Ghost, orbit: Orbit, heartpulse: HeartPulse, cpu: Cpu, sound: Volume2,
+  magnet: Magnet, handheart: HandHeart, storm: CloudLightning, eyeoff: EyeOff,
+};
 
 export function PowerIcon({ id, size = 22 }: { id: PowerId; size?: number }) {
   const Icon = ICONS[POWERS[id].icon] ?? Sparkles;

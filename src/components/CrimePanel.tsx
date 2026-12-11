@@ -6,6 +6,9 @@ import type { CrimeCategory, CrimeDef, Role } from "../helpers/crime";
 import { lawOf } from "../helpers/law";
 import { oddsLabel } from "../helpers/missions";
 import { placeAccess } from "../helpers/world";
+import { crimeGame } from "../helpers/minigames";
+import type { MiniGameSpec } from "../helpers/minigames";
+import { MiniGame } from "./MiniGame";
 import { Block, Tile } from "./SceneTiles";
 import { Glyph } from "./Glyph";
 import styles from "./WorldPanels.module.css";
@@ -29,8 +32,19 @@ export function CrimeTile({ state, def, act, goTo }: { state: GameState; def: Cr
     const target = def.places.find((p) => placeAccess(state, p).ok) ?? def.places[0];
     return <Tile emoji={CATEGORY_INFO[def.category].icon} title={def.name} hint={`At ${where}${def.when ? ` · ${def.when === "night" ? "after dark" : "daytime"}` : ""} · ${def.desc}`} disabled={!goTo || !placeAccess(state, target).ok} onClick={() => goTo?.(target)} />;
   }
+  return <CrimeDoTile state={state} def={def} act={act} block={block} />;
+}
+
+/** The job itself: played as a mini-game (difficulty from your odds) or left to chance. */
+function CrimeDoTile({ state, def, act, block }: { state: GameState; def: CrimeDef; act: (id: string) => void; block: string | null }) {
+  const [spec, setSpec] = useState<MiniGameSpec | null>(null);
   const odds = crimeOdds(state, def);
-  return <Tile emoji={CATEGORY_INFO[def.category].icon} title={def.name} hint={block ?? `${oddsLabel(odds)} (${Math.round(odds * 100)}%) · ${def.hours}h · ${def.energy} energy · ${def.pay[1] ? `$${def.pay[0]}–${def.pay[1]}` : "loot"} · risk of arrest`} disabled={!!block} onClick={() => act(`crime:do:${def.id}`)} />;
+  return (
+    <>
+      <Tile emoji={CATEGORY_INFO[def.category].icon} title={def.name} hint={block ?? `${oddsLabel(odds)} (${Math.round(odds * 100)}%) · ${def.hours}h · ${def.energy} energy · ${def.pay[1] ? `$${def.pay[0]}–${def.pay[1]}` : "loot"} · risk of arrest`} disabled={!!block} onClick={() => setSpec(crimeGame(state, def, odds))} />
+      {spec && <MiniGame spec={spec} onCancel={() => setSpec(null)} onDone={(score) => { setSpec(null); act(score === null ? `crime:do:${def.id}` : `crime:do:${def.id}:mg:${score}`); }} />}
+    </>
+  );
 }
 
 /** Crimes you can attempt right where you are. */

@@ -1,0 +1,95 @@
+Jobs with NO vacancy anywhere (cannot be applied for):
+  freelance              $145
+  security               $110
+  musician               $130
+  cybersecurity          $260
+  cto                    $520
+  accountant             $220
+  sales_manager          $260
+  business_manager       $350
+  regional_manager       $370
+  business_director      $480
+  ceo                    $650
+  nurse                  $230
+  senior_nurse           $300
+  clinical_manager       $390
+  doctor                 $430
+  surgeon                $580
+  hospital_director      $620
+  lawyer                 $380
+  police_officer         $220
+  government_official    $360
+  teaching_assistant     $110
+  teacher                $220
+  lecturer               $330
+  school_administrator   $290
+  content_creator        $160
+  actor                  $210
+  chef                   $210
+  hotel_manager          $340
+  retail_manager         $300
+  logistics_coordinator  $245
+  civil_engineer         $340
+  architect              $360
+  project_manager        $390
+  firefighter            $240
+  emergency_responder    $280
+
+Jobs reachable by internal promotion (progression + vacancy at same company):
+  cobalt-software: developer -> software_developer
+  cobalt-software: software_developer -> software_engineer
+  cobalt-software: software_developer -> engineering_manager
+  cobalt-software: software_engineer -> engineering_manager
+
+Qualifications required by jobs that no course grants:
+  surgeon: surgical_license
+  civil_engineer: engineering_license
+  architect: architecture_license
+  firefighter: fire_academy
+  emergency_responder: emergency_certification
+
+Courses whose qualification no job requires:
+  basic-computing: basic_computer_certificate
+  it-support: it_support_certification
+  software-dev: software_development_certificate
+  first-aid: first_aid_certificate
+  accounting: accounting_certificate
+  business-admin: business_administration_diploma
+  engineering: engineering_diploma
+
+Entry-level jobs whose skill requirements are ignored by jobLock:
+  journalist $100 needs {"intelligence":1,"creativity":1} vacancy=true
+  bartender $125 needs {"charisma":1,"cooking":1} vacancy=true
+  construction $130 needs {"technology":1} vacancy=true
+  developer $180 needs {"coding":2,"technology":1} vacancy=true
+  musician $130 needs {"music":1} vacancy=false
+  kitchen $115 needs {"cooking":1} vacancy=true
+  it_technician $145 needs {"technology":2} vacancy=true
+  sales $125 needs {"charisma":1} vacancy=true
+  legal_assistant $150 needs {"intelligence":2} vacancy=true
+  teaching_assistant $110 needs {"intelligence":1} vacancy=false
+  content_creator $160 needs {"creativity":2,"charisma":1} vacancy=false
+  actor $210 needs {"creativity":3,"charisma":3} vacancy=false
+
+Crime/place combos that can never happen (place closed for the whole crime window):
+  (partial) shoplift @ shop: possible only at hours 7,8,9,10,11,12,13,14,15,16,17,18,19,20,21
+  (partial) shoplift @ pawnshop: possible only at hours 9,10,11,12,13,14,15,16,17,18,19
+  (partial) fraud @ bank: possible only at hours 9,10,11,12,13,14
+  (partial) extortion @ restaurant: possible only at hours 20,21,22
+  extortion @ salon (night)
+  extortion @ pawnshop (night)
+  (partial) robbery @ bank: possible only at hours 9,10,11,12,13,14
+  (partial) mugging @ park: possible only at hours 20,21
+  (partial) mugging @ downtown: possible only at hours 0,1,20,21,22,23
+  (partial) collect @ downtown: possible only at hours 0,1,20,21,22,23
+  (partial) kidnap @ hideout: possible only at hours 0,1,20,21,22,23
+  (partial) crewjob @ hideout: possible only at hours 0,1,20,21,22,23
+  (partial) hack @ techhub: possible only at hours 8,9,10,11,12,13,14,15,16,17,18,19
+  (partial) idtheft @ techhub: possible only at hours 8,9,10,11,12,13,14,15,16,17,18,19
+  (partial) datatheft @ rnd: possible only at hours 9,10,11,12,13,14,15
+  prototype @ rnd (night)
+  (partial) sabotage @ downtown: possible only at hours 0,20,21,22,23
+  sabotage @ techhub (night)
+  (partial) intimidate @ restaurant: possible only at hours 7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
+  (partial) intimidate @ pawnshop: possible only at hours 9,10,11,12,13,14,15,16,17,18,19
+  (partial) intimidate @ downtown: possible only at hours 0,1,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23

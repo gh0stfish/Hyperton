@@ -81,7 +81,8 @@ export function arrest(s: GameState, c: Charge, how: string, rng: () => number =
   s.crime = { ...crime(s), wanted: Math.min(crime(s).wanted, 30) };
   const licence = revokeLicense(s, `arrested for ${c.name}`);
   // A masked villain in a cell has a face now.
-  if (s.hero?.persona?.alignment === "Villain") s.hero = { ...s.hero, exposure: clamp(s.hero.exposure + 30) };
+  // A hero in a cell gets a mugshot too: photos, prints, a cop who's seen the suit up close.
+  if (s.hero?.persona && !s.hero.exposed) s.hero = { ...s.hero, exposure: clamp(s.hero.exposure + (s.hero.persona.alignment === "Villain" ? 30 : 15)) };
   s.happiness = clamp(s.happiness - 10);
   return `${how} You're under arrest for ${c.name}${c.framed ? ", which you did not do" : ""}. Booked at the Police Station.${taken ? ` They take your gear (${taken} item${taken === 1 ? "" : "s"}) into evidence.` : ""} Court is tomorrow.${licence}`;
 }
@@ -99,13 +100,15 @@ function sentence(s: GameState, guilty: boolean, plea: boolean): string {
   const c = law.custody!;
   const cr = crime(s);
   s.crime = { ...cr, convictions: cr.convictions + 1, rep: clamp(cr.rep + c.charge.severity * 2) };
-  if (c.charge.severity <= 1) {
-    const fine = 150 + c.charge.severity * 100;
+  if (c.charge.severity <= 1 && cr.convictions < 2) {
+    const fine = (150 + c.charge.severity * 100) * (1 + Math.min(4, cr.convictions));
     const paid = Math.min(Math.max(0, s.money), fine);
     s.money -= paid;
     if (paid >= fine) return `${release(s, `fined $${fine}`, "court")} Fined $${fine}. You walk out of the courthouse with a criminal record.`;
   }
-  const days = Math.max(1, Math.round(c.charge.severity * L.daysPerSeverity * (plea ? L.guiltyPleaDiscount : 1)));
+  // Repeat offenders get longer sentences: each prior conviction adds half again, up to three times the base.
+  const priors = Math.min(4, cr.convictions);
+  const days = Math.max(1, Math.round(c.charge.severity * L.daysPerSeverity * (plea ? L.guiltyPleaDiscount : 1) * (1 + priors * 0.5)));
   s.law = { ...law, custody: { ...c, stage: "prison", releaseDay: s.day + days, since: s.day } };
   s.location = "prison";
   // A long sentence costs you your job.

@@ -1,7 +1,7 @@
 import { Lore, Origin, TIERS, randomName } from "./generateLore";
 import type { RelationshipDecayState } from "./relationshipDecay";
 import { sanitizeDecay } from "./relationshipDecay";
-import { DAYS_PER_WEEK, birthdayFromSeed, formatDate, isBirthday, isValidBirthday, isWeekStart, type Birthday, type CalendarEntry } from "./hypertonCalendar";
+import { DAYS_PER_MONTH, DAYS_PER_WEEK, birthdayFromSeed, formatDate, isBirthday, isValidBirthday, isWeekStart, type Birthday, type CalendarEntry } from "./hypertonCalendar";
 import { ageEnergyMultiplier, ageXpMultiplier, clampStartAge, randomStartAge, startingAgeBonuses } from "./ageTraits";
 import { getJob, getJobs, getInterviewQuestions, jobLock } from "./jobsData";
 import { getCompany, getParentOwnedCompany, getVacancy, getVacanciesForJob } from "./companiesData";
@@ -20,6 +20,9 @@ import { runCity, sanitizeCity, tickCityLife } from "./cityLife";
 import { noticeClues, runNpcLife, sanitizeNpcLife, tickMystery, tickNpcLives } from "./npcLife";
 import type { NpcLifeState } from "./npcLife";
 import { householdShare, noteContactFromAction, runBonds, sanitizeBonds, tickBonds } from "./bonds";
+import { backgroundCheck, runTurn, sanitizeFallout, tickConsequences, type FalloutState } from "./consequences";
+import { romanceHouseholdShare, runRomance, sanitizeRomance, tickRomance } from "./romance";
+import type { RomanceState } from "./romance";
 import type { BondsState } from "./bonds";
 import type { CityLifeState } from "./cityLife";
 import type { PowerWatchRank } from "./powerWatchSystem";
@@ -41,9 +44,14 @@ import { sanitizePulseSocial } from "./pulseSocial";
 import { addFame, gainPowerXp, perksOf, runIdentity, runPower, sanitizeHero, syncHero, tickIdentity, tickPower, travelHours, usePower } from "./heroSystem";
 import type { HeroState } from "./heroSystem";
 import { runPatrol } from "./missions";
-import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitWorkBonus, runHousing, sanitizeLiving, sleepQuality, tickHousing } from "./housing";
+import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitSocialBonus, outfitWorkBonus, runHousing, sanitizeLiving, sleepQuality, tickHousing } from "./housing";
 import type { LivingState } from "./housing";
-import { checkAchievements, sanitizeLegacy } from "./legacy";
+import { checkAchievements, netWorth, sanitizeLegacy } from "./legacy";
+import { runEmpire, sanitizeEmpire, savingsInterest, tickEmpire, type EmpireState } from "./empire";
+import { currentChapter, onStoryEvents, runArc, sanitizeStorylines, tickStorylines, type StorylineState } from "./storylines";
+import { onKarmaEvents, sanitizeKarma, tickKarma, type KarmaState } from "./karma";
+import { deriveEvents } from "./storyEvents";
+import { useEquipment } from "./equipment";
 import type { LegacyState } from "./legacy";
 import { runHeroPath, sanitizeHeroPath } from "./heroPath";
 import type { HeroPathState } from "./heroPath";
@@ -57,7 +65,7 @@ import type { RegistryState } from "./registration";
 import { runCrime, sanitizeCrime, tickCrime, crimeDef } from "./crime";
 import { wordGetsAround, crimeAction, summarise, sanitizePulseMemory } from "./pulseReactions";
 import type { CrimeState } from "./crime";
-import { arrest, inCustody, runLaw, sanitizeLaw, tickLaw } from "./law";
+import { arrest, inCustody, lawOf, runLaw, sanitizeLaw, tickLaw } from "./law";
 import type { LawState } from "./law";
 import { isOpenAt, placeAccess, placeDisplayName, travelLock } from "./world";
 import { runPlace } from "./placeActions";
@@ -287,6 +295,16 @@ export interface GameState {
   pulseMemory?: Record<string, unknown>;
   /** Summonses, custody, court and prison (helpers/law). */
   law?: LawState;
+  /** Love life and family: partners, marriage, pregnancies and children (helpers/romance). */
+  romance?: RomanceState;
+  /** Unmasking fallout, threats, your crew on the scanner, heel turns (helpers/consequences). */
+  fallout?: FalloutState;
+  /** Stocks, property, your own company and a family trust (helpers/empire). */
+  empire?: EmpireState;
+  /** Branching storylines that start from what you do and affect each other (helpers/storylines). */
+  storylines?: StorylineState;
+  /** Karma, your deeds and the repercussions still coming for you (helpers/karma). */
+  karma?: KarmaState;
 }
 
 export interface GameSnapshot {
@@ -641,6 +659,11 @@ export function hydrate(raw: any): GameState {
     crime: sanitizeCrime(source.crime),
     pulseMemory: sanitizePulseMemory(source.pulseMemory),
     law: sanitizeLaw(source.law),
+    romance: sanitizeRomance(source.romance),
+    fallout: sanitizeFallout(source.fallout),
+    empire: sanitizeEmpire(source.empire),
+    storylines: sanitizeStorylines(source.storylines),
+    karma: sanitizeKarma(source.karma),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -774,7 +797,13 @@ function dayRollover(s: GameState, logs: string[]) {
   }
   // Owned homes still have utilities/essentials, but only an unpaid mortgage counts as arrears.
   const bill = housingBill(s);
-  const householdBill = Math.round(bill.base * (s.city?.policy === "rent" ? 0.85 : 1) * householdShare(s)) + bill.mortgage;
+  const householdBill = Math.round(bill.base * (s.city?.policy === "rent" ? 0.85 : 1) * Math.min(householdShare(s), romanceHouseholdShare(s))) + bill.mortgage;
+  // Direct debit: if your wallet can't cover the bill, the bank takes the rest from savings before anything goes into arrears.
+  if (s.money < householdBill && s.savings > 0) {
+    const cover = Math.min(s.savings, householdBill - Math.max(0, s.money));
+    s.savings -= cover;
+    s.money += cover;
+  }
   const paid = Math.min(Math.max(0, s.money), householdBill);
   const mortgagePaid = Math.min(paid, bill.mortgage);
   s.money -= paid;
@@ -805,7 +834,7 @@ function dayRollover(s: GameState, logs: string[]) {
     s.money += tier.weeklyAllowance;
     logs.push(`Your family sends a weekly allowance of $${tier.weeklyAllowance}.`);
   }
-  const earned = Math.round(s.savings * 0.005);
+  const earned = savingsInterest(s.savings);
   if (earned > 0) {
     s.savings += earned;
     logs.push(`Your savings earned $${earned} in interest.`);
@@ -845,6 +874,8 @@ function dayRollover(s: GameState, logs: string[]) {
   try { tickGear(s, logs); } catch { /* Gear upkeep is optional. */ }
   try { tickCrime(s, logs); } catch { /* Crime upkeep is optional. */ }
   try { tickLaw(s, logs); } catch { /* The law must never break the day rollover. */ }
+  try { tickRomance(s, logs); } catch { /* Love life upkeep must never break the day rollover. */ }
+  try { tickConsequences(s, logs); } catch { /* Consequences must never break the day rollover. */ }
   try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (s.businesses?.length) {
     const trading = tickBusinesses(s.businesses, s.day - 1, s.skills.business?.level || 0);
@@ -852,6 +883,9 @@ function dayRollover(s: GameState, logs: string[]) {
     logs.push(...trading.logs);
     if (trading.profit > 0) gainSkill(s, "business", 1);
   }
+  try { tickEmpire(s, logs, () => netWorth(s)); } catch { /* Investments must never break the day rollover. */ }
+  try { tickKarma(s, logs); } catch { /* Repercussions must never break the day rollover. */ }
+  try { tickStorylines(s, logs); } catch { /* Storylines must never break the day rollover. */ }
 }
 
 /** The single clock entry point. Each elapsed hour applies needs once, then any midnight events. */
@@ -982,6 +1016,7 @@ function faintCheck(s: GameState, logs: string[]): boolean {
   }
   logs.push(kidnapped ? "You black out from exhaustion. Someone drags you away before you can wake." : `Your energy hits zero at ${placeName(s.location)} and you pass out from exhaustion.`);
   advanceTime(s, duration, logs);
+  if (s.dead) return true;
   if (kidnapped) {
     const extraLoss = s.money > 0 ? (Math.random() < MEDICAL_CONFIG.kidnap.takeAllRoll ? s.money : Math.ceil(s.money * (MEDICAL_CONFIG.kidnap.minTake + Math.random() * (1 - MEDICAL_CONFIG.kidnap.minTake)))) : 0;
     s.money = Math.max(0, s.money - extraLoss);
@@ -1059,7 +1094,7 @@ export function travelTo(prev: GameState, id: string): StepResult {
     logs.push(`Your food delivery arrives at the apartment: ${s.pendingDelivery.item.name}. It's now in your inventory.`);
     s.pendingDelivery = null;
   }
-  logs.unshift(trip.powered ? `You ${s.hero?.power === "flight" ? "fly" : s.hero?.power === "speed" ? "blur" : s.hero?.power === "volt" ? "ride the power lines" : "leap"} across the city to ${place.name}${trip.hours === 0 ? " in no time at all" : ""}. ${place.desc}` : `You travel to ${place.name}. ${place.desc}`);
+  logs.unshift(trip.powered ? `You ${s.hero?.power === "flight" ? "fly" : s.hero?.power === "speed" ? "blur" : s.hero?.power === "volt" ? "ride the power lines" : s.hero?.power === "teleport" ? "blink" : s.hero?.power === "phase" ? "walk straight through the buildings" : s.hero?.power === "weather" ? "ride the wind" : s.hero?.power === "gravity" ? "fall sideways" : s.hero?.power === "pyro" ? "rocket" : s.hero?.power === "cryo" ? "slide on your own ice" : "leap"} across the city to ${place.name}${trip.hours === 0 ? " in no time at all" : ""}. ${place.desc}` : `You travel to ${place.name}. ${place.desc}`);
   let event = cityEventFor(s, "arrive");
   if (faintCheck(s, logs)) event = undefined;
   return { state: s, newsIndex: -1, logs, event };
@@ -1162,7 +1197,7 @@ const ACTION_ENERGY: Record<string, number> = {
   // free
   rest: 0, sleep: 0, relax: 0, youtube: 0, wait: 0, clock: 0, news: 0, item: 0, delivery: 0, restaurant: 0, buy: 0,
   bank: 0, mobilebank: 0, hospital: 0, career: 0, work: 0, workevent: 0, talk: 0, call: 0, social: 0,
-  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0,
+  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0, romance: 0, empire: 0, arc: 0,
 };
 export function actionEnergyCost(type: string, detail = ""): number {
   if (type === "practice") return detail === "fighting" ? 8 : 3;
@@ -1207,14 +1242,17 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
     return { state: s, newsIndex, logs: [`This activity needs ${energyCost} energy, but you only have ${Math.floor(s.energy)}. Rest, sleep, or eat something to recover.`] };
   }
 
-  const powerMenu = (type === "power" && a !== "train") || (type === "identity" && a !== "suit") || (type === "patrol" && a === "end") || type === "story";
+  const powerMenu = (type === "power" && a !== "train") || (type === "identity" && a !== "suit") || (type === "patrol" && a === "end") || type === "story" || type === "arc";
   if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
-  if (inCustody(s) && !["law", "sleep", "wait", "clock", "call", "talk", "item", "story", "path", "workevent", "mobilebank"].includes(type) && !powerMenu) {
+  const treatedInCustody = s.hospitalUntil > 0 || s.location === "hospital";
+  if (inCustody(s) && !["law", "sleep", "wait", "clock", "call", "talk", "item", "story", "arc", "path", "workevent", "mobilebank"].includes(type) && !(treatedInCustody && type === "hospital") && !powerMenu) {
     return { state: s, newsIndex, logs: [travelLock(s) ?? "Not from in here."] };
   }
-  if (type !== "mobilebank" && type !== "call" && type !== "patrol" && type !== "path" && type !== "law" && !(type === "crime" && a === "org" && b === "role") && !powerMenu && !answeringWorkplace && !["home", "hospital", "police", "prison", "govlab", "orghq"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
+  // Decisions made on the phone or in a menu never depend on the building you happen to be standing in.
+  const menuDecision = ["raise", "promotion", "bonds", "romance", "empire", "career", "identity", "story", "arc"].includes(type) || (type === "origin" && a === "offer") || (type === "social" && a === "talk" && b === "family");
+  if (!menuDecision && type !== "mobilebank" && type !== "call" && type !== "patrol" && type !== "path" && type !== "law" && !(type === "crime" && a === "org" && b === "role") && !powerMenu && !answeringWorkplace && !["home", "hospital", "police", "prison", "govlab", "orghq"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
 
@@ -1334,11 +1372,16 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       if (!s.employment) fail("You need a current job before discussing a salary raise.");
       else if (a === "request") {
         const company=getCompany(s.employment.companyId||"");
+        // Pay bands: a raise can take you to 1.6x the role's base pay; beyond that you need a promotion. One raise a month.
+        const bandBase=getJob(s.job,s.lore).pay; const bandCap=Math.round(bandBase*1.6); const current=s.employment.salary??bandBase;
+        const lastRaise=[...(s.salaryHistory||[])].reverse().find(x=>x.reason==="Salary raise");
         if (s.pendingSalaryRaise) fail("You already have a salary adjustment waiting for your response.");
+        else if (current>=bandCap) fail(`You're at the top of the pay band for ${s.employment.title} ($${bandCap} a shift). The next step is a promotion.`);
+        else if (lastRaise && s.day-lastRaise.day<DAYS_PER_MONTH) fail(`You had a raise ${s.day-lastRaise.day} day${s.day-lastRaise.day===1?"":"s"} ago. Management reviews pay once a month.`);
         else if (s.day-s.employment.startedDay+1<8 || s.employment.shiftsCompleted<8 || s.employment.workScore<80) fail("Build at least eight days of service, eight completed shifts and a work score of 80 before requesting a raise.");
         else if (!company || company.financialStability<55) fail("Your employer's finances are too uncertain to consider a raise right now.");
         else if (Math.random() > Math.min(0.8,0.25+s.employment.workScore/200+((s.relationshipScores[`workplace:${s.employment.id}:${s.employment.boss.id}`]??50)-50)/200)) fail("Management appreciates your request but declines a raise for now. Keep building your record and try again later.");
-        else { const amount=Math.max((s.employment.salary??getJob(s.job,s.lore).pay)+1,Math.floor((s.employment.salary??getJob(s.job,s.lore).pay)*1.08)); s.pendingSalaryRaise={amount,offeredDay:s.day}; hours=0; message=`Management offers to raise your pay to $${amount} per completed shift. Review the offer in your Career menu.`; }
+        else { const amount=Math.min(bandCap,Math.max(current+1,Math.floor(current*1.08))); s.pendingSalaryRaise={amount,offeredDay:s.day}; hours=0; message=`Management offers to raise your pay to $${amount} per completed shift. Review the offer in your Career menu.`; }
       } else if (a === "decline") { s.pendingSalaryRaise=null; hours=0; message="You decline the salary adjustment."; }
       else if (a === "accept" && s.pendingSalaryRaise) {
         const amount=s.pendingSalaryRaise.amount;
@@ -1401,8 +1444,12 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
               }
             } else {
               const employer=getCompany(interview.companyId)!;
+              const check=backgroundCheck(s,employer.type);
+              if(check) { s.jobInterview=null; message=`You scored ${score}/3 at ${employer.name}. ${check}`; }
+              else {
               const feedback=score===3?"The hiring manager was impressed by every answer.":employer.type==="government institution"?"The public-service panel considers your answers sufficient, though probation standards will be strict.":employer.type==="corporation"?"The recruitment team approves you for the next stage, subject to normal onboarding.":employer.type==="startup"?"The founder likes your practical answers and is ready to take a chance on you.":"The manager thinks you have enough of the basics to learn on the job.";
               message=`You scored ${score}/3 at ${employer.name}. ${feedback} Review the offer.`;
+              }
             }
           }
           hours=0; if(questionIndex<3) message="Jobber marks your answer. Next question!";
@@ -1883,10 +1930,14 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         } else if (inventoryItem.id.startsWith("pawn_gadget-") && inventoryItem.faulty) {
           hours = 0;
           message = "You try the faulty gadget. It buzzes, flashes once, and shuts off. It provides no benefit.";
-        } else if (inventoryItem.reusable) {
-          hours = 0;
-          message = `${inventoryItem.name} is reusable, but it has no dedicated use action yet. You can inspect or sell it.`;
-        } else fail("This item has no use action. You can inspect or sell it instead.");
+        } else {
+          // Gadgets, pawn-shop finds, back-alley products and gear (helpers/equipment).
+          const eq = useEquipment(s, inventoryItem, { gainSkill: (k, n) => gainSkill(s, k, n) });
+          if (eq?.failed) fail(eq.message);
+          else if (eq) { message = eq.message; hours = eq.hours; }
+          else if (inventoryItem.reusable) { hours = 0; message = `You can inspect or sell ${inventoryItem.name}.`; }
+          else fail("This item has no use action. You can inspect or sell it instead.");
+        }
       } else fail("That inventory action is not available.");
       break;
     }
@@ -1998,7 +2049,12 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         if (s.hospitalUntil > 0 && left > 0) fail(`The doctors say you need about ${left} more hours.`);
         else {
           s.hospitalUntil = 0;
-          message = "You are discharged. Take it easy out there.";
+          const held = lawOf(s).custody;
+          if (held && held.stage !== "fugitive") {
+            // Under guard the whole time: back to the cell, not out the front door.
+            s.location = held.stage === "prison" ? "prison" : "police";
+            message = `You are discharged into the custody of the officer who sat by your bed. Back to ${held.stage === "prison" ? "Blackwater Correctional" : "the Police Station"}.`;
+          } else message = "You are discharged. Take it easy out there.";
         }
       } else if (a === "checkup") {
         if (s.money < 120) fail("A full checkup costs $120.");
@@ -2068,7 +2124,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       break;
     }
     case "identity": {
-      const res = runIdentity(s, actionId.split(":"));
+      const res = a === "turn" ? runTurn(s) : runIdentity(s, actionId.split(":"));
       if (res.failed) fail(res.message);
       else {
         s.energy = clamp(s.energy - res.energy);
@@ -2163,6 +2219,27 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "empire": {
+      const res = runEmpire(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
+    case "romance": {
+      const res = runRomance(s, actionId.split(":"), { gainSkill: (k, n) => gainSkill(s, k, n), outfitBonus: outfitSocialBonus(s) });
+      if (res.failed) fail(res.message);
+      else {
+        s.energy = clamp(s.energy - res.energy);
+        if (res.place) s.location = res.place;
+        message = res.message;
+        hours = res.hours;
+      }
+      break;
+    }
     case "bonds": {
       const res = runBonds(s, actionId.split(":"));
       if (res.failed) fail(res.message);
@@ -2192,6 +2269,13 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         message = res.message;
         hours = res.hours;
       }
+      break;
+    }
+    case "arc": {
+      // A chapter of a storyline (helpers/storylines). The chapter must be the one on screen.
+      const res = runArc(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else { message = res.message; quiet = true; }
       break;
     }
     case "story": {
@@ -2229,19 +2313,42 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "home", "wardrobe", "path", "reg", "law", "origin", "crime"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "romance", "empire", "home", "wardrobe", "path", "reg", "law", "origin", "crime", "arc"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);
+  if (s.dead) {
+    const end = logs.findIndex((l) => l.includes("This life has ended"));
+    return { state: s, newsIndex, logs: end >= 0 ? logs.slice(0, end + 1) : logs, event: undefined, quiet: false };
+  }
   if (message) logs.unshift(message);
   try { noticeClues(s, actionId, failed, logs); } catch { /* Clues are flavour. */ }
   try { noteContactFromAction(s, actionId, failed, scoreBefore); } catch { /* Contact tracking is best-effort. */ }
+  // Karma and storylines react to what just happened (and to anything the clock brought with it).
+  try {
+    const events = deriveEvents(prev, s, actionId, failed);
+    if (events.length) { onKarmaEvents(s, events, logs); onStoryEvents(s, events, logs); }
+  } catch { /* Stories are layered on top: they must never break an action. */ }
   if (!failed) try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (faintCheck(s, logs)) event = undefined;
+  if (s.dead) {
+    const end = logs.findIndex((l) => l.includes("This life has ended"));
+    return { state: s, newsIndex, logs: end >= 0 ? logs.slice(0, end + 1) : logs, event: undefined, quiet: false };
+  }
   collapseCheck(s, logs);
   syncHero(s);
-  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story" || type === "path") && !event };
+  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story" || type === "arc" || type === "path") && !event };
 }
+
+/** How each newer power takes on the Wraith. */
+const POWER_WRAITH: Record<string, string> = {
+  pyro: "You throw a wall of fire between the Wraith and the crowd", cryo: "You freeze the Wraith's boots to the pavement",
+  shift: "You become the Wraith's own reflection and swing first", phase: "You walk through the Wraith's blast and out the other side",
+  teleport: "You blink behind the Wraith, again and again", regen: "You take the Wraith's blast full in the chest and keep walking",
+  techno: "You turn every streetlight and camera against the Wraith", sonic: "You scream the Wraith off their feet",
+  gravity: "You make the Wraith weigh a tonne", heal: "You keep the injured alive while you stall the Wraith",
+  weather: "You call lightning down on the Wraith", invis: "You vanish and hit the Wraith from nowhere",
+};
 
 /** Roll a location event and remember it. The Wraith is one of them. */
 function cityEventFor(s: GameState, trigger: "arrive" | "activity"): GameEvent | undefined {
@@ -2309,7 +2416,7 @@ export function resolveAttack(prev: GameState, choice: string): StepResult {
     s.xp += 15;
     usePower(s, 22, true);
     const power = s.hero?.power ?? null;
-    const how = power === "speed" ? "You run rings around the Wraith" : power === "force" ? "You throw a shimmering wall between the Wraith and the crowd" : power === "volt" ? "You hit the Wraith with a crackling bolt" : power === "illusion" ? "You fill the street with copies of yourself" : power === "strength" ? "You catch the Wraith's blast on a car door and throw it back" : power === "kinesis" ? "You fling a bus shelter at the Wraith" : power === "flight" ? "You dive out of the sky at the Wraith" : power === "empath" ? "You flood the Wraith with dread" : "You use your power";
+    const how = power === "speed" ? "You run rings around the Wraith" : power === "force" ? "You throw a shimmering wall between the Wraith and the crowd" : power === "volt" ? "You hit the Wraith with a crackling bolt" : power === "illusion" ? "You fill the street with copies of yourself" : power === "strength" ? "You catch the Wraith's blast on a car door and throw it back" : power === "kinesis" ? "You fling a bus shelter at the Wraith" : power === "flight" ? "You dive out of the sky at the Wraith" : power === "empath" ? "You flood the Wraith with dread" : POWER_WRAITH[power ?? ""] ?? "You use your power";
     if (r < Math.max(0.05, 0.3 - perks.combat * 0.5)) {
       injured = Math.round(25 * (1 - perks.guard));
       logs.push(`${how}, holding them off long enough for Sentinel, but not without a cost.`);

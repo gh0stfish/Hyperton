@@ -1,0 +1,67 @@
+day 80 t=0.7s
+Y1 end: game NW $41,674 | true NW $136,131 | savings $40,904 | 5 biz, profit yesterday $12,521 | job Software Engineering Manager $390 | biz skill 2 | health 100 happy 100
+day 160 t=1.6s
+Y2 end: game NW $1,287,989 | true NW $1,385,834 | savings $1,287,215 | 5 biz, profit yesterday $12,900 | job Software Engineering Manager $390 | biz skill 3 | health 100 happy 100
+day 240 t=2.5s
+Y3 end: game NW $3,162,113 | true NW $3,261,140 | savings $3,161,339 | 5 biz, profit yesterday $12,282 | job Software Engineering Manager $390 | biz skill 4 | health 100 happy 100
+day 320 t=3.4s
+Y4 end: game NW $5,956,237 | true NW $6,055,161 | savings $5,955,463 | 5 biz, profit yesterday $12,914 | job Software Engineering Manager $390 | biz skill 5 | health 100 happy 100
+day 400 t=4.6s
+Y5 end: game NW $10,113,782 | true NW $10,211,422 | savings $10,113,012 | 5 biz, profit yesterday $12,720 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 480 t=6.0s
+Y6 end: game NW $16,302,567 | true NW $16,401,852 | savings $16,301,797 | 5 biz, profit yesterday $12,540 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 560 t=7.2s
+Y7 end: game NW $25,528,394 | true NW $25,627,668 | savings $25,527,620 | 5 biz, profit yesterday $13,264 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 640 t=8.3s
+Y8 end: game NW $39,259,650 | true NW $39,356,939 | savings $39,258,880 | 5 biz, profit yesterday $12,394 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 720 t=9.4s
+Y9 end: game NW $59,738,542 | true NW $59,837,782 | savings $59,737,772 | 5 biz, profit yesterday $12,495 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 800 t=11.0s
+Y10 end: game NW $90,256,119 | true NW $90,354,730 | savings $90,245,095 | 5 biz, profit yesterday $12,601 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 880 t=12.4s
+Y11 end: game NW $135,745,247 | true NW $135,842,661 | savings $135,744,477 | 5 biz, profit yesterday $12,469 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 960 t=13.2s
+Y12 end: game NW $203,535,755 | true NW $203,635,338 | savings $203,534,981 | 5 biz, profit yesterday $12,838 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 1040 t=14.1s
+Y13 end: game NW $304,552,466 | true NW $304,650,022 | savings $304,551,692 | 5 biz, profit yesterday $13,346 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 1120 t=15.0s
+Y14 end: game NW $455,113,911 | true NW $455,211,375 | savings $455,113,141 | 5 biz, profit yesterday $11,784 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+day 1200 t=16.4s
+Y15 end: game NW $679,501,616 | true NW $679,600,497 | savings $679,500,842 | 5 biz, profit yesterday $12,871 | job Software Engineering Manager $390 | biz skill 6 | health 100 happy 100
+
+FINAL
+  Orin, 19 Lastcall, Year 16 (day 1279, year 16), age 38
+  cash $774 savings $1,003,797,973 loan $0 | game net worth $1,003,798,747 | incl. businesses $1,003,896,085
+  job Software Engineering Manager @ Cobalt Software ($390/shift) | health 100 happy 100 rep 99
+  hero: none
+  registry none | crime rep 0 wanted 0 committed 0 convictions 0 | org -
+  businesses 5: Quill Hotel 1[operating L3 cash $10886], Quill Hotel 2[operating L3 cash $12145], Quill Hotel 3[operating L3 cash $8459], Quill Hotel 4[operating L3 cash $12488], Quill Hotel 5[operating L3 cash $12110]
+  achievements 9 | home Rented apartment | credit 850
+
+MILESTONES
+D31 (year 1, age 22): game net worth passes $10,000
+D31 (year 1, age 22): true net worth (incl. businesses) passes $10,000
+D35 (year 1): opened business #1
+D49 (year 1): opened business #2
+D63 (year 1): opened business #3
+D67 (year 1): opened business #4
+D71 (year 1): opened business #5
+D79 (year 1, age 23): true net worth (incl. businesses) passes $100,000
+D86 (year 2, age 23): game net worth passes $100,000
+D140 (year 2, age 24): true net worth (incl. businesses) passes $1,000,000
+D146 (year 2, age 24): game net worth passes $1,000,000
+D398 (year 5, age 27): true net worth (incl. businesses) passes $10,000,000
+D400 (year 5, age 27): game net worth passes $10,000,000
+D821 (year 11, age 32): true net worth (incl. businesses) passes $100,000,000
+D822 (year 11, age 32): game net worth passes $100,000,000
+D1279 (year 16, age 38): game net worth passes $1,000,000,000
+D1279 (year 16, age 38): true net worth (incl. businesses) passes $1,000,000,000
+
+Lifetime business profit: $15,275,030
+  Quill Hotel 1: L3 staff 4 price $122 rep 38 cash $10886 profit $3,092,702 last: {"day":1278,"demand":43,"sold":43,"revenue":5246,"costs":2445,"profit":2801,"note":"Every customer was served. Reordered 79 units."}
+  Quill Hotel 2: L3 staff 4 price $123 rep 40 cash $12145 profit $3,081,253 last: {"day":1278,"demand":35,"sold":35,"revenue":4305,"costs":2045,"profit":2260,"note":"Every customer was served. Reordered 35 units."}
+  Quill Hotel 3: L3 staff 4 price $120 rep 34 cash $8459 profit $3,025,813 last: {"day":1278,"demand":38,"sold":38,"revenue":4560,"costs":2195,"profit":2365,"note":"Every customer was served. Reordered 74 units."}
+  Quill Hotel 4: L3 staff 4 price $119 rep 42 cash $12488 profit $3,040,394 last: {"day":1278,"demand":42,"sold":42,"revenue":4998,"costs":2395,"profit":2603,"note":"Every customer was served. Reordered 42 units."}
+  Quill Hotel 5: L3 staff 4 price $122 rep 38 cash $12110 profit $3,034,868 last: {"day":1278,"demand":35,"sold":35,"revenue":4270,"costs":2045,"profit":2225,"note":"Every customer was served. Reordered 35 units."}
+COUNTERS {"city-event:shoplifter":26,"jobs-taken":2,"shifts":1265,"city-event:blackout":238,"city-event:food_critic":16,"city-event:parcel":238,"city-event:lost_tourist":122,"city-event:downpour":113,"city-event:hackathon":87,"city-event:bug_bounty":103,"city-event:sentinel_sighting":5,"doctor-visits":16,"city-event:queue":7,"city-event:blood_drive":1,"city-event:noisy_neighbour":8,"city-event:atm_error":9,"wraith-attack:help":6,"city-event:kitchen_fire":6}
+BUGS 
