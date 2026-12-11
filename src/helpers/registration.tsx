@@ -77,8 +77,8 @@ export function assess(s: GameState): Assessment {
   const g = gearPerks(s);
   const kit = combatGear(s).length;
   const patrol = s.hero?.patrol;
-  const strong = power === "strength" || power === "force" ? 3 : 0;
-  const fast = power === "speed" || power === "flight" ? 4 : 0;
+  const strong = power === "strength" || power === "force" || power === "gravity" || power === "regen" ? 3 : 0;
+  const fast = power === "speed" || power === "flight" || power === "teleport" ? 4 : 0;
   const rows: AssessmentRow[] = [
     { key: "strength", label: "Strength", value: cap(lvl(s, "fitness") * 1.2 + s.fitness / 25 + strong), note: "Physical challenges and strength tasks" },
     { key: "intelligence", label: "Intelligence", value: cap(lvl(s, "intelligence") * 1.5 + lvl(s, "technology") * 0.3), note: "Problem-solving and tactics" },

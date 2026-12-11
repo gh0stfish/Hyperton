@@ -543,7 +543,7 @@ function GameScreen() {
       {!s.dead && !traveling && !event && s.hospitalUntil === 0 && s.hero?.patrol?.mission && <MissionCard state={s} act={act} />}
       {!s.dead && !traveling && !event && !s.pendingWorkplaceEvent && s.hero?.power && <IdentityConfront state={s} act={act} />}
       {!s.dead && !traveling && !event && s.hospitalUntil === 0 && !s.hero?.patrol?.mission && !s.hero?.confront && s.hero?.story?.beat && <HeroStoryCard state={s} act={act} />}
-      {!s.dead && !traveling && !event && s.hospitalUntil === 0 && !s.pendingWorkplaceEvent && !s.hero?.patrol?.mission && !s.hero?.confront && !s.hero?.story?.beat && currentChapter(s) && <StorylineCard state={s} act={act} />}
+      {!s.dead && !traveling && !event && s.hospitalUntil === 0 && !s.pendingWorkplaceEvent && !s.hero?.patrol?.mission && !s.hero?.confront && !s.hero?.story?.beat && !activityResult && s.notices.length === 0 && currentChapter(s) && <StorylineCard state={s} act={act} />}
 
       {event && event.type === "city" && !traveling && (
         <CityEventCard state={s} event={event} onChoose={answerCityEvent} />

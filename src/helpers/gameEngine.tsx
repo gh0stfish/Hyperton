@@ -1090,7 +1090,7 @@ export function travelTo(prev: GameState, id: string): StepResult {
     logs.push(`Your food delivery arrives at the apartment: ${s.pendingDelivery.item.name}. It's now in your inventory.`);
     s.pendingDelivery = null;
   }
-  logs.unshift(trip.powered ? `You ${s.hero?.power === "flight" ? "fly" : s.hero?.power === "speed" ? "blur" : s.hero?.power === "volt" ? "ride the power lines" : "leap"} across the city to ${place.name}${trip.hours === 0 ? " in no time at all" : ""}. ${place.desc}` : `You travel to ${place.name}. ${place.desc}`);
+  logs.unshift(trip.powered ? `You ${s.hero?.power === "flight" ? "fly" : s.hero?.power === "speed" ? "blur" : s.hero?.power === "volt" ? "ride the power lines" : s.hero?.power === "teleport" ? "blink" : s.hero?.power === "phase" ? "walk straight through the buildings" : s.hero?.power === "weather" ? "ride the wind" : s.hero?.power === "gravity" ? "fall sideways" : s.hero?.power === "pyro" ? "rocket" : s.hero?.power === "cryo" ? "slide on your own ice" : "leap"} across the city to ${place.name}${trip.hours === 0 ? " in no time at all" : ""}. ${place.desc}` : `You travel to ${place.name}. ${place.desc}`);
   let event = cityEventFor(s, "arrive");
   if (faintCheck(s, logs)) event = undefined;
   return { state: s, newsIndex: -1, logs, event };
@@ -2331,6 +2331,16 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story" || type === "arc" || type === "path") && !event };
 }
 
+/** How each newer power takes on the Wraith. */
+const POWER_WRAITH: Record<string, string> = {
+  pyro: "You throw a wall of fire between the Wraith and the crowd", cryo: "You freeze the Wraith's boots to the pavement",
+  shift: "You become the Wraith's own reflection and swing first", phase: "You walk through the Wraith's blast and out the other side",
+  teleport: "You blink behind the Wraith, again and again", regen: "You take the Wraith's blast full in the chest and keep walking",
+  techno: "You turn every streetlight and camera against the Wraith", sonic: "You scream the Wraith off their feet",
+  gravity: "You make the Wraith weigh a tonne", heal: "You keep the injured alive while you stall the Wraith",
+  weather: "You call lightning down on the Wraith", invis: "You vanish and hit the Wraith from nowhere",
+};
+
 /** Roll a location event and remember it. The Wraith is one of them. */
 function cityEventFor(s: GameState, trigger: "arrive" | "activity"): GameEvent | undefined {
   const id = rollCityEvent(s, trigger);
@@ -2397,7 +2407,7 @@ export function resolveAttack(prev: GameState, choice: string): StepResult {
     s.xp += 15;
     usePower(s, 22, true);
     const power = s.hero?.power ?? null;
-    const how = power === "speed" ? "You run rings around the Wraith" : power === "force" ? "You throw a shimmering wall between the Wraith and the crowd" : power === "volt" ? "You hit the Wraith with a crackling bolt" : power === "illusion" ? "You fill the street with copies of yourself" : power === "strength" ? "You catch the Wraith's blast on a car door and throw it back" : power === "kinesis" ? "You fling a bus shelter at the Wraith" : power === "flight" ? "You dive out of the sky at the Wraith" : power === "empath" ? "You flood the Wraith with dread" : "You use your power";
+    const how = power === "speed" ? "You run rings around the Wraith" : power === "force" ? "You throw a shimmering wall between the Wraith and the crowd" : power === "volt" ? "You hit the Wraith with a crackling bolt" : power === "illusion" ? "You fill the street with copies of yourself" : power === "strength" ? "You catch the Wraith's blast on a car door and throw it back" : power === "kinesis" ? "You fling a bus shelter at the Wraith" : power === "flight" ? "You dive out of the sky at the Wraith" : power === "empath" ? "You flood the Wraith with dread" : POWER_WRAITH[power ?? ""] ?? "You use your power";
     if (r < Math.max(0.05, 0.3 - perks.combat * 0.5)) {
       injured = Math.round(25 * (1 - perks.guard));
       logs.push(`${how}, holding them off long enough for Sentinel, but not without a cost.`);

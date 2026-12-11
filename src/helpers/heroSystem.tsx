@@ -14,7 +14,8 @@ import { BALANCE } from "./balance";
 import { combatGear, gearPerks } from "./gear";
 import type { HeroStory } from "./heroStory";
 
-export type PowerId = "speed" | "force" | "volt" | "illusion" | "strength" | "kinesis" | "flight" | "empath";
+export type PowerId = "speed" | "force" | "volt" | "illusion" | "strength" | "kinesis" | "flight" | "empath"
+  | "pyro" | "cryo" | "shift" | "phase" | "teleport" | "regen" | "techno" | "sonic" | "gravity" | "heal" | "weather" | "invis";
 
 /** Passive bonuses that skill nodes grant. Each one is read by a specific part of the game. */
 export interface Perks {
@@ -184,6 +185,175 @@ export const POWERS: Record<PowerId, PowerDef> = {
       N("b1", "Dread", "Push fear into an attacker. Better in fights.", 2, ["core"], { combat: 0.15 }),
       N("b2", "Forget me", "Nudge people to not quite remember your face.", 3, ["b1"], { stealth: 0.3 }),
       N("cap", "Hive heart", "A whole block feels what you want it to.", 4, ["a2", "b2"], { talk: 6, rescue: 0.15, combat: 0.15 }),
+      ...CONTROL,
+    ],
+  },
+
+  pyro: {
+    id: "pyro", name: "Pyrokinesis", tagline: "You don't light fires. You ARE one.", icon: "flame", color: "#ff7a2f",
+    drawback: { name: "Running hot", desc: "Your body burns fuel like a furnace. Strain makes you hungry and short-tempered." },
+    flare: "The bin next to you bursts into flames. Then the awning. The fire brigade is very polite about it.",
+    nodes: [
+      N("core", "Ember", "Warm hands, warm heart. Cooking and kitchen shifts pay 10% more.", 1, [], { work: 0.1 }),
+      N("a1", "Fireball", "Throw what you're feeling. Much better in fights.", 2, ["core"], { combat: 0.25 }),
+      N("a2", "Firewall", "A line of flame nobody wants to cross.", 3, ["a1"], { guard: 0.2, combat: 0.1 }),
+      N("b1", "Heat sight", "See people through smoke. Better rescues.", 2, ["core"], { rescue: 0.2 }),
+      N("b2", "Rocket jump", "Push off the ground with fire. Faster travel.", 3, ["b1"], { travel: 0.5 }),
+      N("cap", "Supernova", "A second sun over Hyperton, for about four seconds.", 4, ["a2", "b2"], { combat: 0.25, rescue: 0.1 }),
+      ...CONTROL,
+    ],
+  },
+  cryo: {
+    id: "cryo", name: "Cryokinesis", tagline: "Everything slows down when it's cold enough.", icon: "snowflake", color: "#9fe8ff",
+    drawback: { name: "Cold blood", desc: "Ice gets into your mood. Strain makes you feel distant and low." },
+    flare: "Frost races across the floor. Every pipe in the building bursts at once.",
+    nodes: [
+      N("core", "Chill", "Ice in your palm. You stay calm under pressure: strain builds slower.", 1, [], { control: 0.1 }),
+      N("a1", "Ice shackles", "Freeze their feet to the ground. Better in fights.", 2, ["core"], { combat: 0.2 }),
+      N("a2", "Ice armour", "A shell that cracks so you don't. Fewer injuries.", 3, ["a1"], { guard: 0.3 }),
+      N("b1", "Ice bridge", "Build a way across anything. Better rescues.", 2, ["core"], { rescue: 0.25 }),
+      N("b2", "Slide", "Ride your own ice down the streets. Faster travel.", 3, ["b1"], { travel: 0.5 }),
+      N("cap", "Absolute zero", "The whole block stops. Except you.", 4, ["a2", "b2"], { combat: 0.2, rescue: 0.2 }),
+      ...CONTROL,
+    ],
+  },
+  shift: {
+    id: "shift", name: "Shapeshifting", tagline: "Anyone, anywhere, any face.", icon: "mask", color: "#b48cff",
+    drawback: { name: "Identity drift", desc: "Wear too many faces and you forget your own. Strain hits your happiness." },
+    flare: "Mid-sentence, your face becomes someone else's. The person you're talking to screams.",
+    nodes: [
+      N("core", "Borrowed face", "Small changes: hair, eyes, voice. Much harder to recognise.", 1, [], { stealth: 0.2 }),
+      N("a1", "Mimic", "Sound like anyone. Better conversations.", 2, ["core"], { talk: 6 }),
+      N("a2", "Doppelgänger", "Become someone they trust. Much better conversations.", 3, ["a1"], { talk: 6, stealth: 0.1 }),
+      N("b1", "Claws", "Not everything has to be human. Better in fights.", 2, ["core"], { combat: 0.2 }),
+      N("b2", "Bird form", "Wings, briefly. Faster travel.", 3, ["b1"], { travel: 0.5 }),
+      N("cap", "Thousand faces", "Nobody knows what you look like. Not even you.", 4, ["a2", "b2"], { stealth: 0.25, combat: 0.1, talk: 4 }),
+      ...CONTROL,
+    ],
+  },
+  phase: {
+    id: "phase", name: "Phasing", tagline: "Walls are a suggestion.", icon: "ghost", color: "#c9d6ff",
+    drawback: { name: "Loose grip", desc: "Half in, half out of the world. Strain leaves you drained and clumsy." },
+    flare: "You sink through the floor up to your knees and get stuck. Someone films it.",
+    nodes: [
+      N("core", "Fade", "Bullets, fists and doors pass through you. Fewer injuries.", 1, [], { guard: 0.2 }),
+      N("a1", "Reach through", "Grab someone from the other side of a wall. Better rescues.", 2, ["core"], { rescue: 0.25 }),
+      N("a2", "Ghost walk", "Through the building, not around it. Faster travel.", 3, ["a1"], { travel: 0.5 }),
+      N("b1", "Phase strike", "Hit them from inside their own guard. Better in fights.", 2, ["core"], { combat: 0.2 }),
+      N("b2", "Unseen", "Nobody sees you come in. Harder to recognise.", 3, ["b1"], { stealth: 0.3 }),
+      N("cap", "Between worlds", "You step out of reality and back where you like.", 4, ["a2", "b2"], { guard: 0.2, stealth: 0.1, combat: 0.1 }),
+      ...CONTROL,
+    ],
+  },
+  teleport: {
+    id: "teleport", name: "Teleportation", tagline: "Here. Now there.", icon: "orbit", color: "#7cf0c6",
+    drawback: { name: "Displacement sickness", desc: "Your stomach never quite arrives with you. Strain costs energy and fullness." },
+    flare: "You blink across the street, then across the river, then back. You throw up in a bin.",
+    nodes: [
+      N("core", "Blink", "A few metres at a time. Travel takes half the time.", 1, [], { travel: 0.5 }),
+      N("a1", "Porter", "Take someone with you. Much better rescues.", 2, ["core"], { rescue: 0.3 }),
+      N("a2", "Evac", "A whole family out of a burning building in one go.", 3, ["a1"], { rescue: 0.2 }),
+      N("b1", "Jaunt", "Anywhere in the city, instantly.", 2, ["core"], { travel: 0.5 }),
+      N("b2", "Behind you", "Always where they're not looking. Better in fights.", 3, ["b1"], { combat: 0.25, stealth: 0.1 }),
+      N("cap", "Everywhere at once", "You're the reason Hyperton's emergency times are the best in the country.", 4, ["a2", "b2"], { rescue: 0.2, combat: 0.15 }),
+      ...CONTROL,
+    ],
+  },
+  regen: {
+    id: "regen", name: "Regeneration", tagline: "Whatever they do to you, it doesn't last.", icon: "heartpulse", color: "#6bff9e",
+    drawback: { name: "Bottomless hunger", desc: "Healing takes fuel. Strain burns through your fullness." },
+    flare: "Your skin heals over a paper cut, then over your watch strap. Getting it off takes an hour.",
+    nodes: [
+      N("core", "Quick healing", "Cuts close in minutes. Fewer injuries.", 1, [], { guard: 0.25 }),
+      N("a1", "Take a hit", "You can walk through a fight others can't. Better in fights.", 2, ["core"], { combat: 0.15, guard: 0.1 }),
+      N("a2", "Unkillable", "They keep hitting you. You keep getting up.", 3, ["a1"], { guard: 0.25, combat: 0.1 }),
+      N("b1", "Into the fire", "Go where nobody else can survive. Better rescues.", 2, ["core"], { rescue: 0.25 }),
+      N("b2", "Tireless", "Double shifts don't touch you. +15% pay.", 3, ["b1"], { work: 0.15 }),
+      N("cap", "Immortal", "As far as anyone can tell.", 4, ["a2", "b2"], { guard: 0.2, rescue: 0.15, combat: 0.1 }),
+      ...CONTROL,
+    ],
+  },
+  techno: {
+    id: "techno", name: "Technopathy", tagline: "Every machine in the city is listening to you.", icon: "cpu", color: "#4dffcf",
+    drawback: { name: "Static in your head", desc: "A thousand devices whispering. Strain makes it hard to sleep and harder to smile." },
+    flare: "Every phone in the café starts playing what you're thinking. Out loud.",
+    nodes: [
+      N("core", "Handshake", "Machines like you. Tech and coding pay 15% more.", 1, [], { tech: 0.15 }),
+      N("a1", "Camera blind", "The cameras look the other way. Harder to recognise.", 2, ["core"], { stealth: 0.25 }),
+      N("a2", "Ghost in the grid", "You don't show up anywhere. Much harder to trace.", 3, ["a1"], { stealth: 0.2, tech: 0.1 }),
+      N("b1", "Hijack", "Their car, their drone, their door: yours now. Better in fights.", 2, ["core"], { combat: 0.2 }),
+      N("b2", "Green lights", "Every traffic light turns for you. Faster travel.", 3, ["b1"], { travel: 0.5 }),
+      N("cap", "City mind", "Hyperton's systems are an extension of you.", 4, ["a2", "b2"], { tech: 0.2, rescue: 0.15, combat: 0.1 }),
+      ...CONTROL,
+    ],
+  },
+  sonic: {
+    id: "sonic", name: "Sonic Scream", tagline: "When you raise your voice, buildings listen.", icon: "sound", color: "#ff5cd1",
+    drawback: { name: "Ringing ears", desc: "The sound comes back to you. Strain costs health." },
+    flare: "You sneeze. Every window on the street shatters.",
+    nodes: [
+      N("core", "Projection", "You're heard over anything. Performances pay 20% more.", 1, [], { perform: 0.2 }),
+      N("a1", "Shockwave", "Knock them flat. Better in fights.", 2, ["core"], { combat: 0.25 }),
+      N("a2", "Resonance", "Shatter weapons with the right note.", 3, ["a1"], { combat: 0.2 }),
+      N("b1", "Echolocation", "Hear people trapped under rubble. Better rescues.", 2, ["core"], { rescue: 0.25 }),
+      N("b2", "Soothing tone", "A voice people trust. Better conversations.", 3, ["b1"], { talk: 6 }),
+      N("cap", "Thunderclap", "The loudest thing that has ever happened in Hyperton.", 4, ["a2", "b2"], { combat: 0.2, rescue: 0.15 }),
+      ...CONTROL,
+    ],
+  },
+  gravity: {
+    id: "gravity", name: "Gravity Control", tagline: "Down is whatever you say it is.", icon: "magnet", color: "#8f7bff",
+    drawback: { name: "Heavy heart", desc: "Gravity pulls on you too. Strain costs health and energy." },
+    flare: "Everything in the room floats for ten seconds, then falls. Including you.",
+    nodes: [
+      N("core", "Lighten", "Lift anything. Heavy labour pays 15% more.", 1, [], { work: 0.15 }),
+      N("a1", "Crush", "Make them weigh a tonne. Better in fights.", 2, ["core"], { combat: 0.25 }),
+      N("a2", "Event horizon", "Bullets bend around you. Fewer injuries.", 3, ["a1"], { guard: 0.25 }),
+      N("b1", "Catch", "Slow a falling car to a feather. Better rescues.", 2, ["core"], { rescue: 0.25 }),
+      N("b2", "Fall upwards", "Faster travel, straight over the rooftops.", 3, ["b1"], { travel: 0.5 }),
+      N("cap", "Singularity", "The whole fight falls towards you.", 4, ["a2", "b2"], { combat: 0.25, guard: 0.1, rescue: 0.1 }),
+      ...CONTROL,
+    ],
+  },
+  heal: {
+    id: "heal", name: "Healing Touch", tagline: "You take the pain away. Some of it stays with you.", icon: "handheart", color: "#ff9fb0",
+    drawback: { name: "Borrowed pain", desc: "Every wound you close, you feel. Strain costs health." },
+    flare: "You brush past a man with a broken arm and fix it. Then you collapse on the bus.",
+    nodes: [
+      N("core", "Mend", "Close a cut with a touch. Hospital shifts pay 15% more.", 1, [], { work: 0.15 }),
+      N("a1", "Triage", "Keep people alive until help comes. Much better rescues.", 2, ["core"], { rescue: 0.3 }),
+      N("a2", "Second chance", "You've brought people back. Better rescues still.", 3, ["a1"], { rescue: 0.2 }),
+      N("b1", "Bedside manner", "People trust healers. Better conversations.", 2, ["core"], { talk: 6 }),
+      N("b2", "Self-mend", "Fix yourself too. Fewer injuries.", 3, ["b1"], { guard: 0.25 }),
+      N("cap", "Miracle worker", "Hyperton's hospitals have a waiting list just for you.", 4, ["a2", "b2"], { rescue: 0.25, guard: 0.1, talk: 4 }),
+      ...CONTROL,
+    ],
+  },
+  weather: {
+    id: "weather", name: "Weather Control", tagline: "The forecast is whatever you feel like.", icon: "storm", color: "#7fb3ff",
+    drawback: { name: "Mood skies", desc: "The sky reflects your mood. Strain makes it rain on you, mostly." },
+    flare: "A hailstorm hits one street, and only one street: yours.",
+    nodes: [
+      N("core", "Breeze", "Clear skies when you need them. Faster travel.", 1, [], { travel: 0.5 }),
+      N("a1", "Lightning rod", "Call a strike down on them. Better in fights.", 2, ["core"], { combat: 0.25 }),
+      N("a2", "Hurricane", "Wind nobody can stand up in.", 3, ["a1"], { combat: 0.2, guard: 0.1 }),
+      N("b1", "Rain on the fire", "Put out a blaze with a cloudburst. Better rescues.", 2, ["core"], { rescue: 0.25 }),
+      N("b2", "Fog bank", "Nobody sees a thing. Harder to recognise.", 3, ["b1"], { stealth: 0.3 }),
+      N("cap", "Eye of the storm", "The city's weather is yours.", 4, ["a2", "b2"], { combat: 0.2, rescue: 0.2 }),
+      ...CONTROL,
+    ],
+  },
+  invis: {
+    id: "invis", name: "Invisibility", tagline: "Nobody sees you. Sometimes that's the problem.", icon: "eyeoff", color: "#a0a0c0",
+    drawback: { name: "Fading", desc: "Stay unseen too long and people forget you're there. Strain costs happiness." },
+    flare: "You vanish halfway through ordering a coffee. The barista gives it to the next person.",
+    nodes: [
+      N("core", "Flicker", "A few seconds unseen. Much harder to recognise.", 1, [], { stealth: 0.25 }),
+      N("a1", "Ambush", "They never see you coming. Better in fights.", 2, ["core"], { combat: 0.2 }),
+      N("a2", "Cloak others", "Hide the people you're saving. Better rescues.", 3, ["a1"], { rescue: 0.25 }),
+      N("b1", "Eavesdrop", "Hear what people really think. Better conversations.", 2, ["core"], { talk: 5, insight: 1 }),
+      N("b2", "Vanish", "Gone for as long as you like.", 3, ["b1"], { stealth: 0.25 }),
+      N("cap", "Nobody", "There's no record you exist.", 4, ["a2", "b2"], { stealth: 0.2, combat: 0.1, rescue: 0.1 }),
       ...CONTROL,
     ],
   },
@@ -366,6 +536,18 @@ export function heroNameIdeas(power: PowerId | null, villain: boolean): string[]
     kinesis: [["Lift", "Gravity", "Mindful", "Tether"], ["Puppet", "Grip", "Snatch", "Hex"]],
     flight: [["Skyline", "Updraft", "Kite", "Swift"], ["Vulture", "Downdraft", "Plummet", "Squall"]],
     empath: [["Kindred", "Heartbeat", "Echo", "Solace"], ["Dread", "Heartbreak", "Nerve", "Pang"]],
+    pyro: [["Kindle", "Beacon", "Hearth", "Torchlight"], ["Scorch", "Cinder", "Arson", "Blaze"]],
+    cryo: [["Frostguard", "Glacier", "Winterlight", "Thaw"], ["Rime", "Blackice", "Frostbite", "Numb"]],
+    shift: [["Chameleon", "Mosaic", "Kin", "Masque"], ["Changeling", "Impostor", "Facecloth", "Mimicry"]],
+    phase: [["Wisp", "Threshold", "Passage", "Glide"], ["Wraithwalk", "Seep", "Hollow", "Breach"]],
+    teleport: [["Waypoint", "Hopscotch", "Courier", "Relay"], ["Blink", "Vanishing Act", "Snatch", "Jumpcut"]],
+    regen: [["Evergreen", "Second Wind", "Phoenix", "Mender"], ["Undying", "Scar", "Relapse", "Rot"]],
+    techno: [["Firewall", "Uplink", "Patch", "Signal"], ["Malware", "Backdoor", "Glitch", "Rootkit"]],
+    sonic: [["Chorus", "Resonance", "Anthem", "Echo"], ["Banshee", "Feedback", "Shriek", "Static"]],
+    gravity: [["Anchor", "Orbit", "Keystone", "Zenith"], ["Sinkhole", "Freefall", "Deadweight", "Crater"]],
+    heal: [["Mercy", "Lifeline", "Balm", "Triage"], ["Blight", "Fever", "Leech", "Ache"]],
+    weather: [["Forecast", "Monsoon", "Clearsky", "Gale"], ["Tempest", "Squall", "Hailstorm", "Blackfront"]],
+    invis: [["Unseen", "Hush", "Glass", "Murmur"], ["Nobody", "Vanish", "Blindspot", "Shade"]],
   };
   return power ? byPower[power][villain ? 1 : 0] : ["Nightlight", "Bolt", "Halcyon", "Vector"];
 }
@@ -527,6 +709,10 @@ export function runPower(s: GameState, a: string | undefined, b: string | undefi
     if (h.power === "speed") { s.hunger = clamp(s.hunger - 8); text += " You're ravenous afterwards."; }
     if (h.power === "force" || h.power === "kinesis") s.health = clamp(s.health - 2);
     if (h.power === "empath") s.happiness = clamp(s.happiness + (Math.random() < 0.5 ? 3 : -3));
+    if (h.power === "pyro" || h.power === "regen" || h.power === "teleport") { s.hunger = clamp(s.hunger - 6); text += " You're starving afterwards."; }
+    if (h.power === "sonic" || h.power === "heal" || h.power === "gravity") s.health = clamp(s.health - 2);
+    if (h.power === "shift" || h.power === "invis" || h.power === "cryo") s.happiness = clamp(s.happiness - 2);
+    if (h.power === "phase" || h.power === "techno") s.energy = clamp(s.energy - 3);
     if (s.hero!.sightings > h.sightings) text += " Someone saw you. Word may get around.";
     return { message: text, hours: 2, energy: 12 };
   }
@@ -569,6 +755,18 @@ export function tickPower(s: GameState, hours: number): string[] {
         case "kinesis": s.health = clamp(s.health - 6); break;
         case "flight": break;
         case "empath": s.happiness = clamp(s.happiness - 10); break;
+        case "pyro":
+        case "sonic":
+        case "gravity": { const bill = Math.min(s.money, 60 + Math.floor(Math.random() * 120)); s.money -= bill; logs.push(`Damages: $${bill}.`); break; }
+        case "cryo": s.health = clamp(s.health - 4); s.happiness = clamp(s.happiness - 4); break;
+        case "shift": s.happiness = clamp(s.happiness - 8); break;
+        case "phase": s.energy = clamp(s.energy - 10); break;
+        case "teleport": s.energy = clamp(s.energy - 10); s.hunger = clamp(s.hunger - 10); break;
+        case "regen": s.hunger = clamp(s.hunger - 15); break;
+        case "techno": s.happiness = clamp(s.happiness - 5); s.headline = "Breaking: Every phone in a downtown café plays the same stranger's thoughts. Police baffled."; break;
+        case "heal": s.health = clamp(s.health - 8); s.energy = clamp(s.energy - 10); break;
+        case "weather": s.happiness = clamp(s.happiness - 4); s.headline = "Breaking: Freak hailstorm hits a single street. Meteorologists 'have no explanation'."; break;
+        case "invis": s.happiness = clamp(s.happiness - 6); break;
       }
       if (s.location !== "home") sightings += h.power === "flight" ? 2 : 1;
     }

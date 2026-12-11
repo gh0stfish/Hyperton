@@ -24,6 +24,8 @@ import { hypeContacts, nowOf, profileOf as hypeProfileOf } from "./hypeMessaging
 import { npcFromId } from "./pulseDating";
 import { perksOf } from "./heroSystem";
 import { SLIDERS, SLIDER_IDS } from "./pulseData";
+import { ANSWER_LINES, MOVES, TOPIC_NOUN, WRAP_UP, answerFit, asksBack, meLine as fuMe, moveFit, pickQuestion, themLine as fuThem, threadLimit } from "./pulseFollowups";
+import type { FollowMove, Group, Question, Thread } from "./pulseFollowups";
 
 // ---------------------------------------------------------------- types
 export type TalkMode = "person" | "call";
@@ -45,6 +47,8 @@ export interface ActiveTalk {
   lines: TalkLine[];
   topics: string[];
   expr: Expression;
+  /** The conversation thread you can follow up on (helpers/pulseFollowups). */
+  thread?: Thread | null;
 }
 export interface CallLogEntry { key: string; display: string; at: number; dir: "out" | "in"; result: CallResult; minutes: number }
 export interface IncomingCall { key: string; display: string; at: number; reason: CallReason }
@@ -757,6 +761,7 @@ function newsKind(s: GameState): keyof typeof MYNEWS {
 
 /** One topic, start to finish: what you say, how they take it, and every effect. Mutates `s` (already a copy). */
 function converse(s: GameState, t: TalkTarget, topicId: string, mode: TalkMode, deps: TalkDeps): TalkResult {
+  if (topicId.startsWith("fu.")) return followup(s, t, topicId.slice(3), mode, deps);
   const topic = TOPICS.find((x) => x.id === topicId && x.registers.includes(t.register));
   if (!topic) return { message: "That's not something you can talk about with them.", hours: 0, failed: true };
   const rel = relationshipOf(s, t);
@@ -850,9 +855,105 @@ function converse(s: GameState, t: TalkTarget, topicId: string, mode: TalkMode, 
   talk.active!.topics.push(topicId);
   const relNote = delta ? `Relationship ${delta > 0 ? "+" : ""}${next - old}` : outcome === "bad" ? "That didn't land" : null;
   pushLines(talk, { from: "me", text: meLine }, { from: "them", text: themLine, expr }, ...(relNote || notes.length ? [{ from: "note" as const, text: [relNote, ...notes].filter(Boolean).join(" · ") }] : []));
+  // The conversation can carry on from here, and they may ask you something back.
+  const question = outcome !== "bad" && asksBack(profile, next, rng) ? pickQuestion(s, groupOf(t.register), t.key, rng) : null;
+  talk.active!.thread = { topic: topicId, last: outcome, depth: 0, question };
+  if (question) pushLines(talk, { from: "them", text: voice(fill(question.text, s, t, tone), tone, profile, rng), expr: "neutral" });
   const verb = mode === "call" ? "On the phone with" : "Talking with";
   return { message: `${verb} ${t.display}: ${topic.label.toLowerCase()}. ${outcome === "great" ? "It goes really well." : outcome === "good" ? "It goes well." : outcome === "meh" ? "It's a little flat." : "It goes badly."}${delta ? ` Relationship ${delta > 0 ? "+" : ""}${next - old} (${next}/100).` : ""}`, hours: mode === "call" ? 0.5 : 1, failed: false, quiet: true };
 }
+
+// ---------------------------------------------------------------- follow-ups
+export const groupOf = (r: Register): Group => (r === "parent" || r === "sibling" ? "family" : r === "friend" || r === "partner" ? "social" : r === "coworker" || r === "boss" ? "work" : "local");
+
+export interface FollowupView { moves: { id: string; label: string; icon: string }[]; question: Question | null }
+/** What you can say next in the current thread with this person, or null when there's no thread. */
+export function followupsFor(s: GameState, t: TalkTarget): FollowupView | null {
+  const a = s.talk?.active;
+  if (!a || a.key !== t.key || !a.thread) return null;
+  const q = a.thread.question;
+  if (q) return { moves: [], question: { ...q, text: fill(q.text, s, t, "neutral") } };
+  const group = groupOf(t.register);
+  const moves = MOVES.filter((m) => !(m.id === "tease" && (t.register === "boss" || (group === "work" && relationshipOf(s, t) < 60))));
+  return { moves: moves.map((m) => ({ id: `fu.${m.id}`, label: m.label, icon: m.icon })), question: null };
+}
+
+/** One follow-up: `fu.<move>` or `fu.answer.<answerId>`. Short (15 minutes), small relationship effects. */
+function followup(s: GameState, t: TalkTarget, spec: string, mode: TalkMode, deps: TalkDeps): TalkResult {
+  const talk = s.talk!;
+  const active = talk.active;
+  const thread = active?.key === t.key ? active.thread : null;
+  if (!active || !thread) return { message: "Pick something to talk about first.", hours: 0, failed: true };
+  const [moveRaw, answerId] = spec.split(".");
+  const move = moveRaw as FollowMove;
+  const group = groupOf(t.register);
+  const rel = relationshipOf(s, t);
+  const profile = talkProfile(s, t.key);
+  const now = nowOf(s);
+  const rng = makeRng(`fu|${t.key}|${spec}|${s.day}|${Math.floor(s.hour * 4)}|${active.lines.length}`);
+  const emotion = emotionOf(s, t.key, profile, now);
+  const tone = voiceOf(profile, rel, emotion, now, rng);
+  const mood = emotion ? moodOf(emotion, profile, now) : 0;
+  const noun = { topic: TOPIC_NOUN_OF(thread.topic) };
+  let score = 50 + (rel - 50) * 0.45 + mood * 0.8 + s.skills.charisma.level * 3 + (deps.talkBonus ?? 0) + gauss(rng) * 12;
+  let me: string;
+  let them: string;
+  let caught = false;
+  let answer: Question["answers"][number] | undefined;
+  if (move === "answer") {
+    const q = thread.question;
+    answer = q?.answers.find((x) => x.id === answerId);
+    if (!q || !answer) return { message: "They're waiting for an answer.", hours: 0, failed: true };
+    const fit = answerFit(answer, q, profile, rng);
+    caught = fit.caught;
+    score += fit.fit;
+    me = answer.label + ".";
+  } else {
+    if (thread.question) return { message: "They asked you something. Answer first.", hours: 0, failed: true };
+    if (!MOVES.some((m) => m.id === move)) return { message: "Say what?", hours: 0, failed: true };
+    score += moveFit(move, profile, thread.last, group);
+    me = fuMe(move as Exclude<FollowMove, "answer">, rng);
+  }
+  const outcome = caught ? "bad" : bandOutcome(score);
+  if (move === "answer" && answer) them = ANSWER_LINES[answer.tone][outcome][Math.floor(rng() * ANSWER_LINES[answer.tone][outcome].length)];
+  else them = fuThem(group, move as Exclude<FollowMove, "answer">, outcome, rng);
+  them = voice(fill(them, s, t, tone, noun), tone, profile, rng);
+
+  // Effects: small, and inside the same daily cap as topics.
+  const daily = talk.daily[t.key]?.day === s.day ? { ...talk.daily[t.key], topics: [...talk.daily[t.key].topics] } : { day: s.day, gain: 0, topics: [] as string[] };
+  let delta = outcome === "great" ? 2 : outcome === "good" ? 1 : outcome === "meh" ? 0 : caught ? -6 : -2;
+  if (move === "answer" && answer?.tone === "honest" && (outcome === "great" || outcome === "good")) delta += 1;
+  if (delta > 0) { delta = Math.max(0, Math.min(delta, DAILY_GAIN_CAP - daily.gain)); daily.gain += delta; }
+  talk.daily = { ...talk.daily, [t.key]: daily };
+  const old = s.relationshipScores[t.key] ?? rel;
+  const next = clamp(old + delta);
+  if (delta) {
+    s.relationshipScores = { ...s.relationshipScores, [t.key]: next };
+    if (t.register === "friend" || t.register === "partner") s.friends = s.friends.map((f) => keyFor(false, f.name) === t.key ? { ...f, bond: clamp(Math.round(next / 5), 0, 20) } : f);
+  }
+  if (move === "lighten" && outcome === "great") s.happiness = clamp(s.happiness + 2);
+  if (move === "empathise" && (outcome === "great" || outcome === "good")) deps.gainSkill("charisma", 2);
+  feel(s, t.key, profile, outcome === "great" || outcome === "good" ? (move === "tease" || move === "lighten" ? "teased_playful" : move === "empathise" ? "comforted" : "conversation_good") : outcome === "meh" ? "conversation_neutral" : "conversation_bad", now, 40);
+
+  const expr = exprFor(outcome, tone, profile);
+  active.expr = expr;
+  const depth = thread.depth + 1;
+  const limit = threadLimit(profile, next);
+  const notes = [delta ? `Relationship ${delta > 0 ? "+" : ""}${next - old}` : null, caught ? "They saw through the lie" : null].filter(Boolean).join(" · ");
+  pushLines(talk, { from: "me", text: me }, { from: "them", text: them, expr }, ...(notes ? [{ from: "note" as const, text: notes }] : []));
+  // Keep going, ask you something, or wrap up.
+  if (outcome === "bad" || depth >= limit) {
+    active.thread = null;
+    pushLines(talk, { from: "them", text: voice(fill(WRAP_UP[group][Math.floor(rng() * WRAP_UP[group].length)], s, t, tone), tone, profile, rng), expr });
+  } else {
+    const q = move !== "answer" && asksBack(profile, next, rng) ? pickQuestion(s, group, t.key, rng) : null;
+    const asked = q && !active.lines.some((l) => l.from === "them" && l.text.includes(fill(q.text, s, t, tone).slice(0, 24))) ? q : null;
+    active.thread = { topic: thread.topic, last: outcome, depth, question: asked };
+    if (asked) pushLines(talk, { from: "them", text: voice(fill(asked.text, s, t, tone), tone, profile, rng), expr: "neutral" });
+  }
+  return { message: `${mode === "call" ? "On the phone with" : "Talking with"} ${t.display}.${delta ? ` Relationship ${delta > 0 ? "+" : ""}${next - old} (${next}/100).` : ""}`, hours: 0.25, failed: false, quiet: true };
+}
+const TOPIC_NOUN_OF = (id: string): string => TOPIC_NOUN[id] ?? "that";
 
 // ---------------------------------------------------------------- phone
 type Availability = "free" | "working" | "sleeping";

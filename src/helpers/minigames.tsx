@@ -112,8 +112,21 @@ function applyHelps(s: GameState, g: MiniGameSpec): void {
 }
 
 type HelpFn = (g: MiniGameSpec, help: (why: string, f: () => void) => void) => void;
-/** Filled in for powers added later (helpers/heroSystem registers them). */
-export const EXTRA_HELPS: Record<string, HelpFn> = {};
+/** How the newer powers help in mini-games. */
+export const EXTRA_HELPS: Record<string, HelpFn> = {
+  pyro: (g, help) => { if (g.context === "fight") help("Pyrokinesis: they back off from the flames", () => { g.needed -= 1; }); },
+  cryo: (g, help) => { if (g.kind === "timing") help("Cryokinesis: you slow everything down", () => { g.speed *= 0.8; }); },
+  shift: (g, help) => { if (g.context === "sleight" || g.context === "talk") help("Shapeshifting: you look like someone they trust", () => { g.zone *= 1.25; g.forgive += 1; }); },
+  phase: (g, help) => { if (g.context === "lock") help("Phasing: you walk through the door instead", () => { g.length -= 2; }); else if (g.context === "fight") help("Phasing: their hits pass through you", () => { g.forgive += 1; }); },
+  teleport: (g, help) => { if (g.context === "rescue" || g.context === "story") help("Teleportation: you're there before it happens", () => { g.zone *= 1.25; g.speed *= 0.85; }); },
+  regen: (g, help) => { if (g.context === "fight") help("Regeneration: you can take a few mistakes", () => { g.forgive += 2; }); },
+  techno: (g, help) => { if (g.context === "hack" || g.context === "lock") help("Technopathy: the machine wants to help you", () => { g.length -= 2; g.showMs *= 1.2; }); },
+  sonic: (g, help) => { if (g.kind === "reaction") help("Sonic scream: you can hit them from anywhere", () => { g.lifeMs *= 1.2; }); },
+  gravity: (g, help) => { if (g.context === "rescue" || g.context === "fight") help("Gravity control: everything falls slower", () => { g.speed *= 0.8; g.lifeMs *= 1.15; }); },
+  heal: (g, help) => { if (g.context === "rescue") help("Healing touch: you keep them alive while you work", () => { g.zone *= 1.3; g.needed -= 1; }); },
+  weather: (g, help) => { if (g.context === "fight" || g.context === "rescue") help("Weather control: the storm is on your side", () => { g.zone *= 1.15; g.lifeMs *= 1.1; }); },
+  invis: (g, help) => { if (g.context === "sleight" || g.context === "lock" || g.context === "hack") help("Invisibility: nobody sees a thing", () => { g.forgive += 1; g.zone *= 1.2; g.showMs *= 1.1; }); },
+};
 
 // ---------------------------------------------------------------------------------------------------------------
 // What each crime or scanner beat plays as.

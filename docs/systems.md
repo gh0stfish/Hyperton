@@ -75,6 +75,23 @@ your work score. Venting and jokes change happiness. A gripe about the boss can 
 
 Family who live outside Hyperton can only be reached by phone. Calls cost no energy beyond the topics.
 
+**Follow-ups (`pulseFollowups.tsx`).** A topic opens a thread you can keep going: ask for more, share your
+side, show you get it, lighten the mood or tease them (not your boss, and not a coworker below 60). Each
+follow-up takes 15 minutes and moves the relationship a little (same daily cap). How it lands depends on their
+sliders: chatty, trusting people like being asked for more; funny people like jokes and teasing; empathetic
+people respond to sharing. How long they'll keep a thread going depends on sociability, patience and how close
+you are (1–5 follow-ups). A bad answer, or running out of patience, ends it with a wrap-up line.
+
+**They ask you things.** Curious, sociable people ask questions back: about work, your partner, whether you're
+seeing anyone, whether you're eating, the news. Questions also come from your **storylines and karma**: family
+asking whether the Elbow Clan is leaning on your shop, whether your sibling has been asking for money, friends
+hearing you found a valuable coin, or "people are saying things about you" after recent crimes. Answer
+honestly, dodge, joke or lie. Perceptive, distrustful people catch lies, and that costs far more than the truth.
+
+**Who you can text.** Hype only lists family, friends, partners and people you date. Jobber can't be texted.
+Coworkers and your boss appear only once you're friends (relationship 70+, or you're dating). The Calls app
+still lists them.
+
 ## City events (`cityEvents.tsx`)
 
 Random pop-up events tied to where you are. Each event lists the places it can happen and has 2–3 choices,
@@ -125,6 +142,99 @@ notebook-paper backdrop. Each NPC's expression follows their current P.U.L.S.E m
   someone gets close, they confront you, and you can lie, deflect or tell them.
 - **Exposure:** the press. It follows what you do: sightings, an arrest (a mugshot, for heroes too), and
   detectives working your real-name crimes. Fame adds only a little. At 100 you are unmasked.
+
+**The power library.** Twenty powers, each with a skill tree, a drawback and its own flare-ups: Hyperspeed,
+Force Fields, Electrokinesis, Illusions, Super Strength, Telekinesis, Flight, Empathy, Pyrokinesis,
+Cryokinesis, Shapeshifting, Phasing, Teleportation, Regeneration, Technopathy, Sonic Scream, Gravity Control,
+Healing Touch, Weather Control and Invisibility. Awakening offers three at random. Each power also helps in
+particular mini-games (Technopathy shortens hacks, Phasing walks through locks, Regeneration forgives mistakes
+in fights, and so on).
+
+## Storylines (`storylines.tsx`, `storyEvents.tsx`)
+
+Original multi-chapter stories set in Hyperton, with the city's own characters. They are never started from a
+menu: each one starts from something you **do**. Up to four run at once, and they change each other through
+shared flags.
+
+After every action the engine works out what happened (`deriveEvents`: a crime, a finished scanner call, an
+arrest, prison, release, being unmasked, a power awakening, founding an organisation or company, buying or
+using an item, marriage, arriving somewhere) and checks every arc. The daily tick checks them again.
+
+| Story | Starts when | Feeds into |
+|---|---|---|
+| Protection | you own a business for a while | inform on the Clan → The Elbow Clan; refuse → raids |
+| The Elbow Clan | a masked hero wins enough calls, or you humiliated or informed on the Clan | breaking the Clan ends Protection and opens Clan Wars' endgame |
+| Clan Wars | you found a crime organisation | needs the Elbow Clan broken or weakened for the final chapter |
+| The Superconductor | you found a company, or steal R&D data | a lawsuit; a partnership or a superconductor coil (gear) |
+| The Founders' Coin | a pawn-shop coin turns out to be genuine (examine it) | the Wraith; the vault can awaken a power |
+| The Signal | a working signal gadget or scanner, used at night | Project Lantern; a real serum on the street |
+| Family Ties | a sibling in trouble, when you visit home with money | easier if the Elbow Clan is broken |
+| Blackwater | you go to prison | escape (fugitive) or a shorter sentence |
+| Hostile Takeover | an IPO or a very profitable company | your past can sink the deal |
+
+Chapters show as a comic card. **Not now** puts a chapter off until tomorrow. Choices can be locked (with the
+reason shown), cost money, need a power or gear, or be played as a **mini-game**. The Stories & karma page
+lists every story: running (chapter and what to do next), finished (how it ended), or not started (how it
+starts), plus a journal.
+
+## Karma and repercussions (`karma.tsx`)
+
+Karma runs from −100 to +100. Crimes cost karma (three times as much for a hero in a persona), good deeds and
+hero missions earn it, and some story choices move it. It nudges luck (up to ±5% on crimes and missions,
+better rescues above +30), and bad karma makes you easier to identify.
+
+Bad deeds schedule **repercussions** for a later day:
+
+- **Recognised:** a witness picks you out. More likely if you were identified, unmasked, without stealth or a
+  cloak, or with bad karma. Police attention, and sometimes a raid on your business.
+- **Evidence** turns up (police attention). **Victims** of violent crimes, robbery or extortion come back for
+  revenge or sue. **Rogue** heroes get a blurry photo in Hero Gossip.
+- Good deeds can bring **gratitude** (money, goodwill, reputation). Goodwill cancels a later repercussion:
+  "someone you saved covered for you".
+
+**Raids:** operating businesses lose 30% of their cash and are sealed by the police for 7 days (no trading).
+A second raid, or a severe one, shuts them down. Your company's mood drops too.
+
+**Family reacts** when you're arrested or exposed. Each parent and sibling responds in character (support,
+hurt or fury, from their P.U.L.S.E empathy, trust and emotional control, and how close you are), and a
+partner loses love.
+
+**Unmasked:** a villain gets the family fallout and a severe raid. A hero with a criminal record loses 25
+reputation and half their fame, has their licence revoked, makes the news as a "double life", and gets a
+raid. A hero with nothing to hide gains reputation.
+
+## Mini-games (`minigames.tsx`, `components/MiniGame.tsx`)
+
+Crimes, scanner-call beats and story choices can be played instead of rolled. You can always pick "Leave it
+to chance" and use the old odds.
+
+- **Timing** (rescues, talking someone down, pickpocketing, scams): stop a needle in a zone, 2 of 3 rounds.
+- **Pattern** (locks, hacks, break-ins): watch a sequence of lights, then repeat it.
+- **Reflexes** (fights, muggings, robberies): hit targets before they disappear.
+
+**Difficulty comes from your odds.** A long shot means a narrow zone and a fast needle (34% → 7% of the bar),
+a longer code (3 → 7) and faster targets (1.4 s → 0.6 s). Gear, items and powers make specific games easier,
+and the intro screen lists what's helping: a lockpick shortens codes, a drone widens zones, armour forgives a
+hit, a stun gauntlet needs one hit fewer, a cloak forgives a slip, a suit does half the work, an old game
+controller sharpens reflexes. A score of 50+ succeeds; 85+ is clean work, much less likely to get you
+identified.
+
+## Equipment uses (`equipment.tsx`)
+
+Everything in your inventory does something now:
+
+- **Police scanner:** your police attention and villain heat; at night it also scouts (lower risk of being
+  identified today) and can pick up The Signal.
+- **Recon drone:** scout a place before a job (lower risk today).
+- **Toolkit:** field repairs for worn gear (+20 condition).
+- **Superconductor coil** (from The Superconductor): recharge a suit or exo-frame to 100%.
+- **Suits and exo-frame:** run a diagnostic (+10 condition, once a day).
+- **Camo cloak (villains):** lie low, villain heat −6.
+- **City coin:** examine it. Sometimes it's genuine, and The Founders' Coin begins.
+- **Signal gadget:** listen at night. Sometimes there's something there.
+- **Desk lamp:** study at home (skill XP). **Controller:** play (happiness, fighting XP).
+- **Back-alley items:** the cape gives fame or reputation, the course has five real chapters (business XP),
+  the pills are a gamble, and the serum is only real once Project Lantern's research is out.
 
 ## Consequences (`consequences.tsx`)
 

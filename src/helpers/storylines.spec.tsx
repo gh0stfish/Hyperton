@@ -10,6 +10,7 @@ import { buildSpec, crimeGame, mgScore, passed, scoreReaction, scoreSequence, sc
 import { crimeDef } from "./crime";
 import { makeGear } from "./gear";
 import { useEquipment } from "./equipment";
+import { POWERS, POWER_IDS, heroNameIdeas } from "./heroSystem";
 
 const base = (extra: Partial<GameState> = {}): GameState =>
   hydrate({ ...newGameState("Casey Morgan", generateLore("Casey Morgan"), { age: 25 }).state, tutorialStage: "complete", hour: 14, money: 5000, energy: 95, location: "home", ...extra });
@@ -230,5 +231,26 @@ describe("equipment", () => {
     expect(useEquipment(s, { id: "cape", emoji: "", name: "Cape", price: 1, desc: "" }, deps)?.message).toBeTruthy();
     expect(useEquipment(s, { id: "course", emoji: "", name: "Course", price: 1, desc: "" }, deps)?.message).toBeTruthy();
     expect(flag(s, "course_read")).toBe(1);
+  });
+});
+
+describe("power library", () => {
+  it("has twenty powers, each with a full skill tree and names", () => {
+    expect(POWER_IDS.length).toBe(20);
+    for (const id of POWER_IDS) {
+      const p = POWERS[id];
+      expect(p.nodes.some((n) => n.id === "core")).toBe(true);
+      expect(p.nodes.some((n) => n.id === "cap")).toBe(true);
+      for (const n of p.nodes) for (const r of n.requires) expect(p.nodes.some((x) => x.id === r)).toBe(true);
+      expect(heroNameIdeas(id, false).length).toBe(4);
+      expect(heroNameIdeas(id, true).length).toBe(4);
+    }
+  });
+
+  it("new powers can be chosen and change the mini-games", () => {
+    const s = base({ powers: true });
+    s.hero = { ...s.hero!, power: "techno", choices: [] };
+    const spec = buildSpec(s, "sequence", "hack", 0.3, "t", "t");
+    expect(spec.helps.some((h) => h.startsWith("Technopathy"))).toBe(true);
   });
 });
