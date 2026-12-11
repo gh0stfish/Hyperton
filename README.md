@@ -2,13 +2,14 @@
 
 A comic-book superhero city life simulator. You arrive in Hyperton on the morning train with no powers and a
 randomly rolled backstory: family, money, hometown. From there you live a life. You find work through Jobber,
-eat, sleep, make friends, call home, text on Hype, date on P.U.L.S.E, start a business, and maybe one day
+eat, sleep, make friends, call home, text on Hype, date on Pulse, start a business, and maybe one day
 awaken a power of your own. Sentinel, the city's number-one hero, and the Wraith fight it out in the
 headlines. Leadtool, a loud, sword-carrying mercenary who decided to be one of the good guys, shows you
 around.
 
-Everything runs in the browser. There is no server and no AI: every NPC is driven by **P.U.L.S.E**, a
-rule-based personality and emotion system (see [`docs/systems.md`](docs/systems.md)). Saves live in
+Everything runs in the browser. There is no server and no AI: every NPC is driven by **P.U.L.S.E** (PULSE), a
+rule-based personality, emotion, memory and reaction engine (see [`docs/systems.md`](docs/systems.md)). P.U.L.S.E is the engine;
+**Pulse** is the in-game dating and social app built on top of it. Saves live in
 `localStorage`, and with a **Floats ID** each life is also saved to the cloud.
 
 ## Floats ID
@@ -56,7 +57,9 @@ src/
   components/           UI: location scene, phone + apps, people, call screen, city event card, ...
   helpers/              game logic, framework-free and unit-tested
     gameEngine.tsx      state, actions (performAction), time, hydrate/save
-    pulse*.tsx          P.U.L.S.E personality, emotions, conversations, dating, phone calls
+    pulse*.tsx          P.U.L.S.E (engine wrappers, Hyperton content, reactions) and the Pulse app (pulseSocial,
+                        pulseChat*, pulseDating, pulseBrand); also pulseTalk (talking and calls)
+  pulse/                the P.U.L.S.E 2.1 engine, vendored from github.com/gh0stfish/PULSE (do not edit here)
     cityEvents.tsx      location-based random events
     hypeMessaging.tsx   Hype texting
 docs/

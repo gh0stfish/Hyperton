@@ -29,9 +29,46 @@ On top of the personality sits a live **emotion store** (`pulseEmotions.tsx`): t
 between you nudge feelings that fade over time, which sets their mood and their tone of voice (warm, shy,
 sarcastic, blunt, playful, formal, lazy, neutral).
 
+**The engine.** Since 2.1, P.U.L.S.E is the standalone, game-agnostic engine from
+[github.com/gh0stfish/PULSE](https://github.com/gh0stfish/PULSE), vendored unchanged into `src/pulse/` (see `src/pulse/README.md`
+for how to update it). Hyperton's setting (heroes and villains, sparring, patrol rides) and its reaction lines are content packs
+(`pulseContent.tsx`, `pulseHypertonActions.tsx`). The files below keep Hyperton's TypeScript types and names and call into the
+engine, so the rest of the game is unchanged.
+
 Files: `pulseData.tsx` (tables), `pulseEngine.tsx` (profiles, tone scores), `pulseEmotions.tsx` (feelings),
 `pulseLibrary.tsx` (text lines), `hypeMessaging.tsx` (texting), `pulseTalk.tsx` (talking and calls),
-`pulseSocial.tsx` + `pulseChat*.tsx` + `pulseDating.tsx` (the P.U.L.S.E dating app).
+`pulseSocial.tsx` + `pulseChat*.tsx` + `pulseDating.tsx` (the **Pulse** dating app, which is built on P.U.L.S.E but is a
+separate thing: P.U.L.S.E is the engine, Pulse is the app).
+
+## Word gets around (`pulseReactions.tsx`)
+
+What you **do** reaches the people in your life, and each of them reacts in their own way. Two kinds of moment trigger it:
+
+- **You are identified committing a crime** (caught red-handed, or someone got a good look at you).
+- **You make the news**: helping fight the Wraith, getting powers, becoming a millionaire, becoming famous, being unmasked
+  (as a hero or a villain).
+
+Every family member, friend, partner and coworker hears about it, and P.U.L.S.E decides each person's reaction from:
+
+- their personality and traits;
+- how people like them tend to feel about it (family worries more about crime and danger; coworkers respect hard work);
+- your relationship;
+- what they remember about you (a second offence lands harder);
+- how they feel right now;
+- how the city sees you (public reputation, police attention, being an exposed villain).
+
+Possible reactions: impressed, amused, indifferent, disappointed, furious, scared, enjoying it a little too much, grateful, hurt.
+
+| What changes | Where |
+| --- | --- |
+| Relationship | `s.relationshipScores`, a few points either way, more for big things |
+| Feelings | the shared emotion store (so their tone in Hype, calls and talk follows) |
+| Memory | `s.pulseMemory`, a small P.U.L.S.E memory per person, saved with the game |
+| Texts | up to three Hype messages from the people who feel strongest and are the type to say something |
+| Log | one line: "Word gets around: Grandpa is furious; Maya is disappointed in you." |
+
+Headlines about you are no longer forwarded as plain news texts: people react to *you* instead. Lines live in
+`pulseHypertonActions.tsx` (crime lines by tag, headline lines by action); anything not covered falls back to the engine's own lines.
 
 ## Talking in person and on the phone (`pulseTalk.tsx`)
 

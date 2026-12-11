@@ -54,7 +54,8 @@ import { runGear, sanitizeTech, tickGear } from "./gear";
 import type { TechState } from "./gear";
 import { runRegistration, sanitizeRegistry } from "./registration";
 import type { RegistryState } from "./registration";
-import { runCrime, sanitizeCrime, tickCrime } from "./crime";
+import { runCrime, sanitizeCrime, tickCrime, crimeDef } from "./crime";
+import { wordGetsAround, crimeAction, summarise, sanitizePulseMemory } from "./pulseReactions";
 import type { CrimeState } from "./crime";
 import { arrest, inCustody, runLaw, sanitizeLaw, tickLaw } from "./law";
 import type { LawState } from "./law";
@@ -282,6 +283,8 @@ export interface GameState {
   registry?: RegistryState;
   /** Criminal reputation, police attention and your organisation (helpers/crime). */
   crime?: CrimeState;
+  /** P.U.L.S.E memories per contact key (serialised NpcMemory): what each person remembers about what you did (helpers/pulseReactions). */
+  pulseMemory?: Record<string, unknown>;
   /** Summonses, custody, court and prison (helpers/law). */
   law?: LawState;
 }
@@ -636,6 +639,7 @@ export function hydrate(raw: any): GameState {
     tech: sanitizeTech(source.tech),
     registry: sanitizeRegistry(source.registry),
     crime: sanitizeCrime(source.crime),
+    pulseMemory: sanitizePulseMemory(source.pulseMemory),
     law: sanitizeLaw(source.law),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
@@ -2109,6 +2113,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       break;
     }
     case "crime": {
+      const committedBefore = s.crime?.committed ?? 0;
       const res = runCrime(s, actionId.split(":"), { gainSkill: (k, n) => gainSkill(s, k, n) });
       if (res.failed) fail(res.message);
       else {
@@ -2116,6 +2121,10 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         message = res.message;
         hours = res.hours;
         if (res.caught) { advanceTime(s, hours, logs); hours = 0; message += " " + arrest(s, { ...res.caught, framed: false }, "Sirens. Before you've gone a block, there's a hand on your shoulder."); }
+        // Identified? Then the people in your life hear about it, and each reacts in their own way (P.U.L.S.E).
+        const last = s.crime?.record.at(-1), committed = s.crime?.committed ?? 0;
+        const def = last && committed > committedBefore && last.caught ? crimeDef(last.id) : undefined;
+        if (def) { const word = summarise(wordGetsAround(s, crimeAction(def))); if (word) message += " " + word; }
         syncPlayerRecord(s);
       }
       break;
