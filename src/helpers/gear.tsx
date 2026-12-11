@@ -9,7 +9,7 @@
 import type { GameState, Item } from "./gameEngine";
 import { BALANCE } from "./balance";
 
-export type GearKind = "scanner" | "grapple" | "armor" | "stunner" | "drone" | "cloak" | "lockpick" | "exo" | "suit1" | "suit2" | "suit3";
+export type GearKind = "scanner" | "grapple" | "armor" | "stunner" | "drone" | "cloak" | "lockpick" | "exo" | "suit1" | "suit2" | "suit3" | "coil";
 
 /** What a piece of gear adds. Same scale as the power perks it stacks with. */
 export interface GearPerks { combat: number; guard: number; rescue: number; stealth: number; crime: number }
@@ -41,6 +41,8 @@ export const GEAR: Record<GearKind, GearDef> = {
   suit1: { kind: "suit1", name: "Mark I powered suit", icon: "🤖", desc: "Your own design: armour plate, servos and a battery pack. Heavy, loud, and it works.", perks: { combat: 0.4, guard: 0.4, rescue: 0.3 } },
   suit2: { kind: "suit2", name: "Mark II powered suit", icon: "🤖", desc: "Reactor-powered and light enough to fly, briefly. Your lab keeps it running.", perks: { combat: 0.6, guard: 0.5, rescue: 0.5, stealth: 0.1 } },
   suit3: { kind: "suit3", name: "Mark III powered suit", icon: "🤖", desc: "Satellite-linked and self-repairing. The best suit on the planet, and it's yours.", perks: { combat: 0.8, guard: 0.6, rescue: 0.65, stealth: 0.2 } },
+  // From Glimmer Labs (helpers/storylines): the only working room-temperature superconductor.
+  coil: { kind: "coil", name: "Superconductor coil", icon: "🧲", desc: "Palm-sized, humming, cold as ice. Everything you wear works better with it.", perks: { combat: 0.1, guard: 0.1, rescue: 0.1, stealth: 0.05, crime: 0.05 } },
 };
 export const GEAR_KINDS = Object.keys(GEAR) as GearKind[];
 

@@ -376,6 +376,9 @@ export function optionOdds(s: GameState, def: MissionDef, beat: MissionBeat, opt
   else if (option.approach === "talk") chance += sk("charisma") * 0.07 + p.talk / 40;
   else chance += sk("intelligence") * 0.06 + p.stealth * 0.3 + p.rescue * 0.2;
   chance += teamUpBonus(s);
+  // Karma: people you've helped turn up when it matters; people you've hurt don't.
+  const karma = s.karma?.karma ?? 0;
+  chance += Math.max(-0.05, Math.min(0.05, karma / 2000)) + (beat.kind === "rescue" && karma > 30 ? 0.03 : 0);
   if (def.villain) chance -= heatPenalty(s);
   return Math.max(0.08, Math.min(0.95, chance));
 }
@@ -456,7 +459,9 @@ export function runPatrol(s: GameState, parts: string[], deps: PatrolDeps, rng: 
     const option = beat?.options[Number(b)];
     if (!option) return no("Pick what you do.");
     const odds = optionOdds(s, def, beat, option);
-    const won = rng() < odds;
+    // Played as a mini-game (patrol:act:<i>:mg:<score>), or left to chance.
+    const mg = parts[3] === "mg" && Number.isFinite(Number(parts[4])) ? Number(parts[4]) : null;
+    const won = mg === null ? rng() < odds : mg >= 50;
     if (option.approach === "power" && powered) usePower(s, 10 + def.danger * 3, true, !!h.persona);
     const after = s.hero!;
     const log = [...m.log, { text: won ? option.win : option.lose, won }];

@@ -158,7 +158,8 @@ export function talkProfile(s: GameState, key: string): PulseProfile {
   if (contact) return hypeProfileOf(contact);
   const hit = profileCache.get(key);
   if (hit) return hit;
-  const presetId = key === "local:leadtool" ? "walking_commentary" : key === "local:jobber" ? "gentle_giant" : undefined;
+  const boss = s.employment && key === `workplace:${s.employment.id}:${s.employment.boss?.id}`;
+  const presetId = key === "local:leadtool" ? "walking_commentary" : key === "local:jobber" ? "gentle_giant" : boss ? "stoic_professional" : undefined;
   const p = generateProfile({ seed: key, presetId });
   profileCache.set(key, p);
   return p;

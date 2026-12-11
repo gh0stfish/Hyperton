@@ -48,6 +48,10 @@ import { adjustCredit, creditFactor, housingBill, outfitGymBonus, outfitSocialBo
 import type { LivingState } from "./housing";
 import { checkAchievements, netWorth, sanitizeLegacy } from "./legacy";
 import { runEmpire, sanitizeEmpire, savingsInterest, tickEmpire, type EmpireState } from "./empire";
+import { currentChapter, onStoryEvents, runArc, sanitizeStorylines, tickStorylines, type StorylineState } from "./storylines";
+import { onKarmaEvents, sanitizeKarma, tickKarma, type KarmaState } from "./karma";
+import { deriveEvents } from "./storyEvents";
+import { useEquipment } from "./equipment";
 import type { LegacyState } from "./legacy";
 import { runHeroPath, sanitizeHeroPath } from "./heroPath";
 import type { HeroPathState } from "./heroPath";
@@ -294,6 +298,10 @@ export interface GameState {
   fallout?: FalloutState;
   /** Stocks, property, your own company and a family trust (helpers/empire). */
   empire?: EmpireState;
+  /** Branching storylines that start from what you do and affect each other (helpers/storylines). */
+  storylines?: StorylineState;
+  /** Karma, your deeds and the repercussions still coming for you (helpers/karma). */
+  karma?: KarmaState;
 }
 
 export interface GameSnapshot {
@@ -650,6 +658,8 @@ export function hydrate(raw: any): GameState {
     romance: sanitizeRomance(source.romance),
     fallout: sanitizeFallout(source.fallout),
     empire: sanitizeEmpire(source.empire),
+    storylines: sanitizeStorylines(source.storylines),
+    karma: sanitizeKarma(source.karma),
     relationshipDecay: sanitizeDecay(source.relationshipDecay),
     pulseDating: (() => { const dating = sanitizeDating(source.pulseDating); return dating ? { ...dating, social: sanitizePulseSocial((source.pulseDating as any)?.social) } : undefined; })(),
   } as GameState;
@@ -870,6 +880,8 @@ function dayRollover(s: GameState, logs: string[]) {
     if (trading.profit > 0) gainSkill(s, "business", 1);
   }
   try { tickEmpire(s, logs, () => netWorth(s)); } catch { /* Investments must never break the day rollover. */ }
+  try { tickKarma(s, logs); } catch { /* Repercussions must never break the day rollover. */ }
+  try { tickStorylines(s, logs); } catch { /* Storylines must never break the day rollover. */ }
 }
 
 /** The single clock entry point. Each elapsed hour applies needs once, then any midnight events. */
@@ -1181,7 +1193,7 @@ const ACTION_ENERGY: Record<string, number> = {
   // free
   rest: 0, sleep: 0, relax: 0, youtube: 0, wait: 0, clock: 0, news: 0, item: 0, delivery: 0, restaurant: 0, buy: 0,
   bank: 0, mobilebank: 0, hospital: 0, career: 0, work: 0, workevent: 0, talk: 0, call: 0, social: 0,
-  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0, romance: 0, empire: 0,
+  advice: 0, groom: 0, jobber: 0, promotion: 0, raise: 0, parentjob: 0, leadtool: 0, romance: 0, empire: 0, arc: 0,
 };
 export function actionEnergyCost(type: string, detail = ""): number {
   if (type === "practice") return detail === "fighting" ? 8 : 3;
@@ -1226,16 +1238,16 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
     return { state: s, newsIndex, logs: [`This activity needs ${energyCost} energy, but you only have ${Math.floor(s.energy)}. Rest, sleep, or eat something to recover.`] };
   }
 
-  const powerMenu = (type === "power" && a !== "train") || (type === "identity" && a !== "suit") || (type === "patrol" && a === "end") || type === "story";
+  const powerMenu = (type === "power" && a !== "train") || (type === "identity" && a !== "suit") || (type === "patrol" && a === "end") || type === "story" || type === "arc";
   if (s.hospitalUntil > 0 && type !== "hospital" && type !== "call" && !powerMenu && !answeringWorkplace) {
     return { state: s, newsIndex, logs: ["You are still being treated. Rest and wait for the doctors."] };
   }
   const treatedInCustody = s.hospitalUntil > 0 || s.location === "hospital";
-  if (inCustody(s) && !["law", "sleep", "wait", "clock", "call", "talk", "item", "story", "path", "workevent", "mobilebank"].includes(type) && !(treatedInCustody && type === "hospital") && !powerMenu) {
+  if (inCustody(s) && !["law", "sleep", "wait", "clock", "call", "talk", "item", "story", "arc", "path", "workevent", "mobilebank"].includes(type) && !(treatedInCustody && type === "hospital") && !powerMenu) {
     return { state: s, newsIndex, logs: [travelLock(s) ?? "Not from in here."] };
   }
   // Decisions made on the phone or in a menu never depend on the building you happen to be standing in.
-  const menuDecision = ["raise", "promotion", "bonds", "romance", "empire", "career", "identity", "story"].includes(type) || (type === "origin" && a === "offer") || (type === "social" && a === "talk" && b === "family");
+  const menuDecision = ["raise", "promotion", "bonds", "romance", "empire", "career", "identity", "story", "arc"].includes(type) || (type === "origin" && a === "offer") || (type === "social" && a === "talk" && b === "family");
   if (!menuDecision && type !== "mobilebank" && type !== "call" && type !== "patrol" && type !== "path" && type !== "law" && !(type === "crime" && a === "org" && b === "role") && !powerMenu && !answeringWorkplace && !["home", "hospital", "police", "prison", "govlab", "orghq"].includes(s.location) && !isLocationOpen(s.location, s.hour)) {
     return { state: s, newsIndex, logs: [`${placeName(s.location)} is closed right now. Check the posted opening hours and return when it opens.`] };
   }
@@ -1914,10 +1926,14 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
         } else if (inventoryItem.id.startsWith("pawn_gadget-") && inventoryItem.faulty) {
           hours = 0;
           message = "You try the faulty gadget. It buzzes, flashes once, and shuts off. It provides no benefit.";
-        } else if (inventoryItem.reusable) {
-          hours = 0;
-          message = `${inventoryItem.name} is reusable, but it has no dedicated use action yet. You can inspect or sell it.`;
-        } else fail("This item has no use action. You can inspect or sell it instead.");
+        } else {
+          // Gadgets, pawn-shop finds, back-alley products and gear (helpers/equipment).
+          const eq = useEquipment(s, inventoryItem, { gainSkill: (k, n) => gainSkill(s, k, n) });
+          if (eq?.failed) fail(eq.message);
+          else if (eq) { message = eq.message; hours = eq.hours; }
+          else if (inventoryItem.reusable) { hours = 0; message = `You can inspect or sell ${inventoryItem.name}.`; }
+          else fail("This item has no use action. You can inspect or sell it instead.");
+        }
       } else fail("That inventory action is not available.");
       break;
     }
@@ -2246,6 +2262,13 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
       }
       break;
     }
+    case "arc": {
+      // A chapter of a storyline (helpers/storylines). The chapter must be the one on screen.
+      const res = runArc(s, actionId.split(":"));
+      if (res.failed) fail(res.message);
+      else { message = res.message; quiet = true; }
+      break;
+    }
     case "story": {
       const res = runStory(s, actionId.split(":"));
       if (res.failed) fail(res.message);
@@ -2281,7 +2304,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   message += levelUp(s);
   if (!failed && message) publishPlayerMilestones(prev, s, actionId);
   // Something may happen while you're out and about (not while you sleep, work or talk).
-  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "romance", "empire", "home", "wardrobe", "path", "reg", "law", "origin", "crime"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
+  if (!event && !failed && hours >= 1 && !["sleep", "rest", "work", "workevent", "hospital", "talk", "call", "item", "career", "identity", "patrol", "story", "villain", "city", "npc", "mystery", "bonds", "romance", "empire", "home", "wardrobe", "path", "reg", "law", "origin", "crime", "arc"].includes(type) && !inCustody(s) && !(type === "power" && a !== "train")) event = cityEventFor(s, "activity");
   advanceTime(s, hours, logs);
   // If a once-per-day action crosses midnight, keep it locked on the day it finishes.
   if (!failed && dailyOnly.includes(dailyKey) && hours > 0 && !s.dailyActivities.includes(dailyKey)) s.dailyActivities.push(dailyKey);
@@ -2292,6 +2315,11 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   if (message) logs.unshift(message);
   try { noticeClues(s, actionId, failed, logs); } catch { /* Clues are flavour. */ }
   try { noteContactFromAction(s, actionId, failed, scoreBefore); } catch { /* Contact tracking is best-effort. */ }
+  // Karma and storylines react to what just happened (and to anything the clock brought with it).
+  try {
+    const events = deriveEvents(prev, s, actionId, failed);
+    if (events.length) { onKarmaEvents(s, events, logs); onStoryEvents(s, events, logs); }
+  } catch { /* Stories are layered on top: they must never break an action. */ }
   if (!failed) try { checkAchievements(s, logs); } catch { /* Achievements are a bonus. */ }
   if (faintCheck(s, logs)) event = undefined;
   if (s.dead) {
@@ -2300,7 +2328,7 @@ export function performAction(prev: GameState, newsIndexPrev: number, actionId: 
   }
   collapseCheck(s, logs);
   syncHero(s);
-  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story" || type === "path") && !event };
+  return { state: s, newsIndex, logs, event, quiet: quiet && (isQuietTalk(actionId) || type === "patrol" || type === "story" || type === "arc" || type === "path") && !event };
 }
 
 /** Roll a location event and remember it. The Wraith is one of them. */

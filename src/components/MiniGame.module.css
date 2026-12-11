@@ -1,0 +1,225 @@
+/* A mini-game panel: comic styling to match the mission and story cards, above them. */
+
+.back {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 20);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--hx-overlay);
+}
+
+.card {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 14px;
+  color: #17203c;
+  background:
+    radial-gradient(circle, rgba(23, 32, 60, 0.12) 1px, transparent 1.5px) 0 0 / 9px 9px,
+    #fff6cf;
+  border: 3px solid var(--hx-ink);
+  box-shadow: 6px 6px 0 var(--hx-ink);
+  animation: pop 0.3s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+.caption {
+  display: inline-block;
+  padding: 3px 8px;
+  font-family: var(--font-family-monospace);
+  font-size: 11px;
+  font-weight: 700;
+  background: #ffe04a;
+  border: 2px solid var(--hx-ink);
+}
+
+.title {
+  margin: 8px 0 2px;
+  font-family: var(--font-family-display);
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0.03em;
+}
+
+.theme {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-style: italic;
+}
+
+.how {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: #fffdf3;
+  border: 2px solid var(--hx-ink);
+  border-radius: 12px;
+}
+
+.odds {
+  margin: 0 0 8px;
+  font-family: var(--font-family-monospace);
+  font-size: 12px;
+}
+
+.helps {
+  margin: 0 0 10px;
+  padding: 6px 10px 6px 26px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: #e5f7e4;
+  border: 2px dashed #2b7a3a;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primary,
+.secondary,
+.ghost {
+  padding: 9px 14px;
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  border: 2px solid var(--hx-ink);
+  box-shadow: 3px 3px 0 var(--hx-ink);
+  cursor: pointer;
+}
+
+.primary { color: #fff; background: var(--primary); }
+.secondary { color: #17203c; background: #fffdf3; }
+.ghost { color: #17203c; background: transparent; box-shadow: none; }
+.primary small { font-family: var(--font-family-monospace); font-size: 11px; opacity: 0.8; }
+
+.primary:active,
+.secondary:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+.game {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.counter {
+  margin: 0;
+  font-family: var(--font-family-monospace);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Timing */
+.bar {
+  position: relative;
+  width: 100%;
+  height: 46px;
+  background: #fffdf3;
+  border: 3px solid var(--hx-ink);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(45deg, #3fbf5f, #3fbf5f 6px, #2fa64e 6px, #2fa64e 12px);
+}
+
+.needle {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 5px;
+  margin-left: -2px;
+  background: #d8263a;
+  box-shadow: 0 0 0 2px var(--hx-ink);
+}
+
+.hit { outline: 4px solid #3fbf5f; }
+.miss { outline: 4px solid #d8263a; }
+
+/* Sequence */
+.pads {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 8px;
+}
+
+.pad {
+  width: 64px;
+  height: 64px;
+  font-size: 26px;
+  color: #17203c;
+  background: #fffdf3;
+  border: 3px solid var(--hx-ink);
+  box-shadow: 3px 3px 0 var(--hx-ink);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.pad:disabled { cursor: default; }
+.lit { color: #fff; background: var(--primary); }
+.bad { color: #fff; background: #d8263a; }
+
+/* Reaction */
+.arena {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  background:
+    radial-gradient(circle, rgba(23, 32, 60, 0.14) 1px, transparent 1.5px) 0 0 / 12px 12px,
+    #fffdf3;
+  border: 3px solid var(--hx-ink);
+  overflow: hidden;
+}
+
+.target {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  font-size: 26px;
+  background: #ffe04a;
+  border: 3px solid var(--hx-ink);
+  border-radius: 50%;
+  cursor: pointer;
+  animation: shrink linear forwards;
+  touch-action: manipulation;
+}
+
+/* Result */
+.verdict {
+  margin: 6px 0;
+  font-family: var(--font-family-display);
+  font-size: 34px;
+  letter-spacing: 0.04em;
+}
+
+.verdict span {
+  font-family: var(--font-family-monospace);
+  font-size: 14px;
+}
+
+.win { color: #1f7a35; }
+.lose { color: #b51d2f; }
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.92) rotate(-1deg); }
+}
+
+@keyframes shrink {
+  from { transform: scale(1.1); }
+  to { transform: scale(0.55); opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+  .target { animation: none; }
+}

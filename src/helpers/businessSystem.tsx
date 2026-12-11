@@ -18,6 +18,8 @@ export interface OwnedBusiness {
   autoRestock?: boolean;
   /** Economy version the supplier prices were generated with. */
   econ?: number;
+  /** Police seal (helpers/karma): no trading until this day. */
+  sealedUntil?: number;
 }
 export type ManagedBusiness = Required<OwnedBusiness>;
 
@@ -179,6 +181,7 @@ export function normalizeBusiness(b: OwnedBusiness): ManagedBusiness {
     ledger: Array.isArray(b.ledger) ? b.ledger.filter((r) => r && Number.isFinite(r.day) && Number.isFinite(r.profit)).slice(-14) : [],
     autoRestock: b.autoRestock === true,
     econ: num(b.econ, ECON_VERSION),
+    sealedUntil: Math.max(0, Math.floor(num(b.sealedUntil, 0))),
   };
 }
 
@@ -248,6 +251,10 @@ export function tickBusinesses(list: OwnedBusiness[], reportDay: number, skillLe
     if (raw.status !== "operating") return raw;
     const b = normalizeBusiness(raw);
     if (b.lastTickDay >= reportDay) return raw;
+    if (b.sealedUntil > reportDay) {
+      logs.push(`${b.name} is sealed by the police until day ${b.sealedUntil}. No trading today.`);
+      return { ...b, lastTickDay: reportDay };
+    }
     const unit = b.supplier?.unitPrice ?? 0;
     const demand = expectedDemand(b, skillLevel, rng);
     const capacity = dailyCapacity(b.staff, b.level);

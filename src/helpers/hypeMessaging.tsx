@@ -146,17 +146,28 @@ export function hypeContacts(s: GameState): HypeContact[] {
     const pulsePerson = pulsePeople.find((n) => n.name === f.name);
     out.push({ key: keyFor(false, f.name), display: f.name, group: "friend", family: false, relation: partner?.name === f.name ? "Partner" : "Friend", pulseProfile: pulsePerson?.pulse });
   }
+  // Coworkers and the boss are only in your phone once you're actually friends (or more).
+  // Jobber is never textable: you see him at his office.
   const emp = s.employment;
   if (emp) {
     for (const p of [emp.boss, ...(emp.colleagues ?? [])].filter(Boolean)) {
-      out.push({ key: `workplace:${emp.id}:${p.id}`, display: p.name, group: "work", family: false, relation: p.role === "boss" ? "Your manager" : "Coworker", presetId: p.role === "boss" ? "stoic_professional" : undefined });
+      const key = `workplace:${emp.id}:${p.id}`;
+      if (!coworkerIsFriend(s, key)) continue;
+      out.push({ key, display: p.name, group: "work", family: false, relation: p.role === "boss" ? "Your manager" : "Coworker", presetId: p.role === "boss" ? "stoic_professional" : undefined });
     }
   }
-  if (!["meal", "jobber"].includes(s.tutorialStage)) {
-    const jobber = LOCAL_NPCS.find((n) => n.id === "jobber");
-    if (jobber) out.push({ key: `local:${jobber.id}`, display: jobber.name, group: "local", family: false, relation: jobber.title, presetId: "gentle_giant" });
-  }
   return out;
+}
+
+/** Relationship score at which a coworker counts as a friend and swaps numbers with you. */
+export const COWORKER_FRIEND_SCORE = 70;
+const CLOSE_STAGES = new Set(["dating", "exclusive", "engaged", "married", "fling"]);
+/** A coworker is in your phone once you're friends (score 70+) or seeing each other. Read from the save directly to keep imports one-way. */
+export function coworkerIsFriend(s: GameState, key: string): boolean {
+  const score = s.relationshipScores?.[key];
+  if (typeof score === "number" && score >= COWORKER_FRIEND_SCORE) return true;
+  const stage = s.romance?.bonds?.find((b) => b.key === key)?.stage;
+  return !!stage && CLOSE_STAGES.has(stage);
 }
 
 const profileCache = new Map<string, PulseProfile>();

@@ -186,13 +186,27 @@ export function crimeOdds(s: GameState, d: CrimeDef): number {
   let chance = 0.45 + lv * 0.07 - (d.severity - 1) * 0.05 + g.crime + roleBonus(s, d).odds - crimeOf(s).wanted / 300;
   if (d.category === "violent" || d.id === "robbery") chance += (p.combat + g.combat) * 0.3;
   if (d.needs === "power" || d.needs === "edge") chance += 0.1 + (s.hero?.level ?? 0) * 0.02;
+  chance += karmaLuckOf(s);
   return Math.max(0.08, Math.min(0.92, chance));
 }
 
 /** Chance of being identified after the job. */
 export function crimeRisk(s: GameState, d: CrimeDef, ok: boolean): number {
   const stealth = Math.min(0.7, perksOf(s).stealth + gearPerks(s).stealth + roleBonus(s, d).risk);
-  return Math.max(0.03, d.risk * (ok ? 0.45 : 1.2) * (1 - stealth));
+  // Bad karma has a way of putting a witness in the wrong place. Scouting first (drone, scanner) helps.
+  const karma = s.karma?.karma ?? 0;
+  const scouted = (s.storylines?.flags?.scouted ?? 0) === s.day + 1;
+  return Math.max(0.03, d.risk * (ok ? 0.45 : 1.2) * (1 - stealth) * (1 + Math.max(0, -karma) / 400) * (scouted ? 0.8 : 1));
+}
+
+/** Karma's thumb on the scale, read straight from the state (helpers/karma imports this module). */
+const karmaLuckOf = (s: GameState): number => Math.max(-0.05, Math.min(0.05, (s.karma?.karma ?? 0) / 2000));
+
+/** A mini-game result in an action id (`...:mg:<score>`), 0–100, or null for a dice roll. */
+function mgAt(parts: string[], at: number): number | null {
+  if (parts[at] !== "mg") return null;
+  const n = Number(parts[at + 1]);
+  return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : null;
 }
 
 const clamp = (x: number) => Math.max(0, Math.min(100, x));
@@ -269,8 +283,10 @@ export function runCrime(s: GameState, parts: string[], deps: { gainSkill: (k: S
     if (!d.places.includes(s.location)) return no(`That happens at ${d.places.map(placeLabel).join(" or ")}.`);
     const block = crimeBlock(s, d);
     if (block) return no(block);
-    const ok = rng() < crimeOdds(s, d);
-    const identified = rng() < crimeRisk(s, d, ok);
+    // Played as a mini-game (crime:do:<id>:mg:<score>): the score decides it, and a clean run is harder to identify.
+    const mg = mgAt(parts, 3);
+    const ok = mg === null ? rng() < crimeOdds(s, d) : mg >= 50;
+    const identified = rng() < crimeRisk(s, d, ok) * (mg === null ? 1 : 1.4 - mg * 0.009);
     let pay = ok ? d.pay[0] + Math.floor(rng() * (d.pay[1] - d.pay[0] + 1)) : 0;
     const extra: string[] = [];
     if (ok && d.id === "prototype") {
