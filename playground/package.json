@@ -1,0 +1,26 @@
+{
+  "name": "pulse-playground",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "PULSE Playground: a small browser town for testing the PULSE NPC engine.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "pulse:update": "npm install pulse-npc@git+https://github.com/gh0stfish/PULSE.git#main && node scripts/pulse-version.mjs",
+    "pulse:version": "node scripts/pulse-version.mjs"
+  },
+  "dependencies": {
+    "pulse-npc": "git+https://github.com/gh0stfish/PULSE.git#main"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "jsdom": "^25.0.1",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^3.2.7"
+  }
+}
