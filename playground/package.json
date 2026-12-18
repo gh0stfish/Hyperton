@@ -17,9 +17,10 @@
     "pulse-npc": "git+https://github.com/gh0stfish/PULSE.git#main"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
+    "jsdom": "^25.0.1",
     "typescript": "~5.7.2",
     "vite": "^6.0.7",
-    "vitest": "^3.2.7",
-    "@types/node": "^22.10.0"
+    "vitest": "^3.2.7"
   }
 }
